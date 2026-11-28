@@ -691,12 +691,6 @@ function Visit(f, depth)
 	VisitEach(depth + 1, f:GetChildren())
 end
 
-local combatWait = false
-local function AfterCombat()
-	combatWait = false
-	Queue()
-end
-
 local function Pass(frame)
 	SkipSecure()
 	SearchTop(frame)
@@ -707,10 +701,7 @@ local function Pass(frame)
 			-- A walk still under way (a fight pauses it) drops a second one: asked again a moment later,
 			-- or, in a fight, once it's over (not a whole pass of the window ten times a second meanwhile).
 			if InCombatLockdown() then
-				if not combatWait then
-					combatWait = true
-					ns.OutOfCombat(AfterCombat)
-				end
+				ns.OutOfCombat(Queue, "TrueshotLodge:walk")
 			else
 				C_Timer.After(0.1, Queue)
 			end

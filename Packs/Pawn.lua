@@ -63,18 +63,14 @@ local Ink = ns.PackKit(KEY).Ink
 local Wash = ns.PackKit(KEY).Wash
 
 -- Work that changes Pawn's frames waits for the end of a fight (once per job).
-local waiting = {}
 local function Later(job, fn)
 	if not InCombatLockdown() then
 		Guard(fn)
 		return
 	end
-	if waiting[job] then return end
-	waiting[job] = true
 	ns.OutOfCombat(function()
-		waiting[job] = nil
 		if On() then fn() end
-	end)
+	end, "Pawn:" .. job)
 end
 
 -- ---------------------------------------------------------------------------------------------

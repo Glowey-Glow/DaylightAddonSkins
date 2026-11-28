@@ -72,15 +72,9 @@ local function TintAll(frame)
 end
 
 -- One fight's worth of passes, run once when it ends.
-local function AfterCombat(flags, key, fn)
-	if flags[key] then return end
-	flags[key] = true
-	ns.OutOfCombat(function()
-		flags[key] = false
-		Guard(fn)
-	end)
+local function AfterCombat(key, fn)
+	ns.OutOfCombat(function() Guard(fn) end, "BlizzardRare:" .. key)
 end
-local waits = {}
 
 -- External defensives --------------------------------------------------------------------------
 -- Blizzard_BuffFrame: ExternalDefensivesFrame (BaseAuraFrameTemplate, maxAuras 5) makes its
@@ -208,7 +202,7 @@ Entry("TutorialMainFrame_Frame", function()
 	ns.HookOnce(P, "Show", function()
 		if not On() then return end
 		if InCombatLockdown() then
-			AfterCombat(waits, "pointers", Pointers)
+			AfterCombat("pointers", Pointers)
 		else
 			Guard(Pointers)
 		end
@@ -308,7 +302,7 @@ for _, name in ipairs(CONTAINERS) do
 		ns.HookOnce(c, "ProcessWidget", function(self, id)
 			if not On() or not ns.Kit then return end
 			if InCombatLockdown() then
-				AfterCombat(waits, "widgets", WidgetPass)
+				AfterCombat("widgets", WidgetPass)
 				return
 			end
 			local frames = self.widgetFrames
@@ -454,7 +448,7 @@ Entry("BehavioralMessagingTray", function(tray)
 		ns.HookOnce(tray, "EvaluateLayout", function()
 			if not On() then return end
 			if InCombatLockdown() then
-				AfterCombat(waits, "notices", Notices)
+				AfterCombat("notices", Notices)
 			else
 				Guard(Notices)
 			end
@@ -543,7 +537,7 @@ Entry("DamageMeter", function(f)
 		ns.HookOnce(f, "SetupSessionWindow", function()
 			if not On() then return end
 			if InCombatLockdown() then
-				AfterCombat(waits, "meters", Meters)
+				AfterCombat("meters", Meters)
 			else
 				Guard(Meters)
 			end

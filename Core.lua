@@ -1149,9 +1149,22 @@ local function ShellOpts(key, opts)
 end
 
 -- Runs fn now, or when the fight ends: some addons' windows are protected frames.
-local afterCombat = {}
-function ns.OutOfCombat(fn)
+-- id (optional, anything): one wait per id. Asked again in the same fight while it waits, the
+-- first fn stays and the new one is dropped; the id is free again as its fn runs. (In a block:
+-- this file's main chunk is at Lua 5.1's limit of locals.)
+do
+local afterCombat, waitingIds = {}, {}
+function ns.OutOfCombat(fn, id)
 	if InCombatLockdown() then
+		if id ~= nil then
+			if waitingIds[id] then return end
+			waitingIds[id] = true
+			local run = fn
+			fn = function()
+				waitingIds[id] = nil
+				run()
+			end
+		end
 		afterCombat[#afterCombat + 1] = fn
 	else
 		xpcall(fn, geterrorhandler())
@@ -1165,6 +1178,7 @@ regen:SetScript("OnEvent", function()
 	afterCombat = {}
 	for i = 1, #list do xpcall(list[i], geterrorhandler()) end
 end)
+end
 
 -- ---------------------------------------------------------------------------------------------
 -- The Kit. DaylightUI hands it to a skin function only, so work that needs it waits for it.
