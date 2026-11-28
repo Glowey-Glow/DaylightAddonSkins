@@ -6,8 +6,17 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.20.2
-- **Every text in all six languages:** German, Spanish, French, Korean, Russian and Chinese.
+## New in 1.20.3
+- **Mastercraft is no longer supported** (it was deemed predatory). If it's installed you're told once per login to remove it, and what Addon Skins still kept of its settings is deleted.
+- **OneForAll 6.3.0:** its Buff Reminder goes to Daylight UI's Missing Buffs by default when both are on (in the first-load choices; switch it back on OneForAll's page, Daylight UI tab).
+- **Curator:** the case window's list has a scroll bar you can drag, or click on its track to jump there.
+- **OpenMap 0.8.14:** the new "Find a place" search box on the map's title bar is dressed, and the mouse wheel scrolls its settings over their scroll bar too.
+- **Guildy 1.20:** Manage mode's Promote / Demote / Remove window is dressed, the "Invite to guild" box looks right wherever you open it, and a member page's Previous / Next arrows follow Daylight UI's colors.
+- **Kerzo Classic Quest Log 7.0:** the new Wowhead button is dressed like the Questie and TomTom ones, and the search box's old frame art no longer comes back.
+- **Spoken 3.13.2:** the window where another addon offers narrator styles is dressed.
+- **RestedXP Guides:** docked under Daylight UI's quest tracker box, the guide lines up with the box's own edges, at any UI scale.
+- **BugSack:** its tabs keep one font and size however often you switch them.
+- **Lighter:** fewer hooks and listeners, and a skin you switch off stops acting on your clicks at once.
 
 ---
 
