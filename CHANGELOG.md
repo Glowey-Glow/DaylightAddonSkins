@@ -12,6 +12,7 @@
 - Fewer hooks and listeners: clicks, AceGUI windows and new frames are watched once for every skin.
 - A skin you switch off (or that Broken skins turned off) no longer keeps acting on your clicks: every skin's click watch now stops with it.
 - RestedXP Guides: docked under Daylight UI's quest tracker box, the guide lines up with the box's own edges, also when the box sits below the minimap without being docked to it (it took the minimap panel's width, a few pixels off); only the box-less list or the game's tracker hanging under the minimap take the panel's edges. In the tracker's place it takes the box's whole outline, its top included (the current-step panel then starts at the box's top), and the gap under the tracker is whole screen pixels at any UI scale.
+- Translations: old lines no text uses any more are removed from the six language files.
 
 ## 1.20.2
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), the RestedXP Guides settings, the status styles (Rich, Simple) and the Glowey's plugins window included.
