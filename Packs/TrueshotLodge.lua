@@ -574,24 +574,19 @@ local LateDetails
 -- 1.60.1.47: the pet profile's Target button (TrueshotLodgeTargetButton, tab-pet.lua) is a secure
 -- action button, and holding it makes its pane, the profile and the window itself protected out
 -- of combat (TrueshotLodge moves it to UIParent as a fight starts). Those are still dressed out
--- of combat; the button and anything explicitly protected are never touched, and a frame that
--- is protected in a fight waits for its end.
+-- of combat; the button and anything explicitly protected are never touched. Shut: no hook of
+-- ours goes on a frame that is protected in a fight. Explicit: the walk passes over it (a frame
+-- only protected by holding the button takes its looks in a fight too: textures and inks).
 local function Shut(f)
 	if not f.IsProtected then return false end
 	local p, explicit = f:IsProtected()
 	if not p then return false end
 	return explicit or InCombatLockdown()
 end
-
-local fightWait = false
-local function AfterFight()
-	fightWait = false
-	if Queue then Queue() end
-end
-local function WaitFight()
-	if fightWait or not InCombatLockdown() then return end
-	fightWait = true
-	ns.OutOfCombat(AfterFight)
+local function Explicit(f)
+	if not f.IsProtected then return false end
+	local _, explicit = f:IsProtected()
+	return explicit and true or false
 end
 
 -- Queue on a frame's showing: ns.ScriptOnce for an open frame; one only protected by holding the
@@ -650,7 +645,7 @@ local function SearchTop(frame)
 				local lines = true
 				for j = 1, c:GetNumRegions() do
 					local r = select(j, c:GetRegions())
-					if not IsTexture(r) or math.abs((r:GetWidth() or 0) - 1) > 0.01 then lines = false break end
+					if not IsTexture(r) or math.abs(ns.SafeNumber(r:GetWidth(), 0) - 1) > 0.01 then lines = false break end
 				end
 				if lines then
 					searchDone[c] = true
@@ -669,11 +664,7 @@ local function VisitEach(depth, ...)
 end
 
 function Visit(f, depth)
-	if depth > 10 or skip[f] or not Usable(f) then return end
-	if Shut(f) then
-		WaitFight()
-		return
-	end
+	if depth > 10 or skip[f] or not Usable(f) or Explicit(f) then return end
 	if not seen[f] then
 		seen[f] = true
 		Piece(f)

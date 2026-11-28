@@ -3,7 +3,7 @@
 -- entry list this uses, through ns.Blizz): built against the client's own interface code
 -- (wow-ui-source, branch "forever"), looks only, post-hooks only, nothing protected called, and
 -- every entry here is dressed by Blizzard.lua's passes (at login and as each Blizzard addon loads,
--- out of combat). The pieces that complete a DaylightUI window are only dressed while that
+-- a fight too). The pieces that complete a DaylightUI window are only dressed while that
 -- window's DaylightUI skin is on (its pack in DaylightUI's Window Skins).
 --   Collections (CollectionsJournal; DaylightUI's "collections" pack): the side tabs
 --     (TabContainer.Tabs, LargeSideTabButtonTemplate) as DaylightUI's icon tabs, the picked one in
@@ -364,10 +364,7 @@ local cdmOwner = {}
 local function CooldownPass()
 	local f, Kit = _G.CooldownViewerSettings, ns.Kit
 	if not (Usable(f) and Kit and On() and Controls()) then return end
-	if InCombatLockdown() then
-		ns.OutOfCombat(CooldownPass)
-		return
-	end
+	-- (A fight too: the headers' looks only, their own highlight re-anchored on them.)
 	CategoryHeaders(Kit, f)
 	-- (The accent can have changed since: the picked wash again.)
 	for i = 1, #cdmTabs do TabPick(cdmTabs[i]) end
@@ -762,8 +759,8 @@ local function RefitLink(g)
 		local text = type(c) == "table" and c.text
 		if type(c.SetLabel) == "function" and type(c.line) == "table" and type(text) == "table"
 			and type(text.GetStringWidth) == "function" then
-			local w, now = text:GetStringWidth(), c:GetWidth()
-			if type(w) == "number" and w > 0 and type(now) == "number" and now > w + 1 then c:SetWidth(w) end
+			local w, now = ns.SafeNumber(text:GetStringWidth()), ns.SafeNumber(c:GetWidth())
+			if w and w > 0 and now and now > w + 1 then c:SetWidth(w) end
 		end
 	end
 end
@@ -784,6 +781,11 @@ end
 local function Back(g)
 	if not On() or type(g) ~= "table" or (g.IsForbidden and g:IsForbidden()) then return end
 	if g:GetParent() ~= UIParent then return end   -- (parked again meanwhile)
+	-- (Sizes and layouts: given back as a fight starts, a protected window waits for its end.)
+	if ns.Locked(g) then
+		ns.OutOfCombat(function() Back(g) end, g)
+		return
+	end
 	Guard(RefitLink, g)
 	Guard(Relayout, g, 1)
 end

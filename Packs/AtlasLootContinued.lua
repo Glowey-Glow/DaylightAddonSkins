@@ -85,15 +85,10 @@ local IsTexture = ns.IsTexture
 -- Pieces of AtlasLoot's already dressed (its own frames: nothing of the game's is marked).
 local Once, dressed = ns.OnceFor(KEY)
 
--- First dressing waits out a fight (AtlasLoot's frames aren't protected, but nothing is dressed
--- for the first time in combat).
+-- First dressing, a fight too (AtlasLoot's frames aren't protected, and the looks are textures,
+-- fonts and shells only).
 local function Calm(fn, ...)
-	local n, a = select("#", ...), { ... }
-	if InCombatLockdown() then
-		ns.OutOfCombat(function() Guard(fn, unpack(a, 1, n)) end)
-	else
-		Guard(fn, ...)
-	end
+	Guard(fn, ...)
 end
 
 local Ink = ns.PackKit(KEY).Ink

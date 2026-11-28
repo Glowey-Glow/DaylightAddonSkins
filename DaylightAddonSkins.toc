@@ -29,6 +29,7 @@ Libs\GloweyLib\Text.lua
 Libs\GloweyLib\Notices.lua
 Libs\GloweyLib\Handover.lua
 Core.lua
+Combat.lua
 Shared.lua
 Windows.lua
 MenuFonts.lua
@@ -61,6 +62,7 @@ Packs\BlizzardCharacter.lua
 Packs\BlizzardFallbacks.lua
 Packs\BlizzardProfessions.lua
 Packs\BlizzardSettings.lua
+Packs\BlizzardHandBack.lua
 Packs\Ace3.lua
 Packs\KerzoQuestExpansion.lua
 Packs\KerzoClassicQuestLog.lua

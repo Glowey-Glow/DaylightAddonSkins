@@ -479,11 +479,7 @@ end
 
 ns.Pack(KEY, "Altoholic", function(Kit)
 	if not Usable(_G.AltoholicFrame) then return false end
-	if InCombatLockdown() then
-		ns.OutOfCombat(function() if On() then Guard(Dress, Kit) end end)
-	else
-		Dress(Kit)
-	end
+	Dress(Kit)   -- (a fight too: its frames aren't protected, and the looks are textures and fonts)
 end, CAPS)
 
 -- ---------------------------------------------------------------------------------------------

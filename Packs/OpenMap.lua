@@ -725,11 +725,14 @@ local function FitOnMap(frame)
 	local map = _G.WorldMapFrame
 	local sc = map and map.ScrollContainer
 	if not ns.Usable(sc) or not frame:IsShown() then return end
-	local own = frame:GetScale() or 1
-	local w = frame:GetWidth() or 0
-	if w <= 0 then return end
-	local room = (sc:GetWidth() or 0) * sc:GetEffectiveScale() - 16 * sc:GetEffectiveScale()
-	local needed = w * frame:GetEffectiveScale() / own
+	-- (In a fight any of these can be secret: then it's left as it is until the next show.)
+	local own = ns.SafeNumber(frame:GetScale())
+	local w = ns.SafeNumber(frame:GetWidth())
+	local scW, scS = ns.SafeNumber(sc:GetWidth()), ns.SafeNumber(sc:GetEffectiveScale())
+	local fS = ns.SafeNumber(frame:GetEffectiveScale())
+	if not (own and w and scW and scS and fS) or w <= 0 or own <= 0 then return end
+	local room = scW * scS - 16 * scS
+	local needed = w * fS / own
 	if room <= 0 or needed <= 0 then return end
 	local s = math.min(1, room / needed)
 	if math.abs(s - own) > 0.005 then frame:SetScale(s) end

@@ -253,7 +253,8 @@ end
 
 if type(FF.BringFishingWindowForward) == "function" then
 	ns.HookOnce(FF, "BringFishingWindowForward", function(self)
-		if not ns.Enabled(KEY) or InCombatLockdown() then return end
+		-- (A fight too: only our shells' frame levels.)
+		if not ns.Enabled(KEY) then return end
 		local Style = type(_G.DaylightUI) == "table" and _G.DaylightUI.Style
 		local GetShell = type(Style) == "table" and Style.GetShell
 		if type(GetShell) ~= "function" then return end

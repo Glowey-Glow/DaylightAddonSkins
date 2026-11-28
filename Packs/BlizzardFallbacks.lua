@@ -30,8 +30,9 @@
 -- Mode), and the gamepad page indicators (controller only).
 --
 -- Taint: looks only, post-hooks (hooksecurefunc, HookScript) only, nothing protected called, no
--- field of the game's written. Every window is first dressed out of combat; later passes (rows
--- filled, a page shown) wait for the fight to end. Nothing here loads a Blizzard addon.
+-- field of the game's written. Dressed in a fight as well, first dress and later passes (rows
+-- filled, a page shown) alike: looks only, nothing of a protected window itself is moved, sized
+-- or shown (Combat.lua). Nothing here loads a Blizzard addon.
 local _, ns = ...
 if not ns.ok then return end
 
@@ -280,13 +281,6 @@ end
 local Try
 Try = function(d, f)
 	if not On() or not ns.BlizzOn(d.id) or (d.owned and d.owned()) or not Really(f) then return end
-	if InCombatLockdown() then
-		if not d.waiting then
-			d.waiting = true
-			ns.OutOfCombat(function() d.waiting = false Try(d, f) end)
-		end
-		return
-	end
 	local Kit = ns.Kit
 	if not Kit then
 		if not d.kit then
@@ -323,10 +317,9 @@ local function HookAll()
 	end
 end
 
--- After a refill: run fn(Kit) now if the window is dressed and on screen, out of combat.
+-- After a refill: run fn(Kit) now if the window is dressed and on screen (a fight too).
 local function Refill(f, fn)
 	if not On() or not ns.Kit or not live[f] or not Really(f) then return end
-	if InCombatLockdown() then return end
 	Guard(fn, ns.Kit)
 end
 
@@ -926,7 +919,6 @@ end)
 -- every open: each is dressed as it comes (the item's quality outline follows the game's border).
 -- ---------------------------------------------------------------------------------------------
 
-local bagWaiting = setmetatable({}, { __mode = "k" })   -- bag -> waiting for the fight to end
 
 local function BagItems(Kit, f)
 	if type(f.Items) ~= "table" then return end
@@ -946,15 +938,8 @@ local function Bag(Kit, f)
 	if type(f.UpdateItemSlots) == "function" then
 		ns.HookOnce(f, "UpdateItemSlots", function(self)
 			if not On() or not ns.Kit or not live[self] then return end
-			if InCombatLockdown() then
-				-- (One wait per bag, however many times it refills in the fight.)
-				if not bagWaiting[self] then
-					bagWaiting[self] = true
-					ns.OutOfCombat(function() bagWaiting[self] = nil BagItems(ns.Kit, self) end)
-				end
-			else
-				BagItems(ns.Kit, self)
-			end
+			-- (A fight too: the item buttons are secure, but their looks are only textures.)
+			BagItems(ns.Kit, self)
 		end, KEY)
 	end
 	if Controls() then

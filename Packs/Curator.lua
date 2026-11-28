@@ -601,8 +601,9 @@ end
 local function Auto(root, opts)
 	if not ns.Controls(KEY) then return end
 	if Kit.Walking(root) then
-		-- (A walk still under way drops a second one: asked again a moment later.)
-		C_Timer.After(0.1, function() C.Queue(root, opts) end)
+		-- (A walk still under way drops a second one: asked again a moment later, or once a fight
+		-- that paused it is over.)
+		ns.AfterWalk(root, function() C.Queue(root, opts) end)
 		return
 	end
 	ns.Guard(Kit.Auto, root, { skip = skip, rows = false, depth = opts and opts.depth or 14,
@@ -614,9 +615,10 @@ end
 function C.Pass(root, opts)
 	if not Kit or not On() or not Widget(root) then return end
 	if skip[root] then return end
-	-- (The Kit still walking this window: the whole pass a moment later, once.)
+	-- (The Kit still walking this window: the whole pass a moment later, once; after a fight that
+	-- paused it.)
 	if Kit.Walking(root) then
-		C_Timer.After(0.1, function() C.Queue(root, opts) end)
+		ns.AfterWalk(root, function() C.Queue(root, opts) end)
 		return
 	end
 	-- (opts.before: an area marks content Curator built late under root before anything walks it.)

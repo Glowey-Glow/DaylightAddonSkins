@@ -338,6 +338,12 @@ end
 -- target or is already off.
 function ns.Fail(key, err)
 	if type(key) ~= "string" or not ns.targets[key] or failedNow[key] then return false end
+	-- (A secret value read in a fight isn't the pack breaking: taken as handled, nothing put down;
+	-- ns.RunFor tries the work again once the fight is over. Combat.lua.)
+	if ns.SecretError and ns.SecretError(err) then
+		ns.secretMiss = true
+		return true
+	end
 	local rec = { ours = ns.OurVersion(), target = TargetVersion(key), err = FirstLine(err), at = _G.time() }
 	failedNow[key] = rec
 	local db = FailedDB()
@@ -1270,7 +1276,8 @@ end
 -- ns.Pack(addon, label, fn, caps): fn(Kit) runs once `addon` has loaded; return false to be asked
 -- again. caps: see ns.Target. A target split across folders (caps.folders) runs as its main
 -- folder loads. An error in fn switches the pack off (Broken skins, above); a pack that's off
--- isn't run.
+-- isn't run. DaylightUI holds a skin whose addon loads in a fight until the fight's end; this
+-- one runs at once then (ns.InFightLoad, Combat.lua), and DaylightUI's later call finds it done.
 function ns.Pack(addon, label, fn, caps)
 	if label then ns.Target(addon, label, caps) end
 	-- The target it dresses: its own, or (a Blizzard_* addon's) its file's.
@@ -1283,7 +1290,9 @@ function ns.Pack(addon, label, fn, caps)
 			if f == addon then folder = addon break end
 		end
 	end
-	me.RegisterSkin(folder, function(Kit)
+	local ran = false
+	local function skin(Kit)
+		if ran then return end
 		GotKit(Kit)
 		if key and failedNow[key] then return end
 		local run = fn
@@ -1302,8 +1311,11 @@ function ns.Pack(addon, label, fn, caps)
 			end
 			error(out, 0)
 		end
+		if out ~= false then ran = true end
 		return out
-	end)
+	end
+	me.RegisterSkin(folder, skin)
+	if ns.InFightLoad then ns.InFightLoad(folder, skin) end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -1552,7 +1564,8 @@ ns.Unprotected = Unprotected
 --   ns.Queue(id, fn, pack)
 --     Coalesces a burst: however often it's asked in one frame, fn runs once, on the next frame
 --     (C_Timer.After(0)). id = anything (a string, a frame); the last fn given for an id runs.
---     In a fight it waits for the fight's end (then runs once). Skipped while `pack` is off.
+--     It runs in a fight too (looks only); ns.Queue(id, fn, pack, true) waits for the fight's
+--     end instead (then runs once). Skipped while `pack` is off.
 --   ns.HookOnce(obj, method, fn, pack, test, tag)
 --     hooksecurefunc(obj, method, fn) once per object, method, pack and tag (a second call is
 --     a no-op: safe to call from code that runs on every show). obj = nil hooks the global
@@ -1577,8 +1590,16 @@ local function Run(pack, fn, ...)
 	local was, wasRunning = current, running
 	if pack then current = pack end
 	running = pack
-	xpcall(fn, RunError, ...)
+	ns.secretMiss = false
+	local ok = xpcall(fn, RunError, ...)
 	current, running = was, wasRunning
+	-- (Stopped by a secret value in a fight, Combat.lua: once more when the fight ends, one wait
+	-- per function.)
+	if not ok and ns.secretMiss then
+		ns.secretMiss = false
+		local n, args = select("#", ...), { ... }
+		ns.OutOfCombat(function() Run(pack, fn, unpack(args, 1, n)) end, fn)
+	end
 end
 
 local function Wrap(fn, pack)
@@ -1662,8 +1683,11 @@ function ns.ScriptOnce(frame, script, fn, pack, tag)
 	return true
 end
 
--- Two lists swapped on each run, so a function that queues again lands in the next one.
-local queueFns, queuePacks = {}, {}
+-- Two lists swapped on each run, so a function that queues again lands in the next one. A queued
+-- function runs in a fight too (looks only, Combat.lua); one asked for with `calm` waits for the
+-- fight's end. (In a block: this file's main chunk is at Lua 5.1's limit of locals.)
+do
+local queueFns, queuePacks, queueCalm = {}, {}, {}
 local spare, sparePack = {}, {}
 local queueSoon, heldForFight = false, false
 local FlushQueue
@@ -1676,33 +1700,43 @@ end
 FlushQueue = function()
 	queueSoon = false
 	if next(queueFns) == nil then return end
-	if InCombatLockdown() then
-		-- (Kept as they are: one run once the fight is over.)
-		if not heldForFight then
-			heldForFight = true
-			ns.OutOfCombat(AfterFight)
-		end
-		return
-	end
 	local list, packs = queueFns, queuePacks
 	queueFns, queuePacks = spare, sparePack
+	local held = false
+	if InCombatLockdown() then
+		-- (The calm ones kept as they are: one run once the fight is over.)
+		for id, fn in pairs(list) do
+			if queueCalm[id] then
+				queueFns[id], queuePacks[id] = fn, packs[id]
+				list[id] = nil
+				held = true
+			end
+		end
+	end
 	for id, fn in pairs(list) do
+		queueCalm[id] = nil
 		local pack = packs[id]
 		Run(pack ~= false and pack or nil, fn)
 	end
 	wipe(list)
 	wipe(packs)
 	spare, sparePack = list, packs
+	if held and not heldForFight then
+		heldForFight = true
+		ns.OutOfCombat(AfterFight)
+	end
 end
 
-function ns.Queue(id, fn, pack)
+function ns.Queue(id, fn, pack, calm)
 	if id == nil or type(fn) ~= "function" then return end
 	queueFns[id] = fn
 	queuePacks[id] = pack or current or false
-	if not queueSoon and not heldForFight then
+	queueCalm[id] = calm and true or nil
+	if not queueSoon then
 		queueSoon = true
 		C_Timer.After(0, FlushQueue)
 	end
+end
 end
 
 -- Hides a piece of another addon's art for good.
@@ -1900,9 +1934,14 @@ do
 			local ok, v = pcall(own)
 			own = ok and v or 1
 		end
-		if InCombatLockdown() and frame:IsProtected() then return end
+		-- (A protected window takes its scale when the fight ends; a secret scale counts as unknown.)
+		if ns.Locked(frame) then
+			ns.OutOfCombat(function() pcall(ApplyScale, frame, scaled[frame] or own) end, frame)
+			return
+		end
 		local s = ns.Scale(own)
-		if math.abs((frame:GetScale() or 1) - s) > 0.001 then frame:SetScale(s) end
+		local now = ns.SafeNumber(frame:GetScale(), nil)
+		if not now or math.abs(now - s) > 0.001 then frame:SetScale(s) end
 	end
 	-- A free-floating window at its own scale times Daylight UI's, now and whenever either changes.
 	function ns.Scaled(frame, own)
@@ -2382,11 +2421,15 @@ end
 -- A protected frame the walk stays out of. opts.implicit: a frame protected only by holding a
 -- secure child (IsProtected's second return false) is walked out of combat; its secure children
 -- themselves stay out.
+-- (In a fight too: only its looks are walked, and the strings and plain controls under it aren't
+-- locked. A control that is protected that way waits for the fight's end, since the Kit's dress
+-- of a control can move its parts.)
 local function Shut(child, opts)
 	if not child.IsProtected then return false end
 	local p, explicit = child:IsProtected()
 	if not p then return false end
-	return explicit or not opts.implicit or InCombatLockdown()
+	if explicit or not opts.implicit then return true end
+	return InCombatLockdown() and child:GetObjectType() ~= "Frame"
 end
 
 local function WalkChildren(Kit, opts, depth, key, controls, fonts, ...)
@@ -2607,7 +2650,7 @@ function ns.SideTile(tab, opts)
 	tile:EnableMouse(false)
 	local icon
 	if opts.copy then
-		local size = opts.size or math.floor((tab:GetHeight() or 40) - 4 + 0.5)
+		local size = opts.size or math.floor(ns.SafeNumber(tab:GetHeight(), 40) - 4 + 0.5)
 		tile:SetSize(size, size)
 		local point = opts.point or "LEFT"
 		tile:SetPoint(point, tab, point, 0, 0)

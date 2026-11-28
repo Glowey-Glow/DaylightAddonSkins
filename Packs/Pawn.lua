@@ -62,15 +62,10 @@ local Ink = ns.PackKit(KEY).Ink
 -- A blue (or gold) game bar: a faint white wash, plain blending.
 local Wash = ns.PackKit(KEY).Wash
 
--- Work that changes Pawn's frames waits for the end of a fight (once per job).
-local function Later(job, fn)
-	if not InCombatLockdown() then
-		Guard(fn)
-		return
-	end
-	ns.OutOfCombat(function()
-		if On() then fn() end
-	end, "Pawn:" .. job)
+-- Work that changes Pawn's looks: now, a fight too (its frames aren't protected). (job: kept for
+-- the callers, which name their work.)
+local function Later(_, fn)
+	Guard(fn)
 end
 
 -- ---------------------------------------------------------------------------------------------

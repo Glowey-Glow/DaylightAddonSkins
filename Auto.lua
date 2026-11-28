@@ -55,7 +55,6 @@ local found = {}        -- folder -> { label, windows = { frame = true } }
 local frameFolder = setmetatable({}, { __mode = "k" })   -- frame -> folder
 local hooked = setmetatable({}, { __mode = "k" })
 local dressed = setmetatable({}, { __mode = "k" })
-local waiting = setmetatable({}, { __mode = "k" })       -- shown during a fight
 local eligible = {}     -- folder -> true / false
 
 local function Secret(v) return issecretvalue and issecretvalue(v) or false end
@@ -304,10 +303,8 @@ end
 local function Dress(frame)
 	local folder = frameFolder[frame]
 	if not folder or not On(folder) or not ns.Usable(frame) then return end
-	if InCombatLockdown() then
-		waiting[frame] = true
-		return
-	end
+	-- (Any time, a fight too: the looks are textures, fonts and shells of ours. A protected window
+	-- is never dressed here, in or out of a fight.)
 	if Call(frame, "IsProtected") then return end
 	if IsMenu(frame) then
 		ns.WithKit(function(Kit)
@@ -531,7 +528,6 @@ end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
-events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_ENTERING_WORLD" then
@@ -545,11 +541,6 @@ events:SetScript("OnEvent", function(self, event)
 		end
 	elseif event == "ADDON_LOADED" then
 		CheckNext()
-	else
-		for frame in pairs(waiting) do
-			waiting[frame] = nil
-			if Call(frame, "IsShown") then Dress(frame) end
-		end
 	end
 end)
 

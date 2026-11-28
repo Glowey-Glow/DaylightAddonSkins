@@ -987,7 +987,8 @@ local function SafePass()
 end
 
 local function PassSoon()
-	ns.Queue("BlizzardSettings:pass", SafePass, SETTINGS)
+	-- (Calm: the settings window's passes wait for a fight's end, as they did.)
+	ns.Queue("BlizzardSettings:pass", SafePass, SETTINGS, true)
 end
 
 -- The timer runs for a moment (GRACE) after each use of the window, and while a mouse button is

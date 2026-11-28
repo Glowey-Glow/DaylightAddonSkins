@@ -688,7 +688,7 @@ local function PreviewRow(Kit, row)
 end
 
 local function PreviewRows(Kit, c)
-	if not SpellsOn() or InCombatLockdown() then return end
+	if not SpellsOn() then return end   -- (a fight too: fonts and inks only)
 	local box = c.ScrollBox
 	if Usable(box) and box.ForEachFrame then
 		pcall(box.ForEachFrame, box, function(row) Guard(PreviewRow, Kit, row) end)
@@ -740,8 +740,8 @@ local spells = { waiting = false }
 -- at alpha 0, or its hidden holder), visible, and not faded out.
 local function Really(f)
 	if not (Usable(f) and f:GetParent() == UIParent and f:IsVisible()) then return false end
-	local a = f.GetEffectiveAlpha and f:GetEffectiveAlpha()
-	return type(a) ~= "number" or a > 0.01
+	local a = f.GetEffectiveAlpha and ns.SafeNumber(f:GetEffectiveAlpha())
+	return a == nil or a > 0.01
 end
 local SpellsSoon
 local function SpellPages()

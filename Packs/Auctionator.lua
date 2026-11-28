@@ -87,12 +87,9 @@ local Controls = ns.PackKit(KEY).Controls
 local Kind = ns.Kind
 local IsTexture = ns.IsTexture
 
--- Work that changes Auctionator's frames: now, or once the fight is over.
-local function Now(id, fn)
-	if InCombatLockdown() then
-		ns.Queue(id, fn, KEY)
-		return
-	end
+-- Work that changes Auctionator's looks: now, a fight too (its frames aren't protected). (id: kept
+-- for the callers, which name their work.)
+local function Now(_, fn)
 	fn()
 end
 
@@ -173,8 +170,8 @@ local function Kids(frame)
 		elseif k == "Button" then
 			local x = c.texture
 			if controls and IsTexture(x) and not done[x] then
-				local w = c:GetWidth()
-				if type(w) == "number" and w > 0 and w <= 20 then
+				local w = ns.SafeNumber(c:GetWidth())
+				if w and w > 0 and w <= 20 then
 					done[x] = true
 					x:SetDesaturated(true)
 					x:SetVertexColor(Kit.TEXT[1], Kit.TEXT[2], Kit.TEXT[3], 1)
@@ -215,11 +212,7 @@ local function Rows(box, fn)
 	listed[box] = owner
 	box:RegisterCallback(event, function(_, row)
 		if not On() then return end
-		if InCombatLockdown() then
-			ns.Queue(box, function() EachFrame(box, fn) end, KEY)
-			return
-		end
-		Guard(fn, row)
+		Guard(fn, row)   -- (a fight too: the row's looks only)
 	end, owner)
 	EachFrame(box, fn)
 end

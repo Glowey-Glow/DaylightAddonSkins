@@ -594,8 +594,8 @@ C.Area(function(Kit)
 			local c = select(i, ...)
 			if c ~= skipChild and not skip[c] and c:IsShown() and Widget(c) and not C.IsContent(c)
 				and shapes[c] ~= Shape(c) then
-				-- (Now, in the frame after Curator painted it; in a fight, once it's over.)
-				if InCombatLockdown() then C.Queue(c, PAGE) else C.Pass(c, PAGE) end
+				-- (Now, in the frame after Curator painted it; a fight too: looks only.)
+				C.Pass(c, PAGE)
 			end
 		end
 	end

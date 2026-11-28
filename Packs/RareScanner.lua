@@ -6,11 +6,12 @@
 --     enter and leave, so its pieces are kept out of sight each time). Its close button is
 --     DaylightUI's X; the stop / go filter buttons keep their red and green icons (they say which
 --     it is) with a soft wash for a hover; the yellow navigation arrows keep their shape, in gray.
---     The loot icons under it are cropped, in a thin edge. A secure button can't be laid out in a
---     fight, so everything that makes or places a frame on it waits for the fight to end: it's
---     done once at load, again as it shows (its ShowButton, which only runs out of combat), and
---     for the loot icons as they're filled, through ns.OutOfCombat. Colors and fonts go on any
---     time. The Wanted alert (RareScanner 1.60.1.13: the same button, filled by ShowWantedOffer,
+--     The loot icons under it are cropped, in a thin edge. A secure button can't be moved or
+--     sized in a fight; nothing here does either. What goes on it (art faded, our shell and the
+--     loot icons' edges: frames of ours anchored to it, colors and fonts) goes on any time, a
+--     fight too: once at load, again as it shows (its ShowButton), and for the loot icons as
+--     they're filled. RareScanner's own layout of the Wanted text waits for a fight's end
+--     (ns.Geometry). The Wanted alert (RareScanner 1.60.1.13: the same button, filled by ShowWantedOffer,
 --     which never runs ShowButton) is dressed the same as it shows; its reddish parchment is kept
 --     out of sight (it drew over the panel), its little heart by the text stays (it says which
 --     alert this is).
@@ -383,19 +384,8 @@ local function StopGo(Kit, b)
 	end)
 end
 
--- The loot icons under it, as they're filled (perhaps in a fight: their edge waits for it to end).
--- Filled in a fight: each icon's edge waits once for the fight to end (it's filled again with
--- every alert), all of them in one go.
-local edgeLater = setmetatable({}, { __mode = "k" })   -- icon -> its loot button
-local edgeQueued = false
-local function EdgeAfterFight()
-	edgeQueued = false
-	for icon, host in pairs(edgeLater) do
-		edgeLater[icon] = nil
-		ns.Guard(Edge, icon, host)
-	end
-end
-
+-- The loot icons under it, as they're filled (perhaps in a fight: their edge is a frame of ours
+-- over the icon, so it goes on at once).
 local function AlertLoot()
 	local bar = BUTTON.LootBar
 	local pool = bar and bar.itemFramesPool
@@ -403,24 +393,14 @@ local function AlertLoot()
 	for f in pool:EnumerateActive() do
 		if ns.Usable(f) and ns.Usable(f.Icon) then
 			Crop(f.Icon)
-			if not edged[f.Icon] then
-				if InCombatLockdown() then
-					edgeLater[f.Icon] = f
-					if not edgeQueued then
-						edgeQueued = true
-						ns.OutOfCombat(EdgeAfterFight)
-					end
-				else
-					ns.Guard(Edge, f.Icon, f)
-				end
-			end
+			if not edged[f.Icon] then ns.Guard(Edge, f.Icon, f) end
 		end
 	end
 end
 
--- Once, out of combat.
+-- Once (a fight too: looks only, nothing of the button itself moved or sized).
 local function Alert(Kit)
-	if alertDone or InCombatLockdown() then return end
+	if alertDone then return end
 	alertDone = true
 	Kit.Backdrop(BUTTON)
 	local bg = BUTTON:GetNormalTexture()
@@ -449,11 +429,10 @@ local function Alert(Kit)
 	AlertLoot()
 end
 
--- The Wanted alert, as ShowWantedOffer fills and shows the button (out of combat only). Its text
--- was laid out before this ran: if the player's font only went on now, the heart's place (worked
--- out from the text's width) is worked out again by its own SetWantedText.
+-- The Wanted alert, as ShowWantedOffer fills and shows the button. Its text was laid out before
+-- this ran: if the player's font only went on now, the heart's place (worked out from the text's
+-- width) is worked out again by its own SetWantedText (on the secure button: after a fight).
 local function WantedAlert(Kit)
-	if InCombatLockdown() then return end
 	Alert(Kit)
 	local fs = BUTTON.Description_text
 	local before = ns.Usable(fs) and select(2, fs:GetFont())
@@ -461,7 +440,9 @@ local function WantedAlert(Kit)
 	AlertHover(false)
 	local after = ns.Usable(fs) and select(2, fs:GetFont())
 	if before ~= after and BUTTON.wantedOffer and type(BUTTON.SetWantedText) == "function" then
-		pcall(BUTTON.SetWantedText, BUTTON, fs:GetText())
+		ns.Geometry(BUTTON, "RareScanner:wanted", function()
+			if BUTTON.wantedOffer then pcall(BUTTON.SetWantedText, BUTTON, fs:GetText()) end
+		end, KEY)
 	end
 end
 
@@ -1157,7 +1138,7 @@ local function RunExplorer()
 	if ns.Controls(KEY) then
 		-- A walk still going over the window takes no second one: asked again shortly.
 		if Kit.Walking and Kit.Walking(f) then
-			C_Timer.After(0.2, QueueExplorer)
+			ns.AfterWalk("RareScanner:explorer", QueueExplorer, 0.2)
 			return
 		end
 		ns.Guard(Kit.Auto, f, { skip = ownItems, rows = false, shownOnly = true, onPage = QueueExplorer })
@@ -1400,12 +1381,12 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 ns.Pack(KEY, nil, function(Kit)
-	-- The alert: dressed now (or when the fight ends), and checked again as it shows.
+	-- The alert: dressed now (a fight too), and checked again as it shows.
 	-- (Plain hooks: the alert is a secure button, which ns.HookOnce / ns.ScriptOnce refuse.)
-	ns.OutOfCombat(function() if ns.Enabled(KEY) then Alert(Kit) end end)
+	if ns.Enabled(KEY) then Alert(Kit) end
 	if type(BUTTON.ShowButton) == "function" then
 		hooksecurefunc(BUTTON, "ShowButton", function()
-			if not ns.Enabled(KEY) or InCombatLockdown() then return end
+			if not ns.Enabled(KEY) then return end
 			Alert(Kit)
 			AlertText()
 			AlertHover(false)

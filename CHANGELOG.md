@@ -14,6 +14,9 @@
 - RestedXP Guides: docked under Daylight UI's quest tracker box, the guide lines up with the box's own edges, also when the box sits below the minimap without being docked to it (it took the minimap panel's width, a few pixels off); only the box-less list or the game's tracker hanging under the minimap take the panel's edges. In the tracker's place it takes the box's whole outline, its top included (the current-step panel then starts at the box's top), and the gap under the tracker is whole screen pixels at any UI scale.
 - Translations: old lines no text uses any more are removed from the six language files.
 - BugSack: the tabs under the window (All bugs, Current session, Previous session, Options) keep one font and size, the picked one and the rest alike, however often you switch tabs or point at them.
+- Fights: windows are dressed in combat too, as other skinners do. A window you open in a fight (or that opens for the first time then) gets its look right away instead of showing the game's plain window until the fight ends; only moving or sizing a protected window still waits for the fight's end.
+- Fights: the windows Daylight UI hands back to the game as a fight starts (the spellbook with the controller UI on, the Auction House, the profession window and the others), and game windows that load in a fight (inspect, achievements, collections, the trainer, professions, socketing, macros), get Daylight UI's window look in the fight; Daylight UI's full dress follows once it's over, without drawing it twice.
+- Fights: a skin no longer counts as broken when the game hides a size or a text from addons in combat; that piece is simply done again once the fight is over.
 
 ## 1.20.2
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), the RestedXP Guides settings, the status styles (Rich, Simple) and the Glowey's plugins window included.

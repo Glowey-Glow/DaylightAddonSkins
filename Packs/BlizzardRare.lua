@@ -2,7 +2,7 @@
 -- entry list this uses, through ns.Blizz): built against the client's own interface code
 -- (wow-ui-source, branch "forever"; Mainline plus the Camelot overrides), looks only, post-hooks
 -- only, nothing protected called, no field of the game's written, and every entry dressed by
--- Blizzard.lua's passes (at login and as each Blizzard addon loads, out of combat). Most of these
+-- Blizzard.lua's passes (at login and as each Blizzard addon loads, a fight too). Most of these
 -- are shown from the game's own event code, often in a fight, so they're dressed ahead of time and
 -- quietly: shells with no script on them, no hook on a control inside them, only the mouse hooked
 -- on an X.
@@ -69,11 +69,6 @@ end
 local function TintAll(frame)
 	if not Usable(frame) then return end
 	for _, r in ipairs({ frame:GetRegions() }) do Tint(r) end
-end
-
--- One fight's worth of passes, run once when it ends.
-local function AfterCombat(key, fn)
-	ns.OutOfCombat(function() Guard(fn) end, "BlizzardRare:" .. key)
 end
 
 -- External defensives --------------------------------------------------------------------------
@@ -201,11 +196,7 @@ Entry("TutorialMainFrame_Frame", function()
 	end
 	ns.HookOnce(P, "Show", function()
 		if not On() then return end
-		if InCombatLockdown() then
-			AfterCombat("pointers", Pointers)
-		else
-			Guard(Pointers)
-		end
+		Guard(Pointers)   -- (a fight too: looks only)
 	end, KEY)
 	Pointers()
 end)
@@ -301,10 +292,7 @@ for _, name in ipairs(CONTAINERS) do
 		if type(c.ProcessWidget) ~= "function" then return end
 		ns.HookOnce(c, "ProcessWidget", function(self, id)
 			if not On() or not ns.Kit then return end
-			if InCombatLockdown() then
-				AfterCombat("widgets", WidgetPass)
-				return
-			end
+			-- (A fight too: the widget's looks only, its secret numbers never read.)
 			local frames = self.widgetFrames
 			local w = type(frames) == "table" and frames[id]
 			if w then Guard(Widget, ns.Kit, w) end
@@ -447,11 +435,7 @@ Entry("BehavioralMessagingTray", function(tray)
 	if type(tray.EvaluateLayout) == "function" then
 		ns.HookOnce(tray, "EvaluateLayout", function()
 			if not On() then return end
-			if InCombatLockdown() then
-				AfterCombat("notices", Notices)
-			else
-				Guard(Notices)
-			end
+			Guard(Notices)   -- (a fight too: looks only)
 		end, KEY)
 	end
 	Notices()
@@ -501,7 +485,7 @@ local function MeterWindow(Kit, w)
 	local strip = CreateFrame("Frame", nil, w)
 	strip:SetPoint("TOPLEFT", w, "TOPLEFT", 0, 0)
 	strip:SetPoint("TOPRIGHT", w, "TOPRIGHT", 0, 0)
-	strip:SetHeight(IsTexture(w.Header) and w.Header:GetHeight() or 32)
+	strip:SetHeight(IsTexture(w.Header) and ns.SafeNumber(w.Header:GetHeight(), 32) or 32)
 	strip:SetFrameLevel(math.max(0, w:GetFrameLevel() - 1))
 	strip:EnableMouse(false)
 	Kit.Shell(strip, "window", QUIET)
@@ -536,11 +520,7 @@ Entry("DamageMeter", function(f)
 	if type(f.SetupSessionWindow) == "function" then
 		ns.HookOnce(f, "SetupSessionWindow", function()
 			if not On() then return end
-			if InCombatLockdown() then
-				AfterCombat("meters", Meters)
-			else
-				Guard(Meters)
-			end
+			Guard(Meters)   -- (a fight too: chrome only, its bars never read)
 		end, KEY)
 	end
 	Meters()

@@ -53,8 +53,9 @@
 -- opens from its own event code (dialogs, popups, the ghost button) are dressed ahead of time
 -- and quietly: nothing is hooked on the controls inside them that the game's own Show could set
 -- off (Kit.Button / Kit.EditBox with a host, as DaylightUI dresses its confirm boxes), which is
--- why their checkboxes and role buttons keep the game's look. Everything else is dressed out of
--- combat. Nothing here loads a Blizzard addon.
+-- why their checkboxes and role buttons keep the game's look. Everything is dressed in a fight as
+-- well (looks only: nothing of a protected frame itself is moved, sized or shown; Combat.lua).
+-- Nothing here loads a Blizzard addon.
 local _, ns = ...
 if not ns.ok then return end
 local L = ns.L
@@ -124,8 +125,8 @@ local function TextButton(b)
 	local fs = b.GetFontString and b:GetFontString()
 	local text = Kind(fs) == "FontString" and fs:GetText()
 	if type(text) ~= "string" or text == "" or not b.GetNormalTexture or not b:GetNormalTexture() then return false end
-	local w, h = b:GetWidth(), b:GetHeight()
-	return type(w) == "number" and type(h) == "number" and h > 0 and w >= h * 2
+	local w, h = ns.SafeNumber(b:GetWidth()), ns.SafeNumber(b:GetHeight())
+	return w ~= nil and h ~= nil and h > 0 and w >= h * 2
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -330,7 +331,8 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- A window's walk: Kit.Auto over it once (hidden pages too), then over its shown parts again on
--- every show and whenever one of its pages is shown (next frame, once, out of combat; a walk still
+-- every show and whenever one of its pages is shown (next frame, once, in a fight too: the Kit's
+-- walk only puts looks on, and pauses a long walk until the fight's end by itself; a walk still
 -- going is waited for rather than dropped). after(f, Kit) runs after each walk; each(frame) on
 -- every frame the walk passes, after this pack's own.
 -- ---------------------------------------------------------------------------------------------
@@ -350,18 +352,15 @@ local function Walk(Kit, f, opts, after, each, key)
 		if each then each(frame) end
 	end
 	first.each, again.each = visit, visit
-	local waiting = false
 	local queue
 	local function run()
 		if not Usable(f) or not f:IsShown() or not on() then return end
-		if InCombatLockdown() then
-			if not waiting then
-				waiting = true
-				ns.OutOfCombat(function() waiting = false queue() end)
-			end
-			return
-		end
 		if Kit.Walking(f) then
+			-- (Paused for a fight by the Kit: its end brings the walk back, and this one with it.)
+			if InCombatLockdown() then
+				ns.OutOfCombat(queue, queue)
+				return
+			end
 			queue()
 			return
 		end
@@ -1689,7 +1688,7 @@ local function MapBorder()
 	if not (Usable(map) and Kit and Kit.TopLineOf and Kit.TopLineOf(map)) then return end
 	local border = map.BorderFrame
 	local nine = Usable(border) and border.NineSlice
-	if Usable(nine) and nine:GetAlpha() > 0 then nine:SetAlpha(0) end
+	if Usable(nine) and ns.SafeNumber(nine:GetAlpha(), 1) > 0 then nine:SetAlpha(0) end
 end
 
 -- (Through the game's own EventRegistry events, which it runs apart from its own code: nothing
@@ -1758,7 +1757,7 @@ end
 
 local spellsOwner = {}
 Entry("PlayerSpellsFrame", function(f, Kit)
-	if InCombatLockdown() then return end   -- (TryAll runs out of combat; a protected frame, so never in one)
+	-- (In a fight too: textures, fonts and shells only, nothing of the window itself moved.)
 	-- DaylightUI 1.8.4 and later dress this window themselves while their System pack is on.
 	if ns.DaylightDressesGame("system") then return end
 	ShellWindow(Kit, f)
@@ -1780,11 +1779,11 @@ Entry("PlayerSpellsFrame", function(f, Kit)
 	end
 	local talents = f.TalentsFrame
 	-- Tabs the game adds later (the spellbook's categories): looked over again when the window
-	-- opens or its tab changes (the game's EventRegistry events, out of combat only).
+	-- opens or its tab changes (the game's EventRegistry events).
 	local reg = _G.EventRegistry
 	if type(reg) == "table" and type(reg.RegisterCallback) == "function" then
 		local function again()
-			if not On() or InCombatLockdown() or not ns.Kit then return end
+			if not On() or not ns.Kit then return end
 			SilentTabs(ns.Kit, f.TabSystem)
 			if Usable(book) then SilentTabs(ns.Kit, book.CategoryTabSystem) end
 			if Usable(talents) then SilentTabs(ns.Kit, talents.TabSystem) end
@@ -1812,7 +1811,7 @@ ns.Blizz = {
 }
 
 -- ---------------------------------------------------------------------------------------------
--- When: at login (the always-loaded windows; out of combat), and when each Blizzard addon that
+-- When: at login (the always-loaded windows; a reload in a fight too), and when each Blizzard addon that
 -- holds one of the others loads. Those are DaylightUI skins of this plugin's, so DaylightUI runs
 -- them out of combat; a window whose addon isn't named below is still found when any Blizzard addon
 -- loads. An addon that never loads costs nothing.
@@ -1822,7 +1821,7 @@ ns.Blizz = {
 -- the walk runs on whichever is later (ns.WithKit holds it until the Kit is there), and again the
 -- moment the Kit arrives if that's later still. Every entry is done once, so a second run only
 -- picks up what wasn't there yet.
-local function Soon() ns.OutOfCombat(TryAll) end
+local function Soon() TryAll() end
 ns.WithKit(function() if ns.loggedIn then Soon() end end)
 ns.me.On("Login", function() ns.WithKit(Soon) end)
 
@@ -1843,5 +1842,7 @@ loads:SetScript("OnEvent", function(self, _, name)
 		return
 	end
 	if not ns.loggedIn or not ns.Kit or type(name) ~= "string" or string.sub(name, 1, 9) ~= "Blizzard_" then return end
-	ns.OutOfCombat(TryAll)
+	-- (At once, a fight too: a window the game loads in a fight is dressed before it shows. Looks
+	-- only; DaylightUI's own skin pass, which waits for the fight's end, finds it done.)
+	TryAll()
 end)

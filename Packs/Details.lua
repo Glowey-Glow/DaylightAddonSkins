@@ -481,7 +481,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local applying = false
-local applyQueued, waitingFight = false, false
+local applyQueued = false
 
 local function Reskin(instance)
 	if not (instance.baseframe and instance.IsEnabled and instance:IsEnabled()) then return end
@@ -494,13 +494,7 @@ end
 local function ApplyAll()
 	applyQueued = false
 	if not On() or not DetailsReady() then return end
-	if InCombatLockdown() then
-		if not waitingFight then
-			waitingFight = true
-			ns.OutOfCombat(function() waitingFight = false ApplyAll() end)
-		end
-		return
-	end
+	-- (A fight too: Details' own skin change and our looks; its frames aren't protected.)
 	local D = _G.Details
 	local p = Profile(true)
 	local wanted = WindowWanted()
@@ -741,10 +735,6 @@ local shown = setmetatable({}, { __mode = "k" })
 local function Panel(f)
 	local Kit, DF = ns.Kit, _G.DetailsFramework
 	if not Kit or not Usable(f) or not On() then return end
-	if InCombatLockdown() and not shown[f] then
-		ns.OutOfCombat(function() Panel(f) end)
-		return
-	end
 	if not shown[f] then
 		shown[f] = true
 		Unround(f)
@@ -911,11 +901,7 @@ local function Hooks()
 	-- Every meter window, as Details applies its skin (new, reopened, re-skinned, profile loaded).
 	hooksecurefunc(D, "ChangeSkin", function(instance)
 		if not On() then return end
-		if InCombatLockdown() and not (instance.baseframe and holders[instance.baseframe]) then
-			ns.OutOfCombat(function() Guard(Decorate, instance) end)
-		else
-			Guard(Decorate, instance)
-		end
+		Guard(Decorate, instance)   -- (a fight too: a new window's looks at once)
 		-- A window not seen before (made now): its settings, next frame. (Not the Window Designer's
 		-- preview, a detached window ApplyAll never reaches.)
 		if not applying and not instance.isDetachedInstance and DetailsReady() then

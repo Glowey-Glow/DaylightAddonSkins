@@ -378,8 +378,8 @@ local function RankBar(bar)
 	if IsTexture(fill) then
 		sb:SetPoint("TOPLEFT", fill, "TOPLEFT", 0, -2)
 		sb:SetPoint("BOTTOMLEFT", fill, "BOTTOMLEFT", 0, 2)
-		local left = select(4, fill:GetPoint(1))
-		sb:SetPoint("RIGHT", bar, "RIGHT", -(type(left) == "number" and left or 4), 0)
+		local left = ns.SafeNumber(select(4, fill:GetPoint(1)), 4)
+		sb:SetPoint("RIGHT", bar, "RIGHT", -left, 0)
 	else
 		sb:SetAllPoints(bar)
 	end
@@ -388,7 +388,9 @@ local function RankBar(bar)
 	sb:SetFrameLevel(bar:GetFrameLevel())
 	-- (The rank words above our bar.)
 	local rank = bar.Rank
-	if Usable(rank) and rank:GetFrameLevel() <= sb:GetFrameLevel() then rank:SetFrameLevel(sb:GetFrameLevel() + 2) end
+	if Usable(rank) and rank:GetFrameLevel() <= sb:GetFrameLevel() then
+		ns.Geometry(rank, rank, function() rank:SetFrameLevel(sb:GetFrameLevel() + 2) end, KEY)
+	end
 	Kit.StatusBar(sb)
 	Accent(sb:GetStatusBarTexture(), 1)
 	BarValue(bar, sb)
@@ -517,10 +519,16 @@ local FORM_PARTS = { "Reagents", "OptionalReagents", "FinishingReagents", "Conce
 -- A checkbox the game placed by its label's width: placed again for the label in your font.
 local function LabelRoom(cb)
 	if not Usable(cb) or Kind(cb.Text) ~= "FontString" then return end
+	-- (A protected one, in a fight: when it ends. A secret offset or width: left as it is.)
+	if ns.Locked(cb) then
+		ns.OutOfCombat(function() Guard(LabelRoom, cb) end, cb)
+		return
+	end
 	local point, rel, relPoint, x, y = cb:GetPoint(1)
-	if not point or type(x) ~= "number" or x >= 0 then return end
-	local w = cb.Text:GetStringWidth()
-	if type(w) ~= "number" or w <= 0 then return end
+	x, y = ns.SafeNumber(x), ns.SafeNumber(y)
+	if not point or not x or not y or x >= 0 then return end
+	local w = ns.SafeNumber(cb.Text:GetStringWidth())
+	if not w or w <= 0 then return end
 	cb:ClearAllPoints()
 	cb:SetPoint(point, rel, relPoint, -(math.ceil(w) + 20), y)
 end
@@ -772,7 +780,7 @@ end
 local function BookUpdate(page, host)
 	local content = page.ProfessionsContentFrame
 	if not Usable(content) then return end
-	local inks = Really(host) and not InCombatLockdown()
+	local inks = Really(host)   -- (a fight too: washes and inks only)
 	for _, k in ipairs(CARDS) do
 		local card = content[k]
 		if Usable(card) and type(card.spellButtons) == "table" then
@@ -832,8 +840,10 @@ local function Help(btn, page)
 	for _, k in ipairs({ "I", "BigIPulse" }) do
 		if IsTexture(btn[k]) then btn[k]:SetSize(22, 22) end
 	end
-	btn:ClearAllPoints()
-	btn:SetPoint("CENTER", page, "TOPLEFT", 30, -50)
+	ns.Geometry(btn, btn, function()
+		btn:ClearAllPoints()
+		btn:SetPoint("CENTER", page, "TOPLEFT", 30, -50)
+	end, KEY)
 end
 
 -- Text buttons the game sizes for its own font (Create, Create All, View Crafters): wide enough for
@@ -844,8 +854,11 @@ local function Fit(b)
 	ButtonState(b)
 	local fs = b.GetFontString and b:GetFontString()
 	if Kind(fs) ~= "FontString" then return end
-	local w = fs:GetStringWidth()
-	if type(w) == "number" and w + FIT_ROOM > b:GetWidth() then b:SetWidth(math.ceil(w + FIT_ROOM)) end
+	-- (Its width waits for a fight's end on a protected button; a secret width is left as it is.)
+	ns.Geometry(b, b, function()
+		local w, have = ns.SafeNumber(fs:GetStringWidth()), ns.SafeNumber(b:GetWidth())
+		if w and have and w + FIT_ROOM > have then b:SetWidth(math.ceil(w + FIT_ROOM)) end
+	end, KEY)
 end
 
 local frame          -- ProfessionsFrame, once its addon has loaded
@@ -948,18 +961,19 @@ end
 
 local function FitTitle(f)
 	local title = f.TitleContainer and f.TitleContainer.TitleText
-	if Kind(title) ~= "FontString" or not Usable(f.CloseButton) or InCombatLockdown() then return end
+	if Kind(title) ~= "FontString" or not Usable(f.CloseButton) then return end
 	local room = Kit.TITLE_RIGHT
-	local fr = f:GetRight()
+	-- (In screen pixels, each in its own scale. In a fight any of them can be secret: then the
+	-- title keeps the room it has, or the default one, and is fitted again on the next open.)
+	local fr = ns.SafeNumber(f:GetRight())
 	if fr then
-		-- (In screen pixels, each in its own scale: plain numbers, never secret.)
-		local fs = f:GetEffectiveScale()
+		local fs = ns.SafeNumber(f:GetEffectiveScale())
 		local left, at = nil, f.CloseButton
 		for _ = 1, 6 do
 			at = BesideClose(f, at)
 			if not at then break end
-			local l = at:GetLeft()
-			if l then left = l * at:GetEffectiveScale() end
+			local l, s = ns.SafeNumber(at:GetLeft()), ns.SafeNumber(at:GetEffectiveScale())
+			if l and s then left = l * s end
 		end
 		if left and fs and fs > 0 then
 			room = math.max(room, (fr * fs - left) / fs + TITLE_GAP)
@@ -1005,7 +1019,7 @@ end
 
 -- What follows the game each time the window really shows (also its first dressing's end).
 local function Pass(f)
-	if not Really(f) or InCombatLockdown() then return end
+	if not Really(f) then return end   -- (a fight too: looks, and sizes only through ns.Geometry)
 	local page = f.CraftingPage
 	if Usable(page) and page:IsShown() then
 		FitAll(page)
@@ -1039,8 +1053,8 @@ end
 local function Dress(f)
 	if not Usable(f) then return end
 	if done[f] then Pass(f) return end
-	-- (Not while it's held out of sight, nor in a fight.)
-	if not On() or InCombatLockdown() or not Really(f) then return end
+	-- (Not while it's held out of sight. A fight is fine: looks only, sizes through ns.Geometry.)
+	if not On() or not Really(f) then return end
 	if DaylightDresses() then
 		DaylightExtras(f)
 		return
@@ -1075,13 +1089,13 @@ end
 -- When: Blizzard_Professions loads (on demand: the first profession or K). The window is dressed
 -- the first time it really shows: from the game's own RefreshRightTabs (its OnShow calls it, and
 -- a profession's opening or closing) and from SetParent (DaylightUI or Glowey's Recipes handing
--- it to the screen), next frame and out of combat. The reagent picker in the frame it opens.
+-- it to the screen), next frame (a fight too). The reagent picker in the frame it opens.
 -- ---------------------------------------------------------------------------------------------
 
--- (Next frame, once however often it's asked; ns.Queue waits out a fight.)
+-- (Next frame, once however often it's asked.)
 local function DressQueued()
 	if not frame or not On() or not ns.Kit then return end
-	ns.OutOfCombat(function() Guard(Dress, frame) end)
+	Guard(Dress, frame)
 end
 local function Soon()
 	ns.Queue("Blizzard:professions", DressQueued, KEY)
@@ -1098,7 +1112,7 @@ local function Hooks(f)
 	end
 	if type(_G.OpenProfessionsItemFlyout) == "function" then
 		ns.HookOnce(nil, "OpenProfessionsItemFlyout", function(_, _, behavior)
-			if not On() or type(behavior) ~= "table" or InCombatLockdown() then return end
+			if not On() or type(behavior) ~= "table" then return end
 			Guard(Flyout, behavior.flyout)
 		end, KEY)
 	end
@@ -1126,11 +1140,9 @@ ns.Pack("Blizzard_Professions", nil, function(K)
 	local function Setup(f)
 		if frame or not Usable(f) then return end
 		frame = f
-		ns.OutOfCombat(function()
-			Guard(Hooks, frame)
-			Guard(Inspect, _G.InspectRecipeFrame)
-			Guard(Dress, frame)
-		end)
+		Guard(Hooks, frame)
+		Guard(Inspect, _G.InspectRecipeFrame)
+		Guard(Dress, frame)
 	end
 	-- DaylightUI can start this skin before the game has made ProfessionsFrame (seen in game: the
 	-- addon counts as loaded, the window isn't there yet). Then it's looked for by name until it
