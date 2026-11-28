@@ -535,7 +535,7 @@ local function Inner(frame, root)
 			DropGlow(frame)
 		elseif IsHelpBox(frame) then
 			HelpBox(frame)
-		elseif frame:IsMouseWheelEnabled() and frame:GetFrameStrata() == "FULLSCREEN_DIALOG" then
+		elseif frame:IsMouseWheelEnabled() and ns.SafeString(frame:GetFrameStrata()) == "FULLSCREEN_DIALOG" then
 			PopupList(frame)
 		else
 			Box(frame)
@@ -549,8 +549,9 @@ end
 local function TextButton(b)
 	local fs = b.GetFontString and b:GetFontString()
 	if Kind(fs) == "FontString" then
-		local w = fs:GetStringWidth()
-		if type(w) == "number" and w > 0 and b:GetWidth() < w + 20 then b:SetWidth(w + 20) end
+		-- (A width the game hides: left as it is.)
+		local w, have = ns.SafeNumber(fs:GetStringWidth()), ns.SafeNumber(b:GetWidth())
+		if w and have and w > 0 and have < w + 20 then b:SetWidth(w + 20) end
 	end
 	if Kind(b.f) == "FontString" and b.f ~= fs then
 		ns.FollowFont(b.f, KEY)

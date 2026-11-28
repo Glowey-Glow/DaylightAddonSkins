@@ -83,7 +83,7 @@ end
 -- nothing (Daylight UI and DaylightMogul park the windows they stand in for under a hidden frame,
 -- or a see-through one).
 local function Really(f)
-	if not Usable(f) or not f:IsVisible() then return false end
+	if not Usable(f) or not ns.SafeBool(f:IsVisible()) then return false end
 	local own = ns.SafeNumber(f:GetAlpha())
 	if own and own < 0.01 then return false end
 	local p = f:GetParent()
@@ -118,7 +118,7 @@ end
 -- and the parts of it that show (what Daylight UI's walk does to every frame it passes).
 local function Inks(Kit, frame, depth)
 	if depth > 6 or not Usable(frame) then return end
-	if depth > 0 and not frame:IsShown() then return end
+	if depth > 0 and not ns.SafeBool(frame:IsShown()) then return end
 	if Usable(frame.NineSlice) then Kit.Hide(frame.NineSlice) end
 	Kit.InkGameText(frame)
 	if frame.GetChildren then
@@ -176,7 +176,7 @@ loads:SetScript("OnEvent", function(_, event, name)
 	HookAll()
 	if InCombatLockdown() then
 		for f in pairs(hooked) do
-			if f:IsShown() then Later(f) end
+			if ns.SafeBool(f:IsShown()) then Later(f) end
 		end
 	end
 end)

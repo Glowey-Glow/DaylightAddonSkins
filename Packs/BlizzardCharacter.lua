@@ -144,9 +144,10 @@ local function Refit(b, pad)
 	if Kind(b) ~= "Button" or not b.GetFontString then return end
 	local fs = b:GetFontString()
 	if Kind(fs) ~= "FontString" then return end
-	local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
-	local have = b:GetWidth()
-	if type(w) == "number" and type(have) == "number" and have > 0 and w + (pad or 24) > have then
+	local w = ns.SafeNumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth())
+		or ns.SafeNumber(fs:GetStringWidth())
+	local have = ns.SafeNumber(b:GetWidth())
+	if w and have and have > 0 and w + (pad or 24) > have then
 		b:SetWidth(math.ceil(w + (pad or 24)))
 	end
 end

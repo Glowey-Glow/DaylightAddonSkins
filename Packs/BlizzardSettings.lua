@@ -573,7 +573,7 @@ local function Glyph(frame, open)
 		glyphs[frame] = g
 	end
 	local want = open and MINUS or "+"
-	if g:GetText() ~= want then g:SetText(want) end
+	if ns.SafeString(g:GetText()) ~= want then g:SetText(want) end
 	SetInkOf(g, ns.Colors().TEXT)
 	return g
 end
@@ -602,7 +602,7 @@ local function Fold(btn)
 	ButtonArt(btn)
 	local g = glyphs[btn]
 	local want = open and MINUS or "+"
-	if g:GetText() ~= want then g:SetText(want) end
+	if ns.SafeString(g:GetText()) ~= want then g:SetText(want) end
 	SetInkOf(g, ns.Colors().TEXT)
 	local text = btn.Text or (btn.GetFontString and btn:GetFontString())
 	if Is(text, "FontString") then
@@ -634,7 +634,7 @@ local function HeadMark(btn)
 	local mark = ns.Enabled(SETTINGS) and FoldMark(icon) or nil
 	icon:SetAlpha(mark and 0 or 1)
 	g:SetShown(mark ~= nil)
-	if mark and g:GetText() ~= mark then g:SetText(mark) end
+	if mark and ns.SafeString(g:GetText()) ~= mark then g:SetText(mark) end
 end
 
 local function GroupHeading(btn)

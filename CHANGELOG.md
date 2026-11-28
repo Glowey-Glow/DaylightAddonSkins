@@ -19,6 +19,7 @@
 - Fights: a skin no longer counts as broken when the game hides a size or a text from addons in combat; that piece is simply done again once the fight is over.
 - Hidden values outside fights too: when the game hides a size, a position or a text from addons on a restricted map, in a PvP match, with chat locked down or on a frame it marks, a skin no longer counts as broken or says "Couldn't dress" in chat; that piece is done again as the restriction ends, for every window it stopped on (not only the first), and work run through the shared safety net (Guard) or loaded in a fight is retried the same way.
 - Menus: a text or picture whose color, font or atlas the game hides no longer stops the menu font fix and the language pictures until a reload; only that row is skipped, and looked at again on the next pass. Buttons: a label whose font or colors are hidden keeps its font objects for now instead of erroring.
+- Hidden sizes, spots, layers and texts are read safely in the Questie, RestedXP Guides, Guildy, LayerSwap, Details, Leatrix Plus, Total RP 3 skins and the game's character, settings, professions, rare and handed-back windows: a value the game hides leaves that piece as it is (RestedXP's docked guide stays docked, a saved spot is never put back with a hidden part) instead of erroring.
 
 ## 1.20.2
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), the RestedXP Guides settings, the status styles (Rich, Simple) and the Glowey's plugins window included.

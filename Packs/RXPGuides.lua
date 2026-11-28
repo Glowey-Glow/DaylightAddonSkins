@@ -102,7 +102,8 @@ end
 local function MinWidth(name, window)
 	if name == "RXPV2GuideWindow" and type(window) == "table" and type(window.GetMinimumWidth) == "function" then
 		local ok, w = pcall(window.GetMinimumWidth, window)
-		if ok and type(w) == "number" and w > 0 then return w end
+		w = ok and ns.SafeNumber(w)
+		if w and w > 0 then return w end
 		return 265
 	end
 	return 220
@@ -122,7 +123,7 @@ local function Steps(rxp)
 	else
 		f = type(rxp.RXPFrame) == "table" and rxp.RXPFrame.CurrentStepFrame
 	end
-	if not (ns.Usable(f) and f:IsShown()) then return nil end
+	if not (ns.Usable(f) and ns.SafeBool(f:IsShown())) then return nil end
 	local profile = type(rxp.settings) == "table" and rxp.settings.profile
 	local below = type(profile) == "table" and profile.anchorOrientation == "bottom"
 	return f, below
@@ -141,14 +142,15 @@ local function Tracker()
 			if kid:IsObjectType("ScrollFrame") then
 				view, list = kid, kid
 				-- (Growing up from the holder's bottom: the holder's bottom is the list's.)
-				up = kid:GetPoint(1) == "BOTTOMRIGHT"
+				up = ns.SafeString(kid:GetPoint(1)) == "BOTTOMRIGHT"
 				-- Its box, when shown, is hung round the list by two corners, TOPLEFT first (the filter
 				-- buttons hang from the list's corner too, by one, and are no box).
 				for _, box in ipairs(kids) do
-					if box ~= kid and box:IsShown() and box:GetNumPoints() >= 2 then
+					local points = box ~= kid and ns.SafeBool(box:IsShown()) and ns.SafePoints(box)
+					if points and #points >= 2 then
 						-- (Its top-left on the list's top-left: Daylight UI's thin scroll bar hangs by two
 						-- corners too, but its top-left on the list's top-right, 4 px wide, unseen.)
-						local p, rel, rp = box:GetPoint(1)
+						local p, rel, rp = points[1][1], points[1][2], points[1][3]
 						if p == "TOPLEFT" and rel == view and rp == "TOPLEFT" then
 							boxed = box
 							break
@@ -181,10 +183,10 @@ local state = {
 	pending = false,
 }
 
+-- (nil when the game hides any of them: the guide isn't docked then, so nothing secret is kept
+-- or put back.)
 local function Points(f)
-	local out = {}
-	for i = 1, f:GetNumPoints() do out[i] = { f:GetPoint(i) } end
-	return out
+	return ns.SafePoints(f)
 end
 
 -- The tracker back, out of combat (its item buttons are secure).
@@ -206,8 +208,8 @@ local function TrackerAway(t)
 		return
 	end
 	state.away = { holder = t.holder, items = t.items }
-	if t.holder:IsShown() then t.holder:Hide() end
-	if ns.Usable(t.items) and t.items:IsShown() then t.items:Hide() end
+	if ns.SafeBool(t.holder:IsShown(), true) then t.holder:Hide() end
+	if ns.Usable(t.items) and ns.SafeBool(t.items:IsShown(), true) then t.items:Hide() end
 end
 
 local function Undock()
@@ -286,11 +288,12 @@ local Apply
 -- is somewhere else (or there's no panel).
 local function PanelSpan(anchor)
 	local ok, panel = pcall(API.GetFrame, "infopanel")
-	if not (ok and ns.Usable(panel) and panel:IsVisible()) then return nil end
-	local ps, as = panel:GetEffectiveScale(), anchor:GetEffectiveScale()
-	local pl, pr, pb = panel:GetLeft(), panel:GetRight(), panel:GetBottom()
-	local al, ar, at = anchor:GetLeft(), anchor:GetRight(), anchor:GetTop()
-	if not (pl and pr and pb and al and ar and at and pr > pl) then return nil end
+	if not (ok and ns.Usable(panel) and ns.SafeBool(panel:IsVisible())) then return nil end
+	local N = ns.SafeNumber
+	local ps, as = N(panel:GetEffectiveScale()), N(anchor:GetEffectiveScale())
+	local pl, pr, pb = N(panel:GetLeft()), N(panel:GetRight()), N(panel:GetBottom())
+	local al, ar, at = N(anchor:GetLeft()), N(anchor:GetRight()), N(anchor:GetTop())
+	if not (ps and as and pl and pr and pb and al and ar and at and pr > pl) then return nil end
 	pl, pr, pb, al, ar, at = pl * ps, pr * ps, pb * ps, al * as, ar * as, at * as
 	local mid = (al + ar) / 2
 	if mid < pl or mid > pr or at > pb + 2 then return nil end
@@ -309,9 +312,12 @@ end
 -- Whether f is anchored exactly by these points already (so nothing is set again: re-anchoring a
 -- frame that is where it should be is what kept it busy).
 local function Anchored(f, want)
-	if f:GetNumPoints() ~= #want then return false end
+	-- (Points the game hides: taken as where they should be, so nothing is set over them.)
+	local have = ns.SafePoints(f)
+	if not have then return true end
+	if #have ~= #want then return false end
 	for i, w in ipairs(want) do
-		local p, rel, rp, x, y = f:GetPoint(i)
+		local p, rel, rp, x, y = unpack(have[i], 1, 5)
 		if p ~= w[1] or rel ~= w[2] or rp ~= w[3] or math.abs((x or 0) - w[4]) > 0.01 or math.abs((y or 0) - w[5]) > 0.01 then
 			return false
 		end
@@ -324,14 +330,21 @@ end
 -- for another try, every frame). Its height doesn't follow its width, so the answer holds.
 local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	local anchor = mode == "replace" and t.top or t.list
-	local left, right, top, bottom = anchor:GetLeft(), anchor:GetRight(), anchor:GetTop(), anchor:GetBottom()
+	-- (A size, scale or spot the game hides: nothing measured from it; a guide docked already
+	-- stays as it is, one that isn't waits.)
+	local N = ns.SafeNumber
+	local left, right, top, bottom = N(anchor:GetLeft()), N(anchor:GetRight()), N(anchor:GetTop()), N(anchor:GetBottom())
 	-- (Put away, the tracker's frames may not measure: a guide docked on them stays.)
 	if not (left and right and top and bottom and right > left) then return state.frame == f and state.away ~= nil end
-	local home = (state.frame == f and state.home) or { points = Points(f), width = f:GetWidth(), scale = f:GetScale() }
+	local home = (state.frame == f and state.home) or { points = Points(f), width = N(f:GetWidth()), scale = N(f:GetScale()) }
+	if not (home.points and home.width and home.scale) then return false end
+	local fScale, fEffective, fHeight = N(f:GetScale()), N(f:GetEffectiveScale()), N(f:GetHeight())
+	if not (fScale and fEffective and fHeight and fScale > 0) then return state.frame == f end
 	-- Wide enough: the tracker's width in the guide's own units, at most its own scale. The scale is
 	-- kept while the tracker's width is the same (the guide's narrowest width follows its title,
 	-- which is laid out at the width it gets).
-	local aScale = anchor:GetEffectiveScale()
+	local aScale = N(anchor:GetEffectiveScale())
+	if not aScale then return state.frame == f end
 	local across = (right - left) * aScale
 	-- Edge to edge with the tracker: Daylight UI's box keeps its own edges (on the minimap's when
 	-- it's lined up under it; a box elsewhere below the minimap is never pulled to the panel's
@@ -344,10 +357,11 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	local padL, padR, padT = 0, 0, 0
 	local box = t.box
 	if box then
-		if mode == "replace" and select(2, box:GetPoint(1)) == anchor then
-			local _, _, _, bl, bt = box:GetPoint(1)
-			local _, _, _, br = box:GetPoint(2)
-			local bs = box:GetEffectiveScale()
+		local bp = mode == "replace" and ns.SafePoints(box)
+		local bs = N(box:GetEffectiveScale())
+		if bp and bs and bp[1] and bp[1][2] == anchor then
+			local bl, bt = bp[1][4], bp[1][5]
+			local br = bp[2] and bp[2][4]
 			if type(bl) == "number" and type(br) == "number" then
 				padL, padR = bl * bs, br * bs
 				across = across - padL + padR
@@ -361,7 +375,7 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 			across = spanR - spanL
 		end
 	end
-	local parent = f:GetEffectiveScale() / f:GetScale()
+	local parent = fEffective / fScale
 	local scale
 	if state.frame == f and state.across and math.abs(state.across - across) < 0.5 then
 		scale = state.scale
@@ -375,22 +389,22 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	local gap = SnapPx(px, GAP)   -- in the guide's own units
 	local stepsPx = 0
 	if steps then
-		local h = steps:GetHeight()
-		if type(h) == "number" and h > 0 then stepsPx = h * steps:GetEffectiveScale() + 5 * px end
+		local h, es = N(steps:GetHeight()), N(steps:GetEffectiveScale())
+		if h and es and h > 0 then stepsPx = h * es + 5 * px end
 	end
 	local above = stepsBelow and 0 or stepsPx
 	-- Room for the whole guide (and the panel) below where its top would go: in the tracker's place,
 	-- from the box's top when it has one (the panel above the guide then starts there too).
 	local topAt = (mode == "replace" and top * aScale + padT or bottom * aScale - gap * px) - above
-	local ground = (UIParent:GetBottom() or 0) * UIParent:GetEffectiveScale()
-	if topAt - f:GetHeight() * px - (stepsBelow and stepsPx or 0) < ground then return false end
+	local ground = N(UIParent:GetBottom(), 0) * N(UIParent:GetEffectiveScale(), 1)
+	if topAt - fHeight * px - (stepsBelow and stepsPx or 0) < ground then return false end
 	local drop = above / px   -- in the guide's own units
 	if state.frame and state.frame ~= f then Undock() end
 	if not state.frame then
 		state.frame, state.name, state.home = f, name, home
 	end
 	state.across, state.scale = across, scale
-	if math.abs(f:GetScale() - scale) > 0.001 then f:SetScale(scale) end
+	if math.abs(fScale - scale) > 0.001 then f:SetScale(scale) end
 	local want
 	local xl, xr, yt = padL / px, padR / px, padT / px
 	if mode == "replace" then
@@ -413,7 +427,7 @@ function Apply()
 	local f, name, window
 	if rxp then f, name, window = Guide(rxp) end
 	local t = mode ~= "off" and f and Tracker()
-	if not (t and f:IsShown()) then
+	if not (t and ns.SafeBool(f:IsShown())) then
 		Undock()
 		TrackerBack()
 		return
@@ -455,7 +469,7 @@ local function KeepHome(rxp)
 	end
 	local sizes = profile.frameSizes
 	if type(sizes) == "table" and type(sizes[name]) == "table" then
-		sizes[name] = { home.width, sizes[name][2] or f:GetHeight() }
+		sizes[name] = { home.width, sizes[name][2] or ns.SafeNumber(f:GetHeight()) }
 	end
 end
 

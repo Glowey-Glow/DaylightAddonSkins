@@ -526,6 +526,7 @@ local function LabelRoom(cb)
 	end
 	local point, rel, relPoint, x, y = cb:GetPoint(1)
 	x, y = ns.SafeNumber(x), ns.SafeNumber(y)
+	if ns.Secret(point) or ns.Secret(rel) or ns.Secret(relPoint) then return end
 	if not point or not x or not y or x >= 0 then return end
 	local w = ns.SafeNumber(cb.Text:GetStringWidth())
 	if not w or w <= 0 then return end

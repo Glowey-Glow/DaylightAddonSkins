@@ -242,15 +242,17 @@ local function TitleOf(frame)
 	local t = (type(tc) == "table" and rawget(tc, "TitleText")) or rawget(frame, "TitleText")
 	if Call(t, "GetObjectType") == "FontString" then return t end
 end
+-- (nil when the game hides any of it: the title is then left where Kit.Window puts it, never
+-- given a secret back.)
 local function Placement(title)
-	local points = {}
-	for i = 1, title:GetNumPoints() do points[i] = { title:GetPoint(i) } end
-	return { points = points, justify = title:GetJustifyH() }
+	local points = ns.SafePoints(title)
+	if not points then return nil end
+	return { points = points, justify = ns.SafeString(title:GetJustifyH()) }
 end
 local function PutBack(title, was)
 	if not (title and was and #was.points > 0) then return end
 	title:ClearAllPoints()
-	for _, p in ipairs(was.points) do title:SetPoint(unpack(p)) end
+	for _, p in ipairs(was.points) do title:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
 	if was.justify then title:SetJustifyH(was.justify) end
 end
 
@@ -287,7 +289,8 @@ local function DressMenu(list, Kit)
 	end
 	-- (Opened again at another frame level: the shell back under its rows.)
 	local shell = Kit.ShellOf and Kit.ShellOf(list)
-	if shell and shell.SetFrameLevel then shell:SetFrameLevel(math.max(0, list:GetFrameLevel() - 1)) end
+	local level = ns.SafeLevel(list:GetFrameLevel())
+	if shell and shell.SetFrameLevel and level then shell:SetFrameLevel(math.max(0, level - 1)) end
 	for _, row in ipairs({ list:GetChildren() }) do
 		local hl = rawget(row, "Highlight")
 		if not washed[row] and Call(hl, "GetObjectType") == "Texture" then

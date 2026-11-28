@@ -130,12 +130,15 @@ local LABEL_ROOM, LABEL_STEPS = 14, 3                  -- (LayerSwap's own room 
 local function FitLabel(b, fs)
 	local base = labelSize[fs]
 	local path, size, flags = fs:GetFont()
-	if not (base and path and type(size) == "number") then return end
-	local room = (b:GetWidth() or 0) - LABEL_ROOM
+	-- (A font or width the game hides: the label is left as it is; a hidden measure stops the
+	-- stepping down.)
+	path, size = ns.SafeString(path), ns.SafeNumber(size)
+	if not (base and path and size) or ns.Secret(flags) then return end
+	local room = ns.SafeNumber(b:GetWidth(), 0) - LABEL_ROOM
 	if room <= 0 then return end
 	local s = base
 	if size ~= s then fs:SetFont(path, s, flags or "") end
-	while (fs:GetStringWidth() or 0) > room and s > base - LABEL_STEPS do
+	while ns.SafeNumber(fs:GetStringWidth(), 0) > room and s > base - LABEL_STEPS do
 		s = s - 1
 		fs:SetFont(path, s, flags or "")
 	end
@@ -147,7 +150,7 @@ local function ButtonText(b)
 	if not ns.Usable(fs) then return end
 	Font(fs)
 	Ink(fs, b:IsEnabled() and "TEXT" or "OFF")
-	labelSize[fs] = select(2, fs:GetFont())
+	labelSize[fs] = ns.SafeNumber((select(2, fs:GetFont())), labelSize[fs])
 	FitLabel(b, fs)
 end
 
@@ -527,7 +530,9 @@ local function DockRead()
 	if dockText:GetText() ~= word then dockText:SetText(word) end
 	-- Measured every time (a font or size change resizes the text without changing it), set only
 	-- when it changed.
-	local w = math.ceil(dockText:GetStringWidth() or 0) + DOCK_PAD * 2
+	local measured = ns.SafeNumber(dockText:GetStringWidth())
+	if not measured then return end
+	local w = math.ceil(measured) + DOCK_PAD * 2
 	if w ~= dock.width then
 		dock.width = w
 		dock:SetWidth(w)
@@ -538,8 +543,8 @@ end
 -- it shows.
 local function EyeLift()
 	local eye = _G.QueueStatusButton
-	if not (eye and eye.IsShown and eye:IsShown()) then return 0 end
-	return math.ceil((eye:GetHeight() or 0) * (eye:GetScale() or 1)) + 2
+	if not (eye and eye.IsShown and ns.SafeBool(eye:IsShown())) then return 0 end
+	return math.ceil(ns.SafeNumber(eye:GetHeight(), 0) * ns.SafeNumber(eye:GetScale(), 1)) + 2
 end
 
 local function DockPlace()
@@ -548,7 +553,8 @@ local function DockPlace()
 	dockLift = EyeLift()
 	dock:ClearAllPoints()
 	dock:SetPoint("BOTTOMLEFT", mm, "BOTTOMLEFT", DOCK_INSET, DOCK_INSET + dockLift)
-	dock:SetFrameLevel(mm:GetFrameLevel() + DOCK_LEVEL)
+	local level = ns.SafeLevel(mm:GetFrameLevel())
+	if level then dock:SetFrameLevel(level + DOCK_LEVEL) end
 end
 
 local function DockGoal()
@@ -781,7 +787,7 @@ end
 local function LastRow(menu)
 	local last
 	for _, b in ipairs(type(menu.items) == "table" and menu.items or {}) do
-		if b:IsShown() then last = b end
+		if ns.SafeBool(b:IsShown()) then last = b end
 	end
 	return last
 end
@@ -796,21 +802,24 @@ local function DockRowPlace(menu)
 	dockRow:ClearAllPoints()
 	dockRow:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, 0)
 	dockRow:SetPoint("TOPRIGHT", last, "BOTTOMRIGHT", 0, 0)
-	dockRow:SetHeight(last:GetHeight())
+	local rowH = ns.SafeNumber(last:GetHeight())
+	if rowH then dockRow:SetHeight(rowH) end
 	dockRow.label:SetText(DockRowText())
 	Font(dockRow.label)
 	Ink(dockRow.label, "TEXT")
 	dockRow:Show()
 	-- Never cut off: the menu (170 wide, set once by LayerSwap) widens to fit our words.
-	local need = math.ceil(dockRow.label:GetStringWidth() or 0) + 12 + 8
-	if need > (menu:GetWidth() or 0) then menu:SetWidth(need) end
+	local need = math.ceil(ns.SafeNumber(dockRow.label:GetStringWidth(), 0)) + 12 + 8
+	local have = ns.SafeNumber(menu:GetWidth())
+	if have and need > have then menu:SetWidth(need) end
 end
 
 -- LayerSwap's own height (its rows and 8) plus ours, while ours shows.
 local function DockRowRaise(menu, h)
-	if rowRaising or not (dockRow and dockRow:IsShown()) or type(h) ~= "number" then return end
+	h = ns.SafeNumber(h)
+	if rowRaising or not (dockRow and dockRow:IsShown()) or not h then return end
 	rowRaising = true
-	menu:SetHeight(h + dockRow:GetHeight())
+	menu:SetHeight(h + ns.SafeNumber(dockRow:GetHeight(), 0))
 	rowRaising = false
 end
 
@@ -819,13 +828,16 @@ local function DockRowFit(menu)
 	DockRowPlace(menu)
 	local n = 0
 	for _, b in ipairs(type(menu.items) == "table" and menu.items or {}) do
-		if b:IsShown() then n = n + 1 end
+		if ns.SafeBool(b:IsShown()) then n = n + 1 end
 	end
 	local last = LastRow(menu)
 	if not last then return end
-	local h = n * last:GetHeight() + 8
-	if dockRow:IsShown() then h = h + dockRow:GetHeight() end
-	if shown ~= dockRow:IsShown() or math.abs((menu:GetHeight() or 0) - h) > 0.5 then
+	-- (A height the game hides: the menu keeps the height it has.)
+	local rowH, have = ns.SafeNumber(last:GetHeight()), ns.SafeNumber(menu:GetHeight())
+	if not (rowH and have) then return end
+	local h = n * rowH + 8
+	if dockRow:IsShown() then h = h + ns.SafeNumber(dockRow:GetHeight(), 0) end
+	if shown ~= dockRow:IsShown() or math.abs(have - h) > 0.5 then
 		rowRaising = true
 		menu:SetHeight(h)
 		rowRaising = false

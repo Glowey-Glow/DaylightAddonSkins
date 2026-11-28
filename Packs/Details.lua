@@ -465,7 +465,8 @@ local function Decorate(instance)
 		holders[bf] = holder
 		ns.Shell(holder, { window = true }, KEY)
 	end
-	holder:SetFrameLevel(bf:GetFrameLevel())
+	local level = ns.SafeLevel(bf:GetFrameLevel())
+	if level then holder:SetFrameLevel(level) end
 	holder:ClearAllPoints()
 	local top = Usable(bf.titleBar) and bf.titleBar or bf
 	local below = instance.show_statusbar and STATUS_H or 0
@@ -721,7 +722,8 @@ local function InnerPanels(f, depth)
 	for _, c in ipairs({ f:GetChildren() }) do
 		if Usable(c) and c.__rcorners then
 			local w, h = c:GetSize()
-			if type(w) == "number" and type(h) == "number" and w >= 100 and h >= 100 then
+			w, h = ns.SafeNumber(w), ns.SafeNumber(h)
+			if w and h and w >= 100 and h >= 100 then
 				Unround(c)
 				if ns.Kit and ns.Once(c) then ns.Kit.Inset(c) end
 			end
@@ -750,7 +752,7 @@ local function Panel(f)
 			Kit.Light(title, ns.Colors().VALUE)
 		end
 		local function pass()
-			if not On() or not f:IsShown() then return end
+			if not On() or not ns.SafeBool(f:IsShown()) then return end
 			ns.Dress(f, DRESS, 0, KEY)
 			InnerPanels(f, 0)
 			if DF then Regold(DF, f, 0) end
@@ -851,7 +853,7 @@ local function TipFrame(DF, frame)
 	local lines = frame.Lines
 	if type(lines) == "table" then
 		for _, line in ipairs(lines) do
-			if Usable(line) and line:IsShown() then
+			if Usable(line) and ns.SafeBool(line:IsShown()) then
 				local bg = line.background
 				if Kind(bg) == "Texture" and not washed[bg] then
 					washed[bg] = true
@@ -860,7 +862,7 @@ local function TipFrame(DF, frame)
 			end
 		end
 	end
-	if frame:IsShown() then
+	if ns.SafeBool(frame:IsShown()) then
 		for _, r in ipairs({ frame:GetRegions() }) do
 			if Kind(r) == "FontString" then
 				local cr, cg, cb = r:GetTextColor()
@@ -872,7 +874,7 @@ local function TipFrame(DF, frame)
 		end
 		if type(lines) == "table" then
 			for _, line in ipairs(lines) do
-				if Usable(line) and line:IsShown() then Regold(DF, line, GOLD_DEPTH - 2) end
+				if Usable(line) and ns.SafeBool(line:IsShown()) then Regold(DF, line, GOLD_DEPTH - 2) end
 			end
 		end
 	end

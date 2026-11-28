@@ -126,20 +126,28 @@ local function FitRow(control)
 	if not ns.Usable(title) then return end
 	local wrapper = title:GetParent()
 	if not ns.Usable(wrapper) or wrapper == control then return end
+	-- (A height the game hides: the row is left as it is.)
+	local SafeNumber = ns.SafeNumber
+	local wrapH, rowH = SafeNumber(wrapper:GetHeight()), SafeNumber(control:GetHeight())
+	if not (wrapH and rowH) then return end
 	if not ns.Usable(desc) then
-		local h = title:GetStringHeight()
-		if type(h) == "number" and h > wrapper:GetHeight() then
+		local h = SafeNumber(title:GetStringHeight())
+		if h and h > wrapH then
 			wrapper:SetHeight(h)
 			control:SetHeight(h)
 		end
 		return
 	end
-	local h = title:GetStringHeight() + desc:GetStringHeight() + 2
-	if h <= wrapper:GetHeight() or h <= control:GetHeight() then return end
+	local th, dh = SafeNumber(title:GetStringHeight()), SafeNumber(desc:GetStringHeight())
+	if not (th and dh) then return end
+	local h = th + dh + 2
+	if h <= wrapH or h <= rowH then return end
 	-- (Its indent: the x of the title's LEFT point on the row frame.)
 	local indent = 0
-	for i = 1, title:GetNumPoints() do
-		local point, _, _, x = title:GetPoint(i)
+	local points = ns.SafePoints(title)
+	if not points then return end
+	for i = 1, #points do
+		local point, x = points[i][1], points[i][4]
 		if point == "LEFT" and type(x) == "number" then indent = x end
 	end
 	control:SetHeight(h)
@@ -156,15 +164,19 @@ local function FitButton(button)
 	if not ns.Usable(fs) then return end
 	ns.FollowFont(fs, KEY)
 	-- (This client's strings have no GetWordWrap: a label on more than one line is one it wraps.)
+	-- (Any of it the game hides: the button is left as it is.)
 	if fs.GetWordWrap then
-		if fs:GetWordWrap() then return end
-	elseif fs.GetNumLines and (fs:GetNumLines() or 1) > 1 then
+		local wraps = fs:GetWordWrap()
+		if ns.Secret(wraps) or wraps then return end
+	elseif fs.GetNumLines and ns.SafeNumber(fs:GetNumLines(), 2) > 1 then
 		return
 	end
-	local need = (fs:GetStringWidth() or 0) + BUTTON_PADDING
+	local width, have = ns.SafeNumber(fs:GetStringWidth()), ns.SafeNumber(button:GetWidth())
+	if not (width and have) then return end
+	local need = width + BUTTON_PADDING
 	local row = button:GetParent()
-	local most = ns.Usable(row) and row:GetWidth() or need
-	if need > button:GetWidth() then button:SetWidth(math.min(need, most)) end
+	local most = ns.Usable(row) and ns.SafeNumber(row:GetWidth()) or need
+	if need > have then button:SetWidth(math.min(need, most)) end
 end
 
 local fitted = setmetatable({}, { __mode = "k" })
@@ -511,7 +523,8 @@ ns.Watch(KEY, "Questie_BaseFrame", function(base)
 	if not ns.Once(base) or not base.SetBackdropColor then return end
 	local holder = CreateFrame("Frame", nil, base)
 	holder:SetAllPoints()
-	holder:SetFrameLevel(math.max(0, base:GetFrameLevel() - 1))
+	local level = ns.SafeLevel(base:GetFrameLevel())
+	if level then holder:SetFrameLevel(math.max(0, level - 1)) end
 	holder:EnableMouse(false)
 	ns.Shell(holder, { window = true }, KEY)
 	holder:SetAlpha(0)
@@ -578,8 +591,9 @@ local function Settle(tip)
 	if ns.Usable(tip.NineSlice) then tip.NineSlice:SetAlpha(0) end
 	local Kit = ns.Kit
 	local s = Kit and Kit.ShellOf and Kit.ShellOf(tip)
-	if type(s) == "table" and s.SetFrameLevel then
-		s:SetFrameLevel(math.max(0, tip:GetFrameLevel() - 1))
+	local level = ns.SafeLevel(tip:GetFrameLevel())
+	if type(s) == "table" and s.SetFrameLevel and level then
+		s:SetFrameLevel(math.max(0, level - 1))
 	end
 end
 
@@ -699,7 +713,8 @@ local profiled = setmetatable({}, { __mode = "k" })
 
 local function Gold(fs)
 	local r, g, b = fs:GetTextColor()
-	return type(r) == "number" and math.abs(r - 1) < 0.02 and math.abs(g - 0.82) < 0.02 and b < 0.03
+	r, g, b = ns.SafeNumber(r), ns.SafeNumber(g), ns.SafeNumber(b)
+	return r and g and b and math.abs(r - 1) < 0.02 and math.abs(g - 0.82) < 0.02 and b < 0.03 or false
 end
 
 -- Its gold words on the window and on its title bar (the frames, not the buttons: a button's

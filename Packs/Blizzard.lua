@@ -123,8 +123,8 @@ local function TextButton(b)
 	local name = b:GetName()
 	if name and IsTexture(_G[name .. "Left"]) and IsTexture(_G[name .. "Right"]) then return true end
 	local fs = b.GetFontString and b:GetFontString()
-	local text = Kind(fs) == "FontString" and fs:GetText()
-	if type(text) ~= "string" or text == "" or not b.GetNormalTexture or not b:GetNormalTexture() then return false end
+	local text = Kind(fs) == "FontString" and ns.SafeString(fs:GetText())
+	if not text or text == "" or not b.GetNormalTexture or not b:GetNormalTexture() then return false end
 	local w, h = ns.SafeNumber(b:GetWidth()), ns.SafeNumber(b:GetHeight())
 	return w ~= nil and h ~= nil and h > 0 and w >= h * 2
 end

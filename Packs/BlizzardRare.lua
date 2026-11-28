@@ -486,7 +486,8 @@ local function MeterWindow(Kit, w)
 	strip:SetPoint("TOPLEFT", w, "TOPLEFT", 0, 0)
 	strip:SetPoint("TOPRIGHT", w, "TOPRIGHT", 0, 0)
 	strip:SetHeight(IsTexture(w.Header) and ns.SafeNumber(w.Header:GetHeight(), 32) or 32)
-	strip:SetFrameLevel(math.max(0, w:GetFrameLevel() - 1))
+	local level = ns.SafeLevel(w:GetFrameLevel())
+	if level then strip:SetFrameLevel(math.max(0, level - 1)) end
 	strip:EnableMouse(false)
 	Kit.Shell(strip, "window", QUIET)
 	dressed[w] = strip

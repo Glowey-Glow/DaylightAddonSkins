@@ -111,19 +111,21 @@ local fonted = setmetatable({}, { __mode = "k" })
 local function Font(fs)
 	if ns.PlainText(KEY) or not fs.GetFont then return end
 	local path, size, flags = fs:GetFont()
-	if type(size) ~= "number" or size <= 0 then return end
+	path, size = ns.SafeString(path), ns.SafeNumber(size)
+	if not path or not size or size <= 0 or ns.Secret(flags) then return end
 	local last = fonted[fs]
 	if last and last[1] == path and math.abs(last[2] - size) < 0.01 then return end
 	ns.SetFont(KEY, fs, path, size, flags)
 	local p2, s2 = fs:GetFont()
-	fonted[fs] = { p2, s2 or size }
+	fonted[fs] = { ns.SafeString(p2, path), ns.SafeNumber(s2, size) }
 end
 
 -- Its gold (headings, field titles: GameFontNormal's and its own 0.95, 0.75, 0.1) becomes the
 -- label tan. Other colors are its meaning (status, relations, quality) and stay.
 local function Gold(fs)
 	local r, g, b = fs:GetTextColor()
-	return type(r) == "number" and r > 0.85 and g > 0.6 and g < 0.88 and b < 0.4
+	r, g, b = ns.SafeNumber(r), ns.SafeNumber(g), ns.SafeNumber(b)
+	return r and g and b and r > 0.85 and g > 0.6 and g < 0.88 and b < 0.4 or false
 end
 
 local function Text(fs)

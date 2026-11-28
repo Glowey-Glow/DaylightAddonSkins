@@ -102,6 +102,8 @@ local Kit
 local On = ns.PackKit(KEY).On
 local Controls = ns.PackKit(KEY).Controls
 local Kind = ns.Kind
+-- (Reads the game can hand back as secret values: plain, or nil. Combat.lua.)
+local SafeNumber, SafeBool, SafeString = ns.SafeNumber, ns.SafeBool, ns.SafeString
 local IsTexture = ns.IsTexture
 
 local Near = ns.PackKit(KEY).Near
@@ -220,7 +222,8 @@ end
 local function InkString(fs)
 	if inking or keepInk[fs] then return end
 	local r, g, b = fs:GetTextColor()
-	if type(r) ~= "number" then return end
+	r, g, b = SafeNumber(r), SafeNumber(g), SafeNumber(b)
+	if not (r and g and b) then return end
 	local name = InkFor(r, g, b)
 	if name then
 		SetInk(fs, name)
@@ -233,7 +236,9 @@ end
 
 local function FontFollow(fs)
 	local ok, path, size = pcall(fs.GetFont, fs)
-	if not ok or type(size) ~= "number" or size <= 0 then return end
+	if not ok then return end
+	path, size = SafeString(path), SafeNumber(size)
+	if not size or size <= 0 then return end
 	-- (The game's narrow number font stays: it's made to read on an icon.)
 	if type(path) == "string" and string.find(string.upper(path), "ARIALN", 1, true) then return end
 	ns.FollowFont(fs, KEY)
@@ -427,8 +432,8 @@ local function Refit(btn, measure)
 	if fitting[btn] or not On() or not Controls() then return end
 	local Style = DUIStyle()
 	local fs = btn.GetFontString and btn:GetFontString()
-	local words = btn.GetText and btn:GetText()
-	if not Style or Kind(fs) ~= "FontString" or type(words) ~= "string" or words == "" then return end
+	local words = SafeString(btn.GetText and btn:GetText())
+	if not Style or Kind(fs) ~= "FontString" or not words or words == "" then return end
 	fitting[btn] = true
 	local size = Style.SIZE.body or 13
 	if shrunk[btn] or measure then
@@ -459,7 +464,8 @@ local function NavArrow(btn)
 	local function Paint(tex, r, g, b)
 		if arrowBusy or not ns.Enabled(KEY) then return end
 		arrowBusy = true
-		local gold = type(r) == "number" and r > 0.9 and type(g) == "number" and g > 0.7 and (b or 0) < 0.2
+		r, g, b = SafeNumber(r), SafeNumber(g), SafeNumber(b, 0)
+		local gold = r and g and r > 0.9 and g > 0.7 and b < 0.2
 		Tint(tex, gold and "LABEL" or "OFF")
 		arrowBusy = false
 	end
@@ -657,7 +663,10 @@ local PICK_KEYS = { Selected = 0, Picked = 0, Mine = 0.1 }
 local Dialog
 local function Lifted(f)
 	local parent = f:GetParent()
-	return Usable(parent) and f:GetFrameStrata() == "DIALOG" and parent:GetFrameStrata() ~= "DIALOG"
+	if not Usable(parent) then return false end
+	-- (A strata the game hides: not taken for a dialog.)
+	local own, theirs = SafeString(f:GetFrameStrata()), SafeString(parent:GetFrameStrata())
+	return own == "DIALOG" and theirs ~= nil and theirs ~= "DIALOG"
 end
 
 -- Customizing: a heading's or tile's handle, a free place and "add below" open the picker, the
@@ -1087,8 +1096,8 @@ local function Embedded()
 end
 
 local function Clear(host)
-	local a = host:GetAlpha()
-	if type(a) == "number" and a > 0.001 then pcall(host.SetAlpha, host, 0) end
+	local a = SafeNumber(host:GetAlpha())
+	if a and a > 0.001 then pcall(host.SetAlpha, host, 0) end
 end
 
 local HOLD = 1   -- seconds: longer than any fade of DaylightUI's
@@ -1258,10 +1267,10 @@ local function Spot(f)
 			Floating(f)
 			Found("score")
 		end
-	elseif type(f.buttons) == "table" and f:GetFrameStrata() == "FULLSCREEN_DIALOG" then
+	elseif type(f.buttons) == "table" and SafeString(f:GetFrameStrata()) == "FULLSCREEN_DIALOG" then
 		-- W.OpenMenu's shared menu, opened from Guildy's window (from a control in it, or at the
 		-- mouse over it: a name's right-click).
-		if f:IsShown() and (AnchoredIn(f) or MouseOnGuildy()) then
+		if SafeBool(f:IsShown()) and (AnchoredIn(f) or MouseOnGuildy()) then
 			Menu(f)
 			Found("menu")
 		end
@@ -1276,7 +1285,7 @@ local function Spot(f)
 		-- UI/Commands.lua:593-661.)
 		Dialog(f)
 		Found("batch")
-	elseif type(f.Buttons) == "table" and Kind(f.Title) == "FontString" and f:GetFrameStrata() == "DIALOG" then
+	elseif type(f.Buttons) == "table" and Kind(f.Title) == "FontString" and SafeString(f:GetFrameStrata()) == "DIALOG" then
 		-- The invite suggestions beside the game's invite popup.
 		Dialog(f)
 		Found("invite")
@@ -1456,11 +1465,12 @@ local function TabShelf(f, first, last)
 	local shelf = CreateFrame("Frame", nil, f)
 	shelf:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, 2)
 	shelf:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT", 8, -2)
-	shelf:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
+	local level = ns.SafeLevel(f:GetFrameLevel())
+	if level then shelf:SetFrameLevel(math.max(0, level - 1)) end
 	shelf:EnableMouse(false)
 	skip[shelf] = true
 	ns.Shell(shelf, nil, KEY)
-	shelf:SetShown(first:IsShown())
+	shelf:SetShown(SafeBool(first:IsShown(), false))
 	-- (Plain HookScript: TextTab already hooks this tab's OnShow through ns.ScriptOnce.)
 	first:HookScript("OnShow", function() shelf:Show() end)
 	first:HookScript("OnHide", function() shelf:Hide() end)
@@ -1635,9 +1645,9 @@ ns.Pack(KEY, "Guildy", function(K)
 	local hostHooked = false
 	local function GiveBack()
 		local host = _G.CommunitiesFrame
-		if not (Usable(host) and host:IsShown()) or Embedded() then return end
-		local a = host:GetAlpha()
-		if type(a) == "number" and a < 0.001 then pcall(host.SetAlpha, host, 1) end
+		if not (Usable(host) and SafeBool(host:IsShown())) or Embedded() then return end
+		local a = SafeNumber(host:GetAlpha())
+		if a and a < 0.001 then pcall(host.SetAlpha, host, 1) end
 	end
 	local function HostLoaded()
 		local host = _G.CommunitiesFrame
