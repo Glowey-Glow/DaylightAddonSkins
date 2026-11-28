@@ -139,7 +139,8 @@ function ns.GameVersion()
 	return string.format("%s (%s)", tostring(version), tostring(build))
 end
 
--- This plugin's version ("@project-version@" when run from its source folder: a version too).
+-- This plugin's version (the .toc's version keyword, unreplaced, when run from its source folder:
+-- a version too).
 function ns.OurVersion() return Meta(ADDON, "Version") or "?" end
 
 -- The version of `key`'s addon: each installed folder's, joined (a change in any one counts);
@@ -312,7 +313,9 @@ end
 -- The full error as well (to the game's error handler, BugSack's) only for a copy run from its
 -- source folder or with DaylightUI_Dev loaded, as DaylightUI does for its own addon skins.
 local function Dev()
-	return ns.OurVersion() == "@project-version@" or ns.AddonLoaded("DaylightUI_Dev")
+	-- (Not compared with the keyword itself: the packager writes the release's version over that
+	-- text here too, so every download counted as a source copy. An "@" left in it means source.)
+	return ns.OurVersion():find("@", 1, true) ~= nil or ns.AddonLoaded("DaylightUI_Dev")
 end
 
 local function FirstLine(err)
