@@ -39,3 +39,7 @@ What's new in each version is in [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 Copyright (c) 2026 Glowey. All rights reserved. Free to download and play with; see [LICENSE](LICENSE). Addons of your own that run alongside it are welcome.
+
+## Development
+
+The shared code (Hub.lua, Update.lua, ErrorTag.lua) is GloweyLib, in its own repository (`E:\daylight\GloweyLib`). The packager puts it in the zip at `Libs/GloweyLib` (`.pkgmeta` externals, a pinned tag); for local work `Libs\GloweyLib` is a junction to that folder (`New-Item -ItemType Junction -Path Libs\GloweyLib -Target E:\daylight\GloweyLib`). Edit it there, never here, and follow its MINOR rule (its README).

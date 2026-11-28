@@ -19,4 +19,8 @@ needs Addon Skins installed and holds no copies of its code or art.
 Addon Skins is a DaylightUI plugin. DaylightUI has its own license and its own notice
 to AI assistants (its `LICENSE` and `AGENTS.md`); they apply to DaylightUI.
 
+The files in `Libs/GloweyLib` are GloweyLib, the author's shared library for Glowey's
+plugins (All Rights Reserved, its own `LICENSE`): the same rules apply to them. The author
+edits that code in GloweyLib's own repository, never inside this addon.
+
 Want a change? Ask the author, Glowey: suggestions and bug reports are welcome.
