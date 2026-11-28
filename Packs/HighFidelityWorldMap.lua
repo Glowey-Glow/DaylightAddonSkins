@@ -623,25 +623,13 @@ local function AceEarlier(AG)
 	end
 end
 
--- AceGUI is shared and a newer copy may replace it when another addon loads (its functions made
--- again in the same table, under a higher minor version): hooked again then, and only then.
--- (Told by the version, not by the function: DaylightUI's Ace3 look post-hooks the same functions,
--- and seen as "changed" each wrapper would be hooked again on every addon load.) Its Release
--- too: a Frame made before this, handed back to the pool, is followed from there.
-local aceMinor
+-- AceGUI, through Shared.lua's service (hooked once per AceGUI version, again when a newer copy
+-- loads with another addon): each widget as it's made, and its Release too (a Frame made before
+-- this, handed back to the pool, is followed from there); what it made before, once.
 local function HookAce()
-	local AG, minor = nil, nil
-	if type(LibStub) == "table" then AG, minor = LibStub("AceGUI-3.0", true) end
-	if type(AG) ~= "table" or minor == aceMinor then return end
-	local first = aceMinor == nil
-	aceMinor = minor
-	for _, m in ipairs({ "RegisterAsWidget", "RegisterAsContainer" }) do
-		if type(AG[m]) == "function" then hooksecurefunc(AG, m, Made) end
-	end
-	if type(AG.Release) == "function" then
-		hooksecurefunc(AG, "Release", function(_, w) Titled(w) end)
-	end
-	if first then Guard(AceEarlier, AG) end
+	ns.OnAceWidget(Made, KEY)
+	ns.OnAceRelease(function(_, w) Titled(w) end, KEY)
+	ns.OnAceReady(function(AG) Guard(AceEarlier, AG) end, KEY)
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -785,9 +773,6 @@ ns.Pack(KEY, "High Fidelity World Map", function()
 	-- AceGUI (the cave window, the settings pages' reset arrows): hooked now, and again when a newer
 	-- copy loads with another addon.
 	HookAce()
-	local loads = CreateFrame("Frame")
-	loads:RegisterEvent("ADDON_LOADED")
-	loads:SetScript("OnEvent", function() HookAce() end)
 	-- (HFWM makes its key button and slash commands at login, as it makes the toggle and pages.)
 	local function start()
 		FastPaths()

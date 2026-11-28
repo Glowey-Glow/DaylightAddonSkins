@@ -1334,18 +1334,13 @@ local function Markers(Kit, w)
 	end, KEY)
 end
 
--- AceGUI is shared and a newer copy may replace it when another addon loads: hooked again then.
-local aceHooked
+-- AceGUI, through Shared.lua's service (hooked once per AceGUI version, again when a newer copy
+-- loads with another addon).
 local function HookAce()
-	local AG = LibStub("AceGUI-3.0", true)
-	if type(AG) ~= "table" or type(AG.RegisterAsWidget) ~= "function" then return end
-	if AG.RegisterAsWidget == aceHooked then return end
-	-- (Plain hooksecurefunc: a newer AceGUI in the same table is hooked again, which ns.HookOnce wouldn't.)
-	hooksecurefunc(AG, "RegisterAsWidget", function(_, w)
+	ns.OnAce("RegisterAsWidget", function(_, w)
 		if type(w) ~= "table" or w.type ~= "RS_Markers" or not ns.Enabled(KEY) then return end
 		ns.WithKit(function(Kit) Markers(Kit, w) end)
-	end)
-	aceHooked = AG.RegisterAsWidget
+	end, KEY)
 end
 
 
@@ -1594,9 +1589,6 @@ ns.Pack(KEY, nil, function(Kit)
 
 	-- Its settings (every AceGUI tree's lines are Packs/Ace3.lua's).
 	HookAce()
-	local loads = CreateFrame("Frame")
-	loads:RegisterEvent("ADDON_LOADED")
-	loads:SetScript("OnEvent", function() HookAce() end)
 	-- Its About panel and import window are both made while it loads (before login), so they're
 	-- found as soon as the look-out starts, long before either can show.
 	ns.Watch(KEY, "RareScannerAboutPanel", About)

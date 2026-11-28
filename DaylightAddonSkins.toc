@@ -25,6 +25,7 @@ Locales\zhCN.lua
 Update.lua
 Hub.lua
 Core.lua
+Shared.lua
 Windows.lua
 MenuFonts.lua
 ButtonFonts.lua

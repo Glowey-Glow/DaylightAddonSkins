@@ -1569,6 +1569,8 @@ end
 local function Wrap(fn, pack)
 	return function(...) Run(pack, fn, ...) end
 end
+-- (For Shared.lua's services: fn(...) run for `pack` the way a hook's is.)
+ns.RunFor = Run
 
 local hookedOnce = setmetatable({}, { __mode = "k" })   -- obj -> { ["method:pack"] = true }
 local hookedGlobal = {}                                   -- "name:pack" -> true
