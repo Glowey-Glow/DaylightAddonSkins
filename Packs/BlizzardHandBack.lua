@@ -129,6 +129,11 @@ end
 local function Dress(f)
 	soon[f] = nil
 	local Kit, e = ns.Kit, hooked[f]
+	-- (Not hooked: a protected window that came in the fight. Its entry by its name.)
+	if not e then
+		local okN, name = pcall(f.GetName, f)
+		e = okN and type(name) == "string" and WINDOWS[name] or nil
+	end
 	if not e or not InCombatLockdown() or not KitReady(Kit) then return end
 	-- (Dressed by Daylight UI already, or by this a moment ago: its top line is there.)
 	if Kit.TopLineOf(f) or not Wanted(f, e) then return end
@@ -152,6 +157,9 @@ end
 
 local function Hook(f, e)
 	if hooked[f] or not Usable(f) or not f.HookScript then return end
+	-- (A protected window can't be hooked in a fight: Frame:HookScript is blocked there. HookAll
+	-- asks again as the fight ends.)
+	if ns.Locked(f) then return end
 	hooked[f] = e
 	f:HookScript("OnShow", Later)
 end
@@ -171,12 +179,16 @@ function ns.CombatCovered(f) return covered[f] == true end
 local loads = CreateFrame("Frame")
 loads:RegisterEvent("PLAYER_LOGIN")
 loads:RegisterEvent("ADDON_LOADED")
+loads:RegisterEvent("PLAYER_REGEN_ENABLED")
 loads:SetScript("OnEvent", function(_, event, name)
 	if event == "ADDON_LOADED" and (type(name) ~= "string" or string.sub(name, 1, 9) ~= "Blizzard_") then return end
+	-- (Windows that came in a fight, protected and so not hooked then: hooked now.)
 	HookAll()
-	if InCombatLockdown() then
-		for f in pairs(hooked) do
-			if ns.SafeBool(f:IsShown()) then Later(f) end
+	if event ~= "PLAYER_REGEN_ENABLED" and InCombatLockdown() then
+		-- (Every window of the list on screen, hooked or not: one loaded in a fight can't be hooked.)
+		for wname in pairs(WINDOWS) do
+			local f = _G[wname]
+			if Usable(f) and ns.SafeBool(f:IsShown()) then Later(f) end
 		end
 	end
 end)
@@ -189,12 +201,12 @@ do
 	if type(D) == "table" and type(D.On) == "function" then
 		pcall(D.On, "GameWindowBack", function(_, _, g)
 			if type(g) ~= "table" or (g.IsForbidden and g:IsForbidden()) then return end
-			if not hooked[g] then
-				local name = g.GetName and g:GetName()
-				local e = type(name) == "string" and WINDOWS[name]
-				if e then Hook(g, e) end
-			end
-			if hooked[g] then Later(g) end
+			local name = g.GetName and g:GetName()
+			local e = type(name) == "string" and WINDOWS[name]
+			if not e then return end
+			if not hooked[g] then Hook(g, e) end
+			-- (Looked at now whether or not it could be hooked: a protected one can't be in a fight.)
+			Later(g)
 		end)
 	end
 end
