@@ -121,6 +121,86 @@ local function Picked(tab)
 	return ns.Usable(active) and active:IsShown() == true
 end
 
+-- The tabs' words in DaylightUI's tab font in every state. DaylightUI's tab look dresses a tab's
+-- words when it's picked or unpicked, but the button also swaps its own font objects (the game's
+-- small serif ones) as the mouse comes and goes and as it's enabled: a tab once pointed at went
+-- back to the game's smaller font while the others kept DaylightUI's, and every click changed which
+-- was which. All three font objects become one of ours made from what DaylightUI put on the words
+-- (the game sets the picked tab's disabled one anew on each pick; the tab look dresses that one),
+-- and the words are dressed again as the mouse comes and goes.
+local tabFont
+local function DUIStyle()
+	local dui = _G.DaylightUI
+	local Style = type(dui) == "table" and dui.Style
+	if type(Style) == "table" and type(Style.DressText) == "function" and type(Style.SIZE) == "table" then return Style end
+end
+
+local function TabLabel(tab)
+	local fs = tab.Text or (tab.GetFontString and tab:GetFontString())
+	return ns.Kind(fs) == "FontString" and fs or nil
+end
+
+-- Our font object from the words as DaylightUI left them; nil where this client's letters aren't
+-- in that face (a plain font object has no fallback alphabets: the game's objects stay).
+local function FillTabFont(fs)
+	local ok, path, size, flags = pcall(fs.GetFont, fs)
+	if not ok or type(path) ~= "string" or type(size) ~= "number" or size <= 0 or not ns.SafeFace(path) then
+		return nil
+	end
+	tabFont = tabFont or CreateFont("DaylightAddonSkinsBugSackTab")
+	tabFont:SetFont(path, size, flags or "")
+	local c = ns.Colors().LABEL
+	if type(c) == "table" then tabFont:SetTextColor(c[1], c[2], c[3]) end
+	return tabFont
+end
+
+local function TabWords(Kit, tab, over)
+	if not ns.Enabled(KEY) then return end
+	local fs, Style = TabLabel(tab), DUIStyle()
+	if not (fs and Style) then return end
+	Style.DressText(fs, Style.SIZE.body)
+	local t = Kit.TabOf and Kit.TabOf(tab)
+	if type(t) == "table" and type(t.Paint) == "function" then
+		if over == nil then over = tab:IsMouseOver() == true end
+		t.Paint(over)
+	end
+end
+
+local function TabFonts(Kit, tab)
+	local fs = TabLabel(tab)
+	if not fs then return end
+	TabWords(Kit, tab)
+	local f = FillTabFont(fs)
+	if f then
+		tab:SetNormalFontObject(f)
+		tab:SetHighlightFontObject(f)
+		if tab:IsEnabled() then tab:SetDisabledFontObject(f) end
+		-- (Setting them puts the object's own ink back on the words.)
+		TabWords(Kit, tab)
+	end
+	ns.ScriptOnce(tab, "OnEnter", function(self) TabWords(Kit, self, true) end, KEY)
+	ns.ScriptOnce(tab, "OnLeave", function(self) TabWords(Kit, self, false) end, KEY)
+end
+
+-- The player's font changed: the tab font object follows (DaylightUI dresses the words again).
+local function RefillTabs()
+	if not tabFont or not ns.Enabled(KEY) then return end
+	ns.WithKit(function(Kit)
+		local first = _G[TABS[1]]
+		local fs = ns.Usable(first) and TabLabel(first)
+		if not fs then return end
+		TabWords(Kit, first)
+		FillTabFont(fs)
+		for _, name in ipairs(TABS) do
+			local tab = _G[name]
+			if ns.Usable(tab) then TabWords(Kit, tab) end
+		end
+	end)
+end
+ns.me.On("StyleChanged", function()
+	if tabFont then ns.Queue("BugSack:tabFonts", RefillTabs, KEY) end
+end)
+
 -- The tab template sizes each tab on show with an 88 px cap, which cuts "Current session" and
 -- "Previous session" short: sized again right after, to its whole name.
 local TAB_PAD, TAB_MIN = 15, 36
@@ -155,7 +235,10 @@ local function Dress(frame, Kit)
 		if ns.Usable(tab) then
 			-- (Not walked below: their three-piece art would read as a button's.)
 			skip[tab] = true
-			if ns.Controls(KEY) then ns.Guard(Kit.Tab, tab, Picked) end
+			if ns.Controls(KEY) then
+				ns.Guard(Kit.Tab, tab, Picked)
+				ns.Guard(TabFonts, Kit, tab)
+			end
 			Widen(tab)
 			ns.ScriptOnce(tab, "OnShow", function(self) if ns.Enabled(KEY) then Widen(self) end end, KEY)
 		end
