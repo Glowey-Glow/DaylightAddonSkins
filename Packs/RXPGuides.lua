@@ -128,28 +128,39 @@ local function Steps(rxp)
 end
 
 -- The tracker: { holder (the frame put away), items (its item column, or nil), list (the frame
--- whose bottom the guide hangs from), top (whose top edge it takes the place of) }, or nil.
+-- whose bottom the guide hangs from), top (whose top edge it takes the place of), box (Daylight
+-- UI's box round the list, when shown: its border is drawn inside the box's own edges,
+-- DaylightUI_Quests/Tracker.lua FitBox), own (Daylight UI's) }, or nil.
 local function Tracker()
 	local ok, holder = pcall(API.GetFrame, "questtracker")
 	if ok and ns.Usable(holder) then
-		local list, view, up
+		local list, view, up, boxed
 		local kids = { holder:GetChildren() }
 		for _, kid in ipairs(kids) do
 			if kid:IsObjectType("ScrollFrame") then
 				view, list = kid, kid
 				-- (Growing up from the holder's bottom: the holder's bottom is the list's.)
 				up = kid:GetPoint(1) == "BOTTOMRIGHT"
-				-- Its box, when shown, sits round the list.
+				-- Its box, when shown, is hung round the list by two corners, TOPLEFT first (the filter
+				-- buttons hang from the list's corner too, by one, and are no box).
 				for _, box in ipairs(kids) do
-					if box ~= kid and box:IsShown() and select(2, box:GetPoint(1)) == kid then list = box end
+					if box ~= kid and box:IsShown() and box:GetNumPoints() >= 2 then
+						local p, rel = box:GetPoint(1)
+						if p == "TOPLEFT" and rel == view then
+							boxed = box
+							break
+						end
+					end
 				end
 				break
 			end
 		end
 		-- (The holder is a mover of a fixed size; the list is as wide as the tracker is set to, at
-		-- the holder's right edge.)
-		return { holder = holder, items = _G.DaylightUIQuestItems, list = (up or not list) and holder or list,
-			top = (not up and view) or holder, own = true }
+		-- the holder's right edge. Growing up, the bare list's bottom is the holder's; its box's is
+		-- under that.)
+		local hang = boxed or ((up or not list) and holder or list)
+		return { holder = holder, items = _G.DaylightUIQuestItems, list = hang,
+			top = (not up and view) or holder, box = boxed, own = true }
 	end
 	local f = _G.ObjectiveTrackerFrame or _G.QuestWatchFrame
 	if ns.Usable(f) then return { holder = f, list = f, top = f } end
@@ -266,9 +277,10 @@ end
 local Apply
 
 -- The minimap's panel (Daylight UI's, its border and data texts included: API.GetFrame
--- "infopanel"), left and right edges in screen pixels, when the tracker hangs under it: then the
--- guide lines up with the panel's outer edges, flush, not with the map picture the list is as wide
--- as. nil when the tracker is somewhere else (or there's no panel).
+-- "infopanel"), left and right edges in screen pixels, when the tracker is under it (below its
+-- bottom, its middle within the panel), and whether it lies within the panel's width too (as
+-- Daylight UI's list does, lined up with the map picture under the minimap). nil when the tracker
+-- is somewhere else (or there's no panel).
 local function PanelSpan(anchor)
 	local ok, panel = pcall(API.GetFrame, "infopanel")
 	if not (ok and ns.Usable(panel) and panel:IsVisible()) then return nil end
@@ -279,7 +291,16 @@ local function PanelSpan(anchor)
 	pl, pr, pb, al, ar, at = pl * ps, pr * ps, pb * ps, al * as, ar * as, at * as
 	local mid = (al + ar) / 2
 	if mid < pl or mid > pr or at > pb + 2 then return nil end
-	return pl, pr
+	return pl, pr, al >= pl - 1 and ar <= pr + 1
+end
+
+-- v (in the units of a frame of effective scale es) in whole screen pixels, as Daylight UI's
+-- DUI.Pixel.Snap rounds it: the gap under the tracker is the same at any UI scale.
+local function SnapPx(es, v)
+	local _, h = GetPhysicalScreenSize()
+	if not (type(h) == "number" and h > 0 and es and es > 0) then return v end
+	local unit = 768 / h / es
+	return math.max(1, math.floor(v / unit + 0.5)) * unit
 end
 
 -- Whether f is anchored exactly by these points already (so nothing is set again: re-anchoring a
@@ -309,13 +330,31 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	-- which is laid out at the width it gets).
 	local aScale = anchor:GetEffectiveScale()
 	local across = (right - left) * aScale
-	-- Under the minimap's panel: as wide as the panel, edge to edge (its edges' distance from the
-	-- anchor's, in screen pixels: turned into the guide's units once its scale is known).
-	local spanL, spanR = PanelSpan(anchor)
+	-- Edge to edge with the tracker: Daylight UI's box keeps its own edges (on the minimap's when
+	-- it's lined up under it; a box elsewhere below the minimap is never pulled to the panel's
+	-- width). Taking the list's place, the guide takes the box's edges (their distance out from the
+	-- list's, read off the box's own corners: put away, it may not measure). Only the bare list
+	-- lined up inside the minimap's panel, or the game's tracker under it, take the panel's edges.
+	-- (Distances from the anchor's edges in screen pixels, turned into the guide's units once its
+	-- scale is known.)
 	local padL, padR = 0, 0
-	if spanL then
-		padL, padR = spanL - left * aScale, spanR - right * aScale
-		across = spanR - spanL
+	local box = t.box
+	if box then
+		if mode == "replace" and select(2, box:GetPoint(1)) == anchor then
+			local _, _, _, bl = box:GetPoint(1)
+			local _, _, _, br = box:GetPoint(2)
+			local bs = box:GetEffectiveScale()
+			if type(bl) == "number" and type(br) == "number" then
+				padL, padR = bl * bs, br * bs
+				across = across - padL + padR
+			end
+		end
+	else
+		local spanL, spanR, inside = PanelSpan(anchor)
+		if spanL and (inside or not t.own) then
+			padL, padR = spanL - left * aScale, spanR - right * aScale
+			across = spanR - spanL
+		end
 	end
 	local parent = f:GetEffectiveScale() / f:GetScale()
 	local scale
@@ -328,6 +367,7 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	-- The current-step panel above the guide: the guide goes down by its height, so the panel takes
 	-- the spot the guide's top would have had. Below the guide, it needs room under it too.
 	local px = parent * scale
+	local gap = SnapPx(px, GAP)   -- in the guide's own units
 	local stepsPx = 0
 	if steps then
 		local h = steps:GetHeight()
@@ -335,7 +375,7 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	end
 	local above = stepsBelow and 0 or stepsPx
 	-- Room for the whole guide (and the panel) below where its top would go.
-	local topAt = (mode == "replace" and top or bottom) * aScale - (mode == "replace" and 0 or GAP * px) - above
+	local topAt = (mode == "replace" and top or bottom) * aScale - (mode == "replace" and 0 or gap * px) - above
 	local ground = (UIParent:GetBottom() or 0) * UIParent:GetEffectiveScale()
 	if topAt - f:GetHeight() * px - (stepsBelow and stepsPx or 0) < ground then return false end
 	local drop = above / px   -- in the guide's own units
@@ -350,7 +390,7 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	if mode == "replace" then
 		want = { { "TOPLEFT", anchor, "TOPLEFT", xl, -drop }, { "TOPRIGHT", anchor, "TOPRIGHT", xr, -drop } }
 	else
-		want = { { "TOPLEFT", anchor, "BOTTOMLEFT", xl, -GAP - drop }, { "TOPRIGHT", anchor, "BOTTOMRIGHT", xr, -GAP - drop } }
+		want = { { "TOPLEFT", anchor, "BOTTOMLEFT", xl, -gap - drop }, { "TOPRIGHT", anchor, "BOTTOMRIGHT", xr, -gap - drop } }
 	end
 	if not Anchored(f, want) then
 		f:ClearAllPoints()

@@ -19,6 +19,7 @@ read_globals = {
 	"CreateFont",
 	"CreateFrame",
 	"GetCursorPosition",
+	"GetPhysicalScreenSize",
 	"IsMouseButtonDown",
 	"CreateColor",
 	"EnumerateFrames",
