@@ -2745,7 +2745,7 @@ do
 	end
 
 	-- Records kept the old way moved in, once per addon (an addon whose pack doesn't register
-	-- keeps its old ones, as before: Mastercraft's go back in MastercraftGiveBack.lua).
+	-- keeps its old ones, as before; Mastercraft's are deleted at login).
 	function Hand.Migrate(addon)
 		local db = SV()
 		local old = type(db.handed) == "table" and db.handed[addon] or nil
@@ -2972,6 +2972,15 @@ function ns.GiveBack(addon)
 end
 
 me.On("Login", function()
+	-- Mastercraft is no longer supported: what its pack kept is deleted (nothing given back).
+	local sv = SV()
+	if type(sv.handed) == "table" then
+		sv.handed.Mastercraft = nil
+		if next(sv.handed) == nil then sv.handed = nil end
+	end
+	if type(sv.asked) == "table" then sv.asked.Mastercraft = nil end
+	if type(sv.repaired) == "table" then sv.repaired.Mastercraft = nil end
+	sv.mastercraftStyle, sv.mastercraftSkin = nil, nil
 	-- Some addons read their settings a little after login: asked again for a while.
 	local tries = 0
 	local function try()
