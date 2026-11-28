@@ -397,7 +397,7 @@ local function Window(f, Kit)
 		ns.Walk(Kit, f, nil, function() FitTabs() end, function(frame) Each(frame, Kit, f) end, KEY)
 	end
 	f:HookScript("OnShow", function()
-		if On() then C_Timer.After(0, function() Later("tabs", FitTabs) end) end
+		if On() then ns.Queue("Pawn:tabs", function() Later("tabs", FitTabs) end, KEY) end
 	end)
 end
 
