@@ -223,6 +223,36 @@ local function KitNear(r, g, b, c, tol)
 	return type(r) == "number" and abs(r - c[1]) <= tol and abs(g - c[2]) <= tol and abs(b - c[3]) <= tol
 end
 
+--   ns.OnceFor(key, usable) -> once, set
+--     A pack's own "done once" list (weak keys), apart from ns.Once's shared one: once(x) is true
+--     the first time for x, false after (and for x = nil / false; usable = true: for anything not
+--     ns.Usable). once(x, what): once per x and what (no test of x). set is the list itself, for
+--     the pack to read (or mark) directly. key only names whose it is: every call makes a new
+--     list, two packs with one key keep two.
+function ns.OnceFor(_key, usable)
+	local set = setmetatable({}, { __mode = "k" })
+	local function once(x, what)
+		if what ~= nil then
+			local d = set[x]
+			if not d then
+				d = {}
+				set[x] = d
+			end
+			if d[what] then return false end
+			d[what] = true
+			return true
+		end
+		if usable then
+			if not Usable(x) or set[x] then return false end
+		elseif not x or set[x] then
+			return false
+		end
+		set[x] = true
+		return true
+	end
+	return once, set
+end
+
 local packKits = {}
 function ns.PackKit(key)
 	local kit = packKits[key]

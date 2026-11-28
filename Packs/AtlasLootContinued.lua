@@ -83,12 +83,7 @@ local Kind = ns.Kind
 local IsTexture = ns.IsTexture
 
 -- Pieces of AtlasLoot's already dressed (its own frames: nothing of the game's is marked).
-local dressed = setmetatable({}, { __mode = "k" })
-local function Once(x)
-	if not x or dressed[x] then return false end
-	dressed[x] = true
-	return true
-end
+local Once, dressed = ns.OnceFor(KEY)
 
 -- First dressing waits out a fight (AtlasLoot's frames aren't protected, but nothing is dressed
 -- for the first time in combat).

@@ -60,19 +60,13 @@ local hooksecurefunc = hooksecurefunc
 
 local Kit
 local B                                             -- Packs\Blizzard.lua's shared builders (ns.Blizz)
-local done = setmetatable({}, { __mode = "k" })     -- frames and pieces of ours already dressed
+local Once, done = ns.OnceFor(KEY, true)            -- frames and pieces of ours already dressed
 local rows = setmetatable({}, { __mode = "k" })     -- list row -> { pick, picked }
 local accents = setmetatable({}, { __mode = "k" })  -- texture -> { alpha, fill }
 local edges = setmetatable({}, { __mode = "k" })    -- book spell button -> its edge (ours)
 
 local function On() return ns.Enabled(KEY) and ns.BlizzOn("professions") end
 local Controls = ns.PackKit(KEY).Controls
-
-local function Once(x)
-	if not Usable(x) or done[x] then return false end
-	done[x] = true
-	return true
-end
 
 local Kind = ns.Kind
 local IsTexture = ns.IsTexture

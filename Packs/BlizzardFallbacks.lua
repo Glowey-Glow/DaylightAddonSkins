@@ -49,14 +49,8 @@ local IsTexture = ns.IsTexture
 
 local function Secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 
-local dressed = setmetatable({}, { __mode = "k" })   -- frames and controls of this file's, done once
+local Once = ns.OnceFor(KEY, true)                   -- frames and controls of this file's, done once
 local live = setmetatable({}, { __mode = "k" })      -- windows dressed here (their refills follow)
-
-local function Once(x)
-	if not Usable(x) or dressed[x] then return false end
-	dressed[x] = true
-	return true
-end
 
 -- ---------------------------------------------------------------------------------------------
 -- Who owns what

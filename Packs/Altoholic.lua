@@ -111,17 +111,7 @@ end
 local skip = setmetatable({}, { __mode = "k" })
 local WALK = { skip = skip }
 
-local done = setmetatable({}, { __mode = "k" })    -- frame -> true, once dressed by a step here
-local function Once(f, what)
-	local d = done[f]
-	if not d then
-		d = {}
-		done[f] = d
-	end
-	if d[what] then return false end
-	d[what] = true
-	return true
-end
+local Once = ns.OnceFor(KEY)    -- Once(frame, step): true the first time a step here dresses it
 
 -- ---------------------------------------------------------------------------------------------
 -- Font objects: the category rows take theirs anew on every refresh, so they get copies of ours
