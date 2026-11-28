@@ -2,6 +2,7 @@
 
 ## 1.20.3
 - Fights: a game window that first loads during a fight is still dressed, with no "Interface action failed because of an AddOn".
+- A skin that hits an error tells you once in chat and in /skins status, as meant: the download no longer also sends the full error to the game's error handler (BugSack), which only a copy run from its source folder does.
 - RestedXP Guides: docked under the minimap, the guide no longer widens when Daylight UI's damage meter slides out of the minimap's panel; it keeps the minimap's width.
 - Mastercraft is no longer supported (it was deemed predatory); if it's installed you'll be told once per login to remove it. What Addon Skins still kept of Mastercraft's settings is deleted.
 - OneForAll 6.3.0: its Buff Reminder goes to Daylight UI's Missing Buffs by default when both are on (in the first-load choices; switch it back on OneForAll's page, Daylight UI tab).
