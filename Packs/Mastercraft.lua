@@ -1187,7 +1187,8 @@ Poll = function()
 	if allDone then return end
 	if not createHooked then
 		createHooked = true
-		hooksecurefunc("CreateFrame", Created)
+		-- (The core's CreateFrame hook, not one more of our own.)
+		ns.OnFrameMade(Created)
 	end
 	watcher:Show()
 end

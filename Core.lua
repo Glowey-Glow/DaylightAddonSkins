@@ -1459,8 +1459,9 @@ end
 -- This is what finds a window first made by a keybind or a slash command, with no click before
 -- it. A post-hook, so the game's own call is untouched; the test is a table lookup. Frames made
 -- by addons that kept their own copy of CreateFrame before this file loaded aren't seen here
--- (the other triggers still are). ns.OnFrameMade(fn): fn(kind, name, parent) on each one too
--- (Auto.lua); it must be as cheap.
+-- (the other triggers still are). ns.OnFrameMade(fn): fn(kind, name, parent, template) on each
+-- one too (Auto.lua, Mastercraft's pack: the game's one CreateFrame hook of this plugin's); it
+-- must be as cheap.
 local madeFns = {}
 function ns.OnFrameMade(fn)
 	if type(fn) == "function" then madeFns[#madeFns + 1] = fn end
@@ -1468,9 +1469,9 @@ end
 -- (A function watch only for a top-level frame, parent none or UIParent, as windows are: some of
 -- those watches wait all session, and the many frames made inside windows, pools and nameplates,
 -- in a fight too, must not start looks.)
-hooksecurefunc("CreateFrame", function(kind, name, parent)
+hooksecurefunc("CreateFrame", function(kind, name, parent, template)
 	if (name ~= nil and names[name]) or (getters > 0 and (parent == nil or parent == UIParent)) then Burst(MADE) end
-	for i = 1, #madeFns do Guard(madeFns[i], kind, name, parent) end
+	for i = 1, #madeFns do Guard(madeFns[i], kind, name, parent, template) end
 end)
 
 local boot = CreateFrame("Frame")
