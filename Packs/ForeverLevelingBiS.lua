@@ -332,15 +332,15 @@ local function Main(frame)
 		self:Hide()
 		if On() and frame:IsShown() then ns.Guard(Look) end
 	end)
-	local clicks = CreateFrame("Frame")
-	clicks:SetScript("OnEvent", function() soon:Show() end)
+	-- (Clicks through Shared.lua's one GLOBAL_MOUSE_UP listener, while the window is shown.)
+	local function ClickedSoon() soon:Show() end
 	frame:HookScript("OnShow", Guarded(function()
 		Look()
-		clicks:RegisterEvent("GLOBAL_MOUSE_UP")
+		ns.Clicks(soon, ClickedSoon, KEY)
 	end))
-	frame:HookScript("OnHide", function() clicks:UnregisterEvent("GLOBAL_MOUSE_UP") end)
+	frame:HookScript("OnHide", function() ns.Clicks(soon, nil) end)
 	Look()
-	if frame:IsShown() then clicks:RegisterEvent("GLOBAL_MOUSE_UP") end
+	if frame:IsShown() then ns.Clicks(soon, ClickedSoon, KEY) end
 end
 
 -- My gear beside the character window: on a holder of its own in the window in sight, the game's

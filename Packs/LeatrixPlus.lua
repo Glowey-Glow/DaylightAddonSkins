@@ -797,15 +797,15 @@ end
 local function ScanSoon() ns.Queue("LeatrixPlus:scan", Scan, KEY) end
 
 -- After a click that may have made a window (its keybinds' windows wait for the next click).
-local clicks = CreateFrame("Frame")
-clicks:SetScript("OnEvent", function()
+local function Clicked()
 	local list = _G.UISpecialFrames
 	if type(list) == "table" and Changed(list) then ScanSoon() end
-end)
+end
 
 ns.Pack(KEY, "Leatrix Plus", function()
 	Scan()
-	clicks:RegisterEvent("GLOBAL_MOUSE_UP")
+	-- (Shared.lua's one GLOBAL_MOUSE_UP listener; run always, as its own frame was.)
+	ns.Clicks("LeatrixPlus", Clicked)
 	-- Its panels are made at PLAYER_LOGIN, after this.
 	ScanSoon()
 end, CAPS)

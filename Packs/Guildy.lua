@@ -1399,16 +1399,18 @@ spotter:SetScript("OnUpdate", function(self)
 	if Spotted() then Guard(LookNew) end
 end)
 
-local clicks = CreateFrame("Frame")
+-- (Clicks through Shared.lua's one GLOBAL_MOUSE_UP listener; run whether the pack is on or not,
+-- as its own frame was, so it can take itself off.)
 local listening = false
+local Clicked
 local function Listen(on)
 	if on == listening then return end
 	listening = on
-	if on then clicks:RegisterEvent("GLOBAL_MOUSE_UP") else clicks:UnregisterEvent("GLOBAL_MOUSE_UP") end
+	ns.Clicks("Guildy:spot", on and Clicked or nil)
 end
-clicks:SetScript("OnEvent", function()
+Clicked = function()
 	if Spotted() then spotter:Show() else Listen(false) end
-end)
+end
 
 local function Spotting()
 	if foundCount >= KINDS then

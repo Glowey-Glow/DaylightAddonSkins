@@ -634,10 +634,11 @@ C.Area(function(Kit)
 
 	-- A mouse button let go over the window: most of what it does repaints a page (tabs, rows,
 	-- arrows, buttons of every page). Listened to only while the window is shown.
-	local mouse = CreateFrame("Frame")
-	mouse:SetScript("OnEvent", function()
+	-- (Shared.lua's one GLOBAL_MOUSE_UP listener.)
+	local MOUSE = "CuratorAlbum:mouse"
+	local function Clicked()
 		if album and C.On() and album:IsVisible() and album:IsMouseOver() then SoonAfter() end
-	end)
+	end
 
 	-- -----------------------------------------------------------------------------------------
 	-- The window
@@ -667,13 +668,13 @@ C.Area(function(Kit)
 		local pager = Own(f, "pager")
 		if Widget(pager) then Hook(pager, "Set", Soon, "refresh") end
 		Script(f, "OnShow", function()
-			mouse:RegisterEvent("GLOBAL_MOUSE_UP")
+			ns.Clicks(MOUSE, Clicked, KEY)
 			Prepare()
 			Soon()
 		end, "show")
-		Script(f, "OnHide", function() mouse:UnregisterEvent("GLOBAL_MOUSE_UP") end, "hide")
+		Script(f, "OnHide", function() ns.Clicks(MOUSE, nil) end, "hide")
 		Script(f, "OnMouseWheel", SoonAfter, "wheel")
-		if f:IsShown() then mouse:RegisterEvent("GLOBAL_MOUSE_UP") end
+		if f:IsShown() then ns.Clicks(MOUSE, Clicked, KEY) end
 	end
 
 	C.Track("CuratorAlbum", Setup, PAGE)

@@ -213,10 +213,14 @@ local function FindCard(f, depth)
 	end
 end
 
-local clicks
-local function LookForCard()
+-- (Clicks through Shared.lua's one GLOBAL_MOUSE_UP listener, while the window is shown and the
+-- card is still to be found; run whether the pack is on or not, as its own frame was.)
+local CLICKS = "KeepOrToss:card"
+local LookForCard
+local function Listen(on) ns.Clicks(CLICKS, on and LookForCard or nil) end
+function LookForCard()
 	if card then
-		if clicks then clicks:UnregisterAllEvents() end
+		Listen(false)
 		return
 	end
 	ns.Queue("KeepOrToss.card", function() FindCard(_G.KeepOrTossFrame, 0) end, KEY)
@@ -269,20 +273,16 @@ ns.Pack(KEY, nil, function()
 	end)
 	-- The settings page's sample card, once it's made (see above).
 	if API and type(API.Skin) == "function" then
-		if not clicks then
-			clicks = CreateFrame("Frame")
-			clicks:SetScript("OnEvent", LookForCard)
-		end
 		ns.ScriptOnce(frame, "OnShow", function()
-			if not card then clicks:RegisterEvent("GLOBAL_MOUSE_UP") end
+			if not card then Listen(true) end
 			LookForCard()
 		end, KEY)
-		ns.ScriptOnce(frame, "OnHide", function() clicks:UnregisterAllEvents() end, KEY)
+		ns.ScriptOnce(frame, "OnHide", function() Listen(false) end, KEY)
 		-- (Shown with every page laid over the journal, just before the page is built.)
 		local sheet = _G.KeepOrTossSheet
 		if ns.Usable(sheet) then ns.ScriptOnce(sheet, "OnShow", LookForCard, KEY) end
 		if frame:IsShown() and not card then
-			clicks:RegisterEvent("GLOBAL_MOUSE_UP")
+			Listen(true)
 			LookForCard()
 		end
 	end

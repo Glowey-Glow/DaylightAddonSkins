@@ -202,7 +202,6 @@ end
 -- windows, that window's plates are looked for again (one walk at most every 0.3 s; a click
 -- anywhere else costs nothing but the test).
 local watched = setmetatable({}, { __mode = "k" })
-local clicks = CreateFrame("Frame")
 local pending = setmetatable({}, { __mode = "k" })
 local queued = false
 local function Walk()
@@ -212,7 +211,10 @@ local function Walk()
 		if ns.Usable(frame) and frame:IsShown() then ns.Guard(PlatesIn, frame) end
 	end
 end
-clicks:SetScript("OnEvent", function()
+-- (Clicks through Shared.lua's one GLOBAL_MOUSE_UP listener while one of them is shown; run
+-- whether the pack is on or not, as its own frame was, so it can take itself off.)
+local CLICKS = "OneForAll:plates"
+local function Clicked()
 	local any = false
 	for frame in pairs(watched) do
 		if frame:IsShown() then
@@ -221,16 +223,16 @@ clicks:SetScript("OnEvent", function()
 		end
 	end
 	if not any then
-		clicks:UnregisterEvent("GLOBAL_MOUSE_UP")
+		ns.Clicks(CLICKS, nil)
 	elseif next(pending) and not queued then
 		queued = true
 		C_Timer.After(0.3, Walk)
 	end
-end)
+end
 local function Watched(frame)
 	watched[frame] = true
-	ns.ScriptOnce(frame, "OnShow", function() clicks:RegisterEvent("GLOBAL_MOUSE_UP") end, KEY)
-	if frame:IsShown() then clicks:RegisterEvent("GLOBAL_MOUSE_UP") end
+	ns.ScriptOnce(frame, "OnShow", function() ns.Clicks(CLICKS, Clicked) end, KEY)
+	if frame:IsShown() then ns.Clicks(CLICKS, Clicked) end
 end
 
 -- ---------------------------------------------------------------------------------------------

@@ -316,10 +316,10 @@ registry:RegisterCallback("MenuProxy.OnShow", function(_, menu)
 	watcher:Show()
 end, owner)
 -- A click (on a menu's row, or anywhere: the menu may close or refresh): looked at the same frame.
-local clicks = CreateFrame("Frame")
-clicks:RegisterEvent("GLOBAL_MOUSE_DOWN")
-clicks:RegisterEvent("GLOBAL_MOUSE_UP")
-clicks:SetScript("OnEvent", function() if watcher:IsShown() then Burst() end end)
+-- (Shared.lua's one listener for both.)
+local function Clicked() if watcher:IsShown() then Burst() end end
+ns.Clicks("MenuFonts", Clicked, nil, true)
+ns.Clicks("MenuFonts", Clicked)
 registry:RegisterCallback("MenuProxy.OnClose", function(_, menu)
 	if type(menu) == "table" then open[menu] = nil end
 	if not next(open) then

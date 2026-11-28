@@ -1436,11 +1436,12 @@ function ns.WatchNow()
 	end
 end
 
--- The triggers: a click anywhere (most windows open from one), an addon loading, a loading screen,
--- a window the game opens for an NPC (a merchant, a trainer, the auction house: also opened with
--- the interact key, no click) or for loot.
+-- The triggers: a click anywhere (most windows open from one: Shared.lua's ns.Clicks, the one
+-- GLOBAL_MOUSE_UP listener, calls ns.ClickBurst), an addon loading, a loading screen, a window the
+-- game opens for an NPC (a merchant, a trainer, the auction house: also opened with the interact
+-- key, no click) or for loot.
+ns.ClickBurst = function() Burst() end
 local triggers = CreateFrame("Frame")
-triggers:RegisterEvent("GLOBAL_MOUSE_UP")
 triggers:RegisterEvent("ADDON_LOADED")
 triggers:RegisterEvent("PLAYER_ENTERING_WORLD")
 triggers:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")

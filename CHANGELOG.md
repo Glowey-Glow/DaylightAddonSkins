@@ -7,6 +7,7 @@
 - Guildy 1.20: the Promote / Demote / Remove window of Manage mode is dressed; the "Invite to guild" copy box looks right when opened from a chat name or a portrait with Guildy's window closed; a member page's Previous / Next arrows follow Daylight UI's colors (lit when there's a member to go to, dim when not).
 - Kerzo Classic Quest Log 7.0: the search box's frame art no longer comes back after a refresh; the new Wowhead button in the quest details is dressed like the Questie and TomTom ones; the details bar's bottom line stays neutral instead of brown.
 - Spoken 3.13.2: the window where another addon offers narrator styles is dressed.
+- Fewer hooks and listeners: clicks, AceGUI windows and new frames are watched once for every skin.
 
 ## 1.20.2
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), the RestedXP Guides settings, the status styles (Rich, Simple) and the Glowey's plugins window included.

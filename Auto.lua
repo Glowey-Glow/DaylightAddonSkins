@@ -361,8 +361,6 @@ local function DressShown()
 		if Call(frame, "IsVisible") then Dress(frame) end
 	end
 end
-local clicks = CreateFrame("Frame")
-clicks:RegisterEvent("GLOBAL_MOUSE_UP")
 local newSoon = false
 local function CheckSoon()
 	newSoon = false
@@ -375,7 +373,8 @@ local function CheckNext()
 		C_Timer.After(0, CheckSoon)
 	end
 end
-clicks:SetScript("OnEvent", function()
+-- (Shared.lua's one GLOBAL_MOUSE_UP listener.)
+ns.Clicks("Auto", function()
 	CheckNext()
 	if again or not next(dressed) then return end
 	for frame in pairs(dressed) do

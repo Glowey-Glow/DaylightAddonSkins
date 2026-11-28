@@ -264,8 +264,14 @@ ns.me.On("Login", function()
 			ask()
 		end)
 	end
-	wake:SetScript("OnEvent", function() Soon(SETTLE) end)
-	local function Stop() wake:UnregisterAllEvents() end
+	local function Woken() Soon(SETTLE) end
+	wake:SetScript("OnEvent", Woken)
+	-- (Its click through Shared.lua's one GLOBAL_MOUSE_UP listener; a fight's end on its own frame.)
+	local CLICKS = "Choices:wake"
+	local function Stop()
+		wake:UnregisterAllEvents()
+		ns.Clicks(CLICKS, nil)
+	end
 	ask = function()
 		-- (Opened by hand meanwhile: the player is at it.)
 		if frame and ns.WindowShown(frame) then return Stop() end
@@ -276,7 +282,7 @@ ns.me.On("Login", function()
 			-- Held back: asked again after a fight's end or a click (above).
 			waited, freeSince = true, nil
 			wake:RegisterEvent("PLAYER_REGEN_ENABLED")
-			wake:RegisterEvent("GLOBAL_MOUSE_UP")
+			ns.Clicks(CLICKS, Woken)
 			return
 		end
 		if waited then

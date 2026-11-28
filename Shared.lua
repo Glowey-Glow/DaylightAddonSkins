@@ -14,6 +14,14 @@
 --   ns.OnAceRelease(fn, pack)  Release (a widget handed back to its pool)
 --   ns.OnAceReady(fn, pack)    fn(AceGUI) once, the first time AceGUI is there (now, or as the
 --                              addon carrying it loads)
+--
+--   ns.Clicks(id, fn, pack, down)
+--     fn(button) on each mouse button let go anywhere (the game's GLOBAL_MOUSE_UP; down = true:
+--     GLOBAL_MOUSE_DOWN, pressed), until ns.Clicks(id, nil) (or nil, down) takes it off again.
+--     id = anything (a string, a frame); a second fn for the same id replaces the first. One
+--     event frame for every listener, the event registered only while one is on. Each fn runs
+--     at once (in the event, as a frame of its own did), for its `pack` (Core.lua's Broken skins);
+--     pack = nil: always.
 local _, ns = ...
 if not ns.ok then return end
 
@@ -99,3 +107,56 @@ function ns.OnAceReady(fn, pack)
 	AceListen()
 	AceHook()
 end
+
+-- ---------------------------------------------------------------------------------------------
+-- Clicks
+-- ---------------------------------------------------------------------------------------------
+
+local clickSubs = { GLOBAL_MOUSE_UP = {}, GLOBAL_MOUSE_DOWN = {} }   -- event -> { id -> entry }
+local clickOrder = { GLOBAL_MOUSE_UP = {}, GLOBAL_MOUSE_DOWN = {} }  -- event -> { entry, ... }
+local clickScratch = {}
+local clickFrame
+
+local function ClickEvent(_, event, button)
+	local order = clickOrder[event]
+	local subs = clickSubs[event]
+	if not order then return end
+	-- (A copy: a listener may take itself, or another, off as it runs.)
+	local n = #order
+	for i = 1, n do clickScratch[i] = order[i] end
+	for i = 1, n do
+		local e = clickScratch[i]
+		clickScratch[i] = nil
+		if subs[e[1]] == e then RunFor(e[3], e[2], button) end
+	end
+end
+
+function ns.Clicks(id, fn, pack, down)
+	if id == nil then return end
+	local event = down and "GLOBAL_MOUSE_DOWN" or "GLOBAL_MOUSE_UP"
+	local subs, order = clickSubs[event], clickOrder[event]
+	local old = subs[id]
+	if type(fn) == "function" then
+		if old then
+			old[2], old[3] = fn, pack
+			return
+		end
+		local e = { id, fn, pack }
+		subs[id] = e
+		order[#order + 1] = e
+		if not clickFrame then
+			clickFrame = CreateFrame("Frame")
+			clickFrame:SetScript("OnEvent", ClickEvent)
+		end
+		if #order == 1 then clickFrame:RegisterEvent(event) end
+	elseif old then
+		subs[id] = nil
+		for i = #order, 1, -1 do
+			if order[i] == old then table.remove(order, i) break end
+		end
+		if #order == 0 and clickFrame then clickFrame:UnregisterEvent(event) end
+	end
+end
+
+-- The look-out for new windows (Core.lua's triggers): a burst of looks after every click.
+if type(ns.ClickBurst) == "function" then ns.Clicks("Core:burst", ns.ClickBurst) end
