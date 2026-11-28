@@ -27,6 +27,7 @@ Libs\GloweyLib\Update.lua
 Libs\GloweyLib\Hub.lua
 Libs\GloweyLib\Text.lua
 Libs\GloweyLib\Notices.lua
+Libs\GloweyLib\Handover.lua
 Core.lua
 MastercraftGiveBack.lua
 Shared.lua

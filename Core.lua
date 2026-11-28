@@ -2662,7 +2662,9 @@ me.On("SettingChanged", function(scope) if scope == ADDON then PaintTilesSoon() 
 -- conflicts (ns.Handover); on first load the player is asked about each one that is live (both
 -- copies on) in one window (Choices.lua), DaylightUI picked for each unless they say otherwise.
 -- A feature given to DaylightUI is switched off through the addon's own setting, and what it was
--- is kept per account (DaylightAddonSkinsDB.handed): given back (on the addon's page, or with its
+-- is kept per account (GloweyLib's Handover.lua, restore = "always": DaylightAddonSkinsDB.handover
+-- .took["<addon>/<key>"]; 1.20.2 and before kept it in DaylightAddonSkinsDB.handed[addon][key],
+-- moved in as each addon's hand-overs are first looked at): given back (on the addon's page, or with its
 -- "give everything back" button), with DaylightUI's copy turned off, or with this plugin's switch
 -- for the addon off, exactly that comes back. Nothing is switched before the player has answered
 -- (DaylightAddonSkinsDB.asked). One the player turns back on in the addon itself is left on.
@@ -2678,6 +2680,9 @@ me.On("SettingChanged", function(scope) if scope == ADDON then PaintTilesSoon() 
 
 local handovers = {}
 ns.handovers = handovers
+-- (GloweyLib's Handover.lua bound ns.Handover; the packs' ns.Handover(addon, def) below takes that
+-- name, so the library's is ns.Handovers.)
+if type(ns.Handover) == "table" then ns.Handovers = ns.Handover end
 
 local function SV()
 	local db = _G.DaylightAddonSkinsDB
@@ -2696,7 +2701,73 @@ local function Part(name, addon)
 	return db[name][addon], db[name]
 end
 
-local function Handed(addon) return Part("handed", addon) end
+-- The records, through GloweyLib's Handover with this plugin's exact rules kept: taken only when
+-- there is no record yet and the value is set and not off (so false is never taken, whatever off
+-- is); once kept, not written off again (but for the one repair pass, which writes directly); the
+-- kept value written back whatever the setting is now (restore = "always"), the record dropped
+-- whether or not the write went through, and an error in the pack's get or set thrown out of the
+-- pass as before.
+local Hand = {}
+do
+	local OWNER = ADDON
+	local function Key(addon, key) return addon .. "/" .. tostring(key) end
+	local failed
+	-- (One spec per pack definition and key: Define again only when the pack registered anew.)
+	local specs = setmetatable({}, { __mode = "k" })
+	local function Spec(addon, h, item)
+		local k = Key(addon, item.key)
+		local byKey = specs[h]
+		if not byKey then
+			byKey = {}
+			specs[h] = byKey
+		end
+		local spec = byKey[item.key]
+		if not spec or spec.off ~= item.off then
+			local key = item.key
+			spec = {
+				off = item.off, restore = "always",
+				get = function() return h.get(key) end,
+				set = function(v)
+					local ok, err = pcall(h.set, key, v)
+					if not ok and failed == nil then failed = err end
+					return true
+				end,
+			}
+			byKey[item.key] = spec
+		end
+		ns.Handovers.Define(OWNER, k, spec)
+		return k
+	end
+	local function Rethrow()
+		local err = failed
+		failed = nil
+		if err ~= nil then error(err, 0) end
+	end
+
+	-- Records kept the old way moved in, once per addon (an addon whose pack doesn't register
+	-- keeps its old ones, as before: Mastercraft's go back in MastercraftGiveBack.lua).
+	function Hand.Migrate(addon)
+		local db = SV()
+		local old = type(db.handed) == "table" and db.handed[addon] or nil
+		if old == nil then return end
+		if type(old) == "table" then
+			for k, v in pairs(old) do ns.Handovers.Adopt(OWNER, Key(addon, k), v) end
+		end
+		db.handed[addon] = nil
+		if next(db.handed) == nil then db.handed = nil end
+	end
+	function Hand.Taken(addon, key) return (ns.Handovers.Taken(OWNER, Key(addon, key))) end
+	function Hand.Take(addon, h, item)
+		failed = nil
+		ns.Handovers.Take(OWNER, Spec(addon, h, item))
+		Rethrow()
+	end
+	function Hand.Give(addon, h, item)
+		failed = nil
+		ns.Handovers.Give(OWNER, Spec(addon, h, item))
+		Rethrow()
+	end
+end
 local function Asked(addon) return (Part("asked", addon)) end
 
 local function UsePath(addon, key) return "look." .. addon .. ".use." .. key end
@@ -2714,7 +2785,7 @@ end
 
 local function ApplyHandover(addon, h, repair)
 	if type(h.ready) == "function" and not h.ready() then return false end
-	local rec, all = Handed(addon)
+	Hand.Migrate(addon)
 	local asked = Asked(addon)
 	-- (The switch alone: a pack off after an error keeps the player's handover choices.)
 	local enabled = SwitchedOn(addon)
@@ -2731,24 +2802,18 @@ local function ApplyHandover(addon, h, repair)
 		local off = item.off
 		if off == nil then off = false end
 		if want then
-			if rec[item.key] == nil then
+			if not Hand.Taken(addon, item.key) then
 				local cur = h.get(item.key)
-				if cur and cur ~= off then
-					rec[item.key] = cur
-					h.set(item.key, off)
-				end
+				if cur and cur ~= off then Hand.Take(addon, h, item) end
 			elseif repair then
 				-- (Once: before 1.5.0's fix these were left empty, and the addon read its default.)
 				local cur = h.get(item.key)
 				if cur and cur ~= off then h.set(item.key, off) end
 			end
-		elseif rec[item.key] ~= nil then
-			local back = rec[item.key]
-			rec[item.key] = nil
-			h.set(item.key, back)
+		elseif Hand.Taken(addon, item.key) then
+			Hand.Give(addon, h, item)
 		end
 	end
-	if next(rec) == nil then all[addon] = nil end
 	return true
 end
 
@@ -2871,13 +2936,14 @@ function ns.Conflicts(all)
 	for _, addon in ipairs(ns.order) do
 		local h = handovers[addon]
 		if h and SwitchedOn(addon) and (type(h.ready) ~= "function" or h.ready()) then
-			local asked, rec = Asked(addon), Handed(addon)
+			local asked = Asked(addon)
+			Hand.Migrate(addon)
 			for _, item in ipairs(h.list) do
 				if not item.switch and not item.gone then
 					local live = false
 					if Ours(item) then
 						local ok, cur = pcall(h.get, item.key)
-						live = rec[item.key] ~= nil or (ok and cur and cur ~= item.off) and true or false
+						live = Hand.Taken(addon, item.key) or (ok and cur and cur ~= item.off) and true or false
 					end
 					if live and (all or not asked[item.key]) then
 						out[#out + 1] = { addon = addon, item = item, daylight = not asked[item.key] or Chosen(addon, item) }
