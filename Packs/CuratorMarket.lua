@@ -272,9 +272,6 @@ C.Area(function(Kit)
 			Shade(track, S and S.track)
 			ArtOff(up)
 			ArtOff(down)
-			-- (The wheel over the bar itself too, not only over its list: Curator's own sc:Wheel,
-			-- two rows a notch, put on the bar. It had no wheel of its own to replace.)
-			if type(Own(sc, "Wheel")) == "function" and not sc:GetScript("OnMouseWheel") then pcall(sc.Wheel, sc, sc) end
 		end
 		return true
 	end
@@ -801,7 +798,7 @@ C.Area(function(Kit)
 			end
 		end
 		g:SetScript("OnMouseDown", function(self, button)
-			if button ~= "LeftButton" then return end
+			if button ~= "LeftButton" or not C.On() then return end
 			local _, cy = GetCursorPosition()
 			cy = cy / panel:GetEffectiveScale()
 			local top, h = thumb:GetTop(), thumb:GetHeight()
@@ -818,8 +815,9 @@ C.Area(function(Kit)
 		g:SetScript("OnHide", Stop)
 		g:SetScript("OnEnter", function() Paint(true) end)
 		g:SetScript("OnLeave", function() if not grab then Paint(false) end end)
-		ns.HookOnce(track, "SetShown", function(_, on) g:SetShown(on and C.On() or false) end, KEY)
-		ns.HookOnce(track, "Hide", function() g:Hide() end, KEY)
+		-- (Curator's own tagged hooks: this pack is several files, ns.HookOnce dedupes per pack.)
+		C.Hook(track, "SetShown", function(_, on) g:SetShown(on and C.On() or false) end, "market:crateGrip")
+		C.Hook(track, "Hide", function() g:Hide() end, "market:crateGrip")
 	end
 
 	-- Everything plain the case scene has made so far (its lot view and certificate button come
