@@ -83,10 +83,10 @@ local L = ns.L
 local Usable, Guard = ns.Usable, ns.Guard
 local type, ipairs, pairs, select = type, ipairs, pairs, select
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
 -- Each of HFWM's frames is looked over once (its own list: ns.Once is the dressing walk's).
 local seen = setmetatable({}, { __mode = "k" })

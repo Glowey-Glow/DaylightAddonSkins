@@ -40,15 +40,12 @@ local DUI = _G.DaylightUI
 local Usable, Guard = ns.Usable, ns.Guard
 local ipairs, type, select, pcall = ipairs, type, select, pcall
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
 
-local function Kind(x)
-	if not Usable(x) then return nil end
-	return x:GetObjectType()
-end
+local Kind = ns.Kind
 
-local function IsTexture(x) return Kind(x) == "Texture" end
+local IsTexture = ns.IsTexture
 
 local function Secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 
@@ -180,12 +177,7 @@ Parch = function(Kit, frame, depth)
 	if depth > 0 and frame.GetChildren then ParchChildren(Kit, depth - 1, frame:GetChildren()) end
 end
 
-local function Font(Kit, fs)
-	local k = Kind(fs)
-	if k ~= "FontString" and k ~= "EditBox" then return end
-	local ok, _, size = pcall(fs.GetFont, fs)
-	if ok and type(size) == "number" and size > 0 then Kit.Font(fs) end
-end
+local Font = ns.FontOf
 
 local function Head(Kit, fs)
 	if Kind(fs) ~= "FontString" then return end

@@ -74,8 +74,8 @@ local API = ns.API
 local pairs, ipairs, type, tonumber = pairs, ipairs, type, tonumber
 local floor, abs, max, min = math.floor, math.abs, math.max, math.min
 
-local function On() return ns.Enabled(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
+local On = ns.PackKit(KEY).On
+local Kind = ns.Kind
 
 local function DetailsReady()
 	local D = _G.Details

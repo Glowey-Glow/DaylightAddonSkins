@@ -176,9 +176,7 @@ end
 -- Pieces
 -- ---------------------------------------------------------------------------------------------
 
-local function Pixel(tex, h)
-	if PixelUtil and PixelUtil.SetHeight then PixelUtil.SetHeight(tex, h) else tex:SetHeight(h) end
-end
+local Pixel = ns.Pixel
 
 local function PixelWide(tex, w)
 	if PixelUtil and PixelUtil.SetWidth then PixelUtil.SetWidth(tex, w) else tex:SetWidth(w) end

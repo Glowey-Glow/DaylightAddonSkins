@@ -69,7 +69,7 @@ C.Area(function(Kit)
 		return true
 	end
 
-	local function Controls() return ns.Controls(KEY) end
+	local Controls = ns.PackKit(KEY).Controls
 	local function IsTex(x) return Kind(x) == "Texture" end
 	local function IsButton(x)
 		local k = Kind(x)

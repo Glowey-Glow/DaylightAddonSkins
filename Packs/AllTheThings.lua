@@ -88,10 +88,10 @@ local Usable, Guard = ns.Usable, ns.Guard
 local pairs, ipairs, type, rawget = pairs, ipairs, type, rawget
 local abs = math.abs
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
 local function weak() return setmetatable({}, { __mode = "k" }) end
 local dressed = weak()      -- windows, dialogs, tabs, frames already done

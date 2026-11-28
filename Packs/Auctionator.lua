@@ -82,10 +82,10 @@ local rowish = setmetatable({}, { __mode = "k" })   -- list rows dressed by the 
 local WASH = 0.08   -- a row's hover
 local PICK = 0.16   -- a picked row
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
 -- Work that changes Auctionator's frames: now, or once the fight is over.
 local function Now(id, fn)
@@ -121,11 +121,7 @@ local function Font(fs)
 	if k == "FontString" or k == "EditBox" then ns.FollowFont(fs, KEY) end
 end
 
-local function Ink(fs, name)
-	if Kind(fs) ~= "FontString" then return end
-	local c = ns.Colors()[name]
-	if c then fs:SetTextColor(c[1], c[2], c[3]) end
-end
+local Ink = ns.PackKit(KEY).Ink
 
 -- A texture in the accent (fill: a plain shape; else a picture tinted), kept through style changes.
 local function Accent(tex, alpha, fill)
@@ -138,11 +134,7 @@ local function Accent(tex, alpha, fill)
 	if a[2] then ns.FillAccent(tex, a[1], nil, KEY) else ns.PaintAccent(tex, a[1], nil, KEY) end
 end
 
-local function Wash(tex, alpha)
-	if not IsTexture(tex) then return end
-	tex:SetColorTexture(1, 1, 1, alpha)
-	tex:SetBlendMode("BLEND")
-end
+local Wash = ns.PackKit(KEY).Wash
 
 -- The game's gold written into a string (NORMAL_FONT_COLOR:WrapTextInColorCode, |cffffd100) in
 -- DaylightUI's label ink. Other colors (a temporary list's orange, gray "Empty") stay.

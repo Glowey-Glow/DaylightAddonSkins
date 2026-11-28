@@ -41,9 +41,9 @@ ns.Curator = C
 C.KEY = KEY
 
 local Kit
-local abs, type, pairs, ipairs, pcall, select = math.abs, type, pairs, ipairs, pcall, select
+local type, pairs, ipairs, pcall, select = type, pairs, ipairs, pcall, select
 
-local function On() return ns.Enabled(KEY) end
+local On = ns.PackKit(KEY).On
 C.On = On
 
 -- A real UI object (a frame, a texture, a font string): never one of Curator's data tables.
@@ -73,10 +73,7 @@ local function Own(f, key)
 end
 C.Own = Own
 
-local function Near(r, g, b, c, tol)
-	tol = tol or 0.03
-	return type(r) == "number" and abs(r - c[1]) <= tol and abs(g - c[2]) <= tol and abs(b - c[3]) <= tol
-end
+local Near = ns.PackKit(KEY).Near
 C.Near = Near
 
 -- ---------------------------------------------------------------------------------------------

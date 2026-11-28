@@ -58,7 +58,7 @@ C.Area(function(Kit)
 
 	local function IsTexture(x) return Kind(x) == "Texture" end
 	local function IsString(x) return Kind(x) == "FontString" end
-	local function Controls() return ns.Controls(KEY) end
+	local Controls = ns.PackKit(KEY).Controls
 
 	-- Curator's own art, known by its file (a path or the number the client gives it).
 	local MEDIA = "Interface\\AddOns\\Curator\\Media\\"

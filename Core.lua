@@ -2671,6 +2671,7 @@ local function SV()
 	end
 	return db
 end
+ns.SV = SV
 
 local function Part(name, addon)
 	local db = SV()

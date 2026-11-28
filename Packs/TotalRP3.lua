@@ -390,9 +390,7 @@ local function AtlasOf(tex)
 	return ok and type(atlas) == "string" and atlas or nil
 end
 
-local function Pixel(tex, h)
-	if PixelUtil and PixelUtil.SetHeight then PixelUtil.SetHeight(tex, h) else tex:SetHeight(h) end
-end
+local Pixel = ns.Pixel
 
 -- A picture kept, in gray: its own shape in the text color (lighter under the mouse).
 local function Grey(tex, ink)

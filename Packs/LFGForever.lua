@@ -47,32 +47,19 @@ ns.Target(KEY, "LFG Forever", CAPS)
 
 local Usable = ns.Usable
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
 
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
-local function Ink(fs, name)
-	if Kind(fs) ~= "FontString" then return end
-	local c = ns.Colors()[name]
-	if c then fs:SetTextColor(c[1], c[2], c[3]) end
-end
+local Ink = ns.PackKit(KEY).Ink
 
 -- A blue (or gold) game bar: a faint white wash, plain blending.
-local function Wash(tex, alpha)
-	if not IsTexture(tex) then return end
-	tex:SetColorTexture(1, 1, 1, alpha)
-	tex:SetBlendMode("BLEND")
-end
+local Wash = ns.PackKit(KEY).Wash
 
 -- Gold art kept for its shape (+ / -, the spinner), in an ink.
-local function Tint(tex, ink)
-	if not IsTexture(tex) then return end
-	tex:SetDesaturated(true)
-	local c = ns.Colors()[ink or "TEXT"]
-	if c then tex:SetVertexColor(c[1], c[2], c[3]) end
-end
+local Tint = ns.PackKit(KEY).Tint
 
 -- The game's gold, left on a name whose class it doesn't know.
 local function IsGold(fs)

@@ -100,23 +100,15 @@ ns.Target(KEY, "Leatrix Plus", CAPS)
 local Usable = ns.Usable
 local ipairs, type, select, pairs = ipairs, type, select, pairs
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
-local function Ink(fs, name)
-	if Kind(fs) ~= "FontString" then return end
-	local c = ns.Colors()[name]
-	if c then fs:SetTextColor(c[1], c[2], c[3]) end
-end
+local Ink = ns.PackKit(KEY).Ink
 
 -- A faint white wash in place of an olive or blue hover.
-local function Wash(tex, alpha)
-	if not IsTexture(tex) then return end
-	tex:SetColorTexture(1, 1, 1, alpha)
-	tex:SetBlendMode("BLEND")
-end
+local Wash = ns.PackKit(KEY).Wash
 
 -- fn(x) for each of ... (a frame's children or regions, as the game hands them back: no table).
 local function Each_(fn, ...)
@@ -828,14 +820,7 @@ end)
 -- work on frames DaylightUI's unit frames hide.
 -- ---------------------------------------------------------------------------------------------
 
-local function SV()
-	local db = _G.DaylightAddonSkinsDB
-	if type(db) ~= "table" then
-		db = {}
-		_G.DaylightAddonSkinsDB = db
-	end
-	return db
-end
+local SV = ns.SV
 
 -- The values to write into LeaPlusDB as Leatrix Plus next loads (kept per account until a load
 -- finds them there).

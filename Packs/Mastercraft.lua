@@ -90,8 +90,8 @@ ns.Target(KEY, "Mastercraft", CAPS)
 local Usable, Guard = ns.Usable, ns.Guard
 local abs, type, pairs, ipairs, pcall = math.abs, type, pairs, ipairs, pcall
 
-local function On() return ns.Enabled(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
+local On = ns.PackKit(KEY).On
+local Kind = ns.Kind
 
 -- Explicitly protected (a secure template, never touched), implicitly (holding secure children:
 -- dressed, but its size and shell left to out of combat).
@@ -106,14 +106,7 @@ end
 -- Its style: Classic while the skin is on
 -- ---------------------------------------------------------------------------------------------
 
-local function SV()
-	local db = _G.DaylightAddonSkinsDB
-	if type(db) ~= "table" then
-		db = {}
-		_G.DaylightAddonSkinsDB = db
-	end
-	return db
-end
+local SV = ns.SV
 
 local function MSettings()
 	local db = _G.MastercraftDB

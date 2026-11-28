@@ -49,7 +49,7 @@ ns.Target(KEY, "Keep or Toss", { window = true, text = true, font = "daylight",
 		}
 	end })
 
-local function On() return ns.Enabled(KEY) end
+local On = ns.PackKit(KEY).On
 
 -- The look it wears, as it reads it (its Theme.lua: CurrentLook): Minimal with dark mode on.
 local function MinimalDark()

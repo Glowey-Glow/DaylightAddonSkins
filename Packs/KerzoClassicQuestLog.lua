@@ -76,33 +76,20 @@ local Usable = ns.Usable
 local FLAT = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
 local DARK = { dark = true, elvui = true, ellesmere = true }
 
-local function On() return ns.Enabled(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local On = ns.PackKit(KEY).On
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
-local function Ink(fs, name)
-	if Kind(fs) ~= "FontString" then return end
-	local c = ns.Colors()[name]
-	if c then fs:SetTextColor(c[1], c[2], c[3]) end
-end
+local Ink = ns.PackKit(KEY).Ink
 
-local function Wash(tex, alpha)
-	if not IsTexture(tex) then return end
-	tex:SetColorTexture(1, 1, 1, alpha)
-	tex:SetBlendMode("BLEND")
-end
+local Wash = ns.PackKit(KEY).Wash
 
 local function Quiet(tex)
 	if IsTexture(tex) then tex:SetColorTexture(1, 1, 1, 0.08) end
 end
 
 -- Gold art kept for its shape (+ / -, arrows), in the text ink.
-local function Tint(tex, ink)
-	if not IsTexture(tex) then return end
-	tex:SetDesaturated(true)
-	local c = ns.Colors()[ink or "TEXT"]
-	if c then tex:SetVertexColor(c[1], c[2], c[3]) end
-end
+local Tint = ns.PackKit(KEY).Tint
 
 local function AccentTint(tex)
 	if not IsTexture(tex) then return end
@@ -197,14 +184,7 @@ end
 -- Theme: Dark while the skin is on
 -- ---------------------------------------------------------------------------------------------
 
-local function DB()
-	local db = _G.DaylightAddonSkinsDB
-	if type(db) ~= "table" then
-		db = {}
-		_G.DaylightAddonSkinsDB = db
-	end
-	return db
-end
+local DB = ns.SV
 
 local function KeepDark(kql)
 	local api = _G.KerzosQuestLogAPI

@@ -36,7 +36,7 @@ local function Ink(fs, name)
 	if c then fs:SetTextColor(c[1], c[2], c[3]) end
 end
 
-local function IsTexture(x) return Usable(x) and x:GetObjectType() == "Texture" end
+local IsTexture = ns.IsTexture
 
 -- A colored line of its own (bronze rules, gray column rules): a faint neutral one.
 local function Quiet(tex)

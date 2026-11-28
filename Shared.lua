@@ -162,18 +162,83 @@ end
 if type(ns.ClickBurst) == "function" then ns.Clicks("Core:burst", ns.ClickBurst) end
 
 -- ---------------------------------------------------------------------------------------------
--- Pieces of the DaylightUI look the packs draw the same way
+-- The helpers most packs open with (each was a local copy in every pack)
+--
+--   ns.Kind(x)        x's object type, nil for anything not ns.Usable
+--   ns.IsTexture(x)   a usable Texture
+--   ns.Pixel(tex, h)  a height in whole screen pixels (PixelUtil, when the game has it)
+--   ns.FontOf(Kit, fs) Kit.Font(fs) on a FontString or EditBox that has a font already
+--   ns.SV()           this plugin's saved table (made when it's missing): Core.lua's
+--   ns.PackKit(key) -> kit, one per key:
+--     kit.On()                  ns.Enabled(key)
+--     kit.Controls()            ns.Controls(key)
+--     kit.Ink(fs, name)         a FontString in DaylightUI's ink `name`
+--     kit.Wash(tex, alpha)      a texture as a flat white wash
+--     kit.Tint(tex, ink)        a texture's own shape, gray, in an ink (the text ink)
+--     kit.Near(r, g, b, c, tol) r, g, b within tol (0.03) of c
 -- ---------------------------------------------------------------------------------------------
 
--- A height in whole screen pixels (PixelUtil, when the game has it).
+local Usable = ns.Usable
+local abs = math.abs
+
+local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
+ns.Kind = Kind
+
+local function IsTexture(x) return Kind(x) == "Texture" end
+ns.IsTexture = IsTexture
+
 function ns.Pixel(tex, h)
 	if PixelUtil and PixelUtil.SetHeight then PixelUtil.SetHeight(tex, h) else tex:SetHeight(h) end
 end
 local Pixel = ns.Pixel
 
-local function IsTexture(obj)
-	return ns.Usable(obj) and obj:GetObjectType() == "Texture"
+function ns.FontOf(Kit, fs)
+	local k = Kind(fs)
+	if k ~= "FontString" and k ~= "EditBox" then return end
+	local ok, _, size = pcall(fs.GetFont, fs)
+	if ok and type(size) == "number" and size > 0 then Kit.Font(fs) end
 end
+
+local function KitInk(fs, name)
+	if Kind(fs) ~= "FontString" then return end
+	local c = ns.Colors()[name]
+	if c then fs:SetTextColor(c[1], c[2], c[3]) end
+end
+
+local function KitWash(tex, alpha)
+	if not IsTexture(tex) then return end
+	tex:SetColorTexture(1, 1, 1, alpha)
+	tex:SetBlendMode("BLEND")
+end
+
+local function KitTint(tex, ink)
+	if not IsTexture(tex) then return end
+	tex:SetDesaturated(true)
+	local c = ns.Colors()[ink or "TEXT"]
+	if c then tex:SetVertexColor(c[1], c[2], c[3]) end
+end
+
+local function KitNear(r, g, b, c, tol)
+	tol = tol or 0.03
+	return type(r) == "number" and abs(r - c[1]) <= tol and abs(g - c[2]) <= tol and abs(b - c[3]) <= tol
+end
+
+local packKits = {}
+function ns.PackKit(key)
+	local kit = packKits[key]
+	if kit then return kit end
+	kit = {
+		On = function() return ns.Enabled(key) end,
+		Controls = function() return ns.Controls(key) end,
+		Ink = KitInk, Wash = KitWash, Tint = KitTint, Near = KitNear,
+	}
+	packKits[key] = kit
+	return kit
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Pieces of the DaylightUI look the packs draw the same way
+-- ---------------------------------------------------------------------------------------------
 
 --   ns.SliderLook(slider, pack, opts) -> s
 --     DaylightUI's slider drawn from plain textures (its own art isn't ours to use): a thin track,

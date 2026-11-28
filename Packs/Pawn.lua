@@ -52,23 +52,15 @@ ns.Target(KEY, "Pawn", CAPS)
 
 local Usable, Guard = ns.Usable, ns.Guard
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
-local function Ink(fs, name)
-	if Kind(fs) ~= "FontString" then return end
-	local c = ns.Colors()[name]
-	if c then fs:SetTextColor(c[1], c[2], c[3]) end
-end
+local Ink = ns.PackKit(KEY).Ink
 
 -- A blue (or gold) game bar: a faint white wash, plain blending.
-local function Wash(tex, alpha)
-	if not IsTexture(tex) then return end
-	tex:SetColorTexture(1, 1, 1, alpha)
-	tex:SetBlendMode("BLEND")
-end
+local Wash = ns.PackKit(KEY).Wash
 
 -- Work that changes Pawn's frames waits for the end of a fight (once per job).
 local waiting = {}

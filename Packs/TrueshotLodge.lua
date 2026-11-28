@@ -27,9 +27,7 @@ local skip = {}
 
 local function Usable(obj) return ns.Usable(obj) end
 
-local function IsTexture(obj)
-	return Usable(obj) and obj:GetObjectType() == "Texture"
-end
+local IsTexture = ns.IsTexture
 
 local function Near(r, g, b, c)
 	return type(r) == "number" and abs(r - c[1]) <= 0.03 and abs(g - c[2]) <= 0.03 and abs(b - c[3]) <= 0.03
@@ -46,9 +44,7 @@ local function Ink(fs, role)
 	if type(c) == "table" then fs:SetTextColor(c[1], c[2], c[3]) end
 end
 
-local function PixelHeight(region, px)
-	if PixelUtil and PixelUtil.SetHeight then PixelUtil.SetHeight(region, px) else region:SetHeight(px) end
-end
+local PixelHeight = ns.Pixel
 
 -- ---------------------------------------------------------------------------------------------
 -- The accent, on the few pieces that carry it (repainted when the style changes)

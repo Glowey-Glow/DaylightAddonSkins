@@ -99,15 +99,12 @@ local abs, select, type, ipairs, pairs = math.abs, select, type, ipairs, pairs
 
 local Kit
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
-local function Near(r, g, b, c, tol)
-	tol = tol or 0.03
-	return type(r) == "number" and abs(r - c[1]) <= tol and abs(g - c[2]) <= tol and abs(b - c[3]) <= tol
-end
+local Near = ns.PackKit(KEY).Near
 
 local GOLD = { 1, 0.82, 0 }           -- the game's gold (text, Guildy's hover edges and marks)
 local W_GOLD = { 0.79, 0.64, 0.29 }   -- Guildy's own gold (box edges, rules, labels)

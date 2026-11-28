@@ -165,7 +165,7 @@ local JUI = rawget(env, "UI")
 local abs, floor, min = math.abs, math.floor, math.min
 
 local function Look(name) return ns.Look(KEY, name) end
-local function On() return ns.Enabled(KEY) end
+local On = ns.PackKit(KEY).On
 
 local function RGB(c, fallback)
 	if type(c) == "table" then

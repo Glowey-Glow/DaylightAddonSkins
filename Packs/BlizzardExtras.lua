@@ -43,8 +43,8 @@ local Entry, Kind, IsTexture, FontOf = B.Entry, B.Kind, B.IsTexture, B.FontOf
 
 local dressed = setmetatable({}, { __mode = "k" })   -- parts of ours already done
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
 
 -- Whether DaylightUI's Window Skins dress the windows of one of their packs ("collections",
 -- "social", "system"): nil while that module is off.

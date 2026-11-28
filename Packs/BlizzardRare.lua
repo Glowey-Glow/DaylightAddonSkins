@@ -53,8 +53,8 @@ local QUIET = B.QUIET
 
 local dressed = setmetatable({}, { __mode = "k" })   -- parts of ours already done
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
 
 local ICON_PAD, ICON_CROP = 2, 0.08
 

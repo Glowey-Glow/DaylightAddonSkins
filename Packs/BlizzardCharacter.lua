@@ -51,23 +51,15 @@ local dressed = setmetatable({}, { __mode = "k" })   -- frames and controls of o
 -- The character window (and its currency transfer window) and the spellbook have a switch each.
 local function On() return ns.Enabled(KEY) and ns.BlizzOn("character") end
 local function SpellsOn() return ns.Enabled(KEY) and ns.BlizzOn("spellbook") end
-local function Controls() return ns.Controls(KEY) end
+local Controls = ns.PackKit(KEY).Controls
 
-local function Kind(x)
-	if not Usable(x) then return nil end
-	return x:GetObjectType()
-end
+local Kind = ns.Kind
 
-local function IsTexture(x) return Kind(x) == "Texture" end
+local IsTexture = ns.IsTexture
 local function Value() return ns.Colors().VALUE end
 
 -- Kit.Font on a string or box, unless the game hasn't given it a size yet ("Invalid font height").
-local function FontOf(Kit, fs)
-	local k = Kind(fs)
-	if k ~= "FontString" and k ~= "EditBox" then return end
-	local ok, _, size = pcall(fs.GetFont, fs)
-	if ok and type(size) == "number" and size > 0 then Kit.Font(fs) end
-end
+local FontOf = ns.FontOf
 
 local function Light(Kit, fs, color)
 	if Kind(fs) ~= "FontString" then return end

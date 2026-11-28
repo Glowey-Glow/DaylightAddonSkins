@@ -67,24 +67,16 @@ local ipairs, pairs, type, select = ipairs, pairs, type, select
 
 local dressed = setmetatable({}, { __mode = "k" })   -- frames and controls of ours already done
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
 
-local function Kind(x)
-	if not Usable(x) then return nil end
-	return x:GetObjectType()
-end
+local Kind = ns.Kind
 
-local function IsTexture(x) return Kind(x) == "Texture" end
+local IsTexture = ns.IsTexture
 
 -- Kit.Font on one string or edit box, unless the game hasn't given it a font size yet (a size of 0
 -- makes "Invalid font height" errors, here and in DaylightUI's later repaint).
-local function FontOf(Kit, fs)
-	local k = Kind(fs)
-	if k ~= "FontString" and k ~= "EditBox" then return end
-	local ok, _, size = pcall(fs.GetFont, fs)
-	if ok and type(size) == "number" and size > 0 then Kit.Font(fs) end
-end
+local FontOf = ns.FontOf
 
 -- The player's font on every string a frame holds itself (not its children), sizes kept.
 -- (Dressing time only, never on a refresh: the table made here is thrown away once.)

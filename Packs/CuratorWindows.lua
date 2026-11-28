@@ -64,7 +64,7 @@ local Own, Kind, Widget, IsTexture, IsString = C.Own, C.Kind, C.Widget, C.IsText
 local select, type, pairs, ipairs = select, type, pairs, ipairs
 
 C.Area(function(Kit)
-	local function Controls() return ns.Controls(KEY) end
+	local Controls = ns.PackKit(KEY).Controls
 
 	-- The first child among ... that passes test.
 	local function FindIn(test, ...)

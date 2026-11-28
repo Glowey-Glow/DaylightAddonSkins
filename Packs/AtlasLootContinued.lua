@@ -77,10 +77,10 @@ ns.Target(KEY, "AtlasLoot Continued", CAPS)
 local Usable, Guard = ns.Usable, ns.Guard
 local ipairs, pairs, select, type = ipairs, pairs, select, type
 
-local function On() return ns.Enabled(KEY) end
-local function Controls() return ns.Controls(KEY) end
-local function Kind(x) return Usable(x) and x:GetObjectType() or nil end
-local function IsTexture(x) return Kind(x) == "Texture" end
+local On = ns.PackKit(KEY).On
+local Controls = ns.PackKit(KEY).Controls
+local Kind = ns.Kind
+local IsTexture = ns.IsTexture
 
 -- Pieces of AtlasLoot's already dressed (its own frames: nothing of the game's is marked).
 local dressed = setmetatable({}, { __mode = "k" })
@@ -101,11 +101,7 @@ local function Calm(fn, ...)
 	end
 end
 
-local function Ink(fs, name)
-	if Kind(fs) ~= "FontString" then return end
-	local c = ns.Colors()[name]
-	if c then fs:SetTextColor(c[1], c[2], c[3]) end
-end
+local Ink = ns.PackKit(KEY).Ink
 
 -- Its gold / blue hover art (UI-QuestTitleHighlight, the mouse glow) as a white wash.
 local function Wash(btn, alpha)
