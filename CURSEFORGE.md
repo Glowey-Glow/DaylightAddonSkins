@@ -13,7 +13,7 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ## Addons it skins
 
-ALL THE THINGS · Altoholic · Auctionator · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · Mastercraft · OneForAll · OpenMap · Polestar · Questie · RareScanner · Shortest Path Forever · Spoken · Total RP 3 · TrueshotLodge
+ALL THE THINGS · Altoholic · Auctionator · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · Polestar · Questie · RareScanner · Shortest Path Forever · Spoken · Total RP 3 · TrueshotLodge
 
 Only the ones you have installed are skinned; the rest are skipped. Nothing to set up: each takes the Daylight UI look the next time you open its windows.
 

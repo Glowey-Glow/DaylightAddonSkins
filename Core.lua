@@ -1011,7 +1011,7 @@ ns.Foreign = Foreign
 -- Strings given a face of ours: the string's own face (to go back to when its text turns to
 -- another alphabet), the face of ours it should have, and the ones kept on their own face for
 -- their text. Rechecked by every font follow (ns.FollowFont: each walk over a window), and as the
--- text is set on a string whose addon gave it a SetText of its own (Mastercraft's, ns.Text): the
+-- text is set on a string whose addon gave it a SetText of its own (ns.Text): the
 -- game's own strings are never hooked (a field written on them would taint the game's calls).
 local ownFace = setmetatable({}, { __mode = "k" })
 local ourFace = setmetatable({}, { __mode = "k" })
@@ -1475,7 +1475,7 @@ end
 -- it. A post-hook, so the game's own call is untouched; the test is a table lookup. Frames made
 -- by addons that kept their own copy of CreateFrame before this file loaded aren't seen here
 -- (the other triggers still are). ns.OnFrameMade(fn): fn(kind, name, parent, template) on each
--- one too (Auto.lua, Mastercraft's pack: the game's one CreateFrame hook of this plugin's); it
+-- one too (Auto.lua: the game's one CreateFrame hook of this plugin's); it
 -- must be as cheap.
 local madeFns = {}
 function ns.OnFrameMade(fn)

@@ -1,6 +1,7 @@
 # Addon Skins (DaylightUI Plugin)
 
 ## 1.20.3
+- Mastercraft is no longer supported (it was deemed predatory); if it's installed you'll be told once per login to remove it.
 - Curator: the case window's list of what a case can hold has a scroll bar you can drag, or click on its track to jump there (it only scrolled with the wheel before); switching the Curator skin off gives the track back to Curator at once, and a long drag no longer moves the list in one big jump.
 - OpenMap: the mouse wheel scrolls its settings when the pointer is over their scroll bar, not only over the page.
 - OpenMap 0.8.14: the "Find a place" search box, now on the map's title bar, is dressed like the rest.

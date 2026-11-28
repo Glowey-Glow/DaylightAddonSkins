@@ -34,7 +34,7 @@
 --     The "Curator" AuctionFrameTab<n> on the game's older AuctionFrame (Classic clients only; never
 --     made on this client): a DaylightUI text tab. Neither Auction House piece while Daylight UI's
 --     own Auction House window stands in for the game's (ns.DaylightCoversAH, as Packs\Auctionator
---     and Packs\Mastercraft do); dressed once the player picks the game's window.
+--     does); dressed once the player picks the game's window.
 --   * CuratorCrate (the case opening, also in souvenir-package mode) and CuratorPalletScene: only
 --     their plain chrome. The buttons (Open, Key, Close, Open another case, Inspect, Second
 --     Chance, Back, See the certificate, the lot's two buttons, the pallet's Back), the count
