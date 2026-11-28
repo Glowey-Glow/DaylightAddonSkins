@@ -518,52 +518,8 @@ end
 
 -- The UI Scale slider (MinimalSliderWithSteppersTemplate): a thin track with the accent fill up
 -- to a round knob; its two arrows as DaylightUI's bare chevrons; its percentage in DaylightUI's ink.
-local KNOB_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
-local sliderFills = setmetatable({}, { __mode = "k" })
-
-local function SliderPaint(slider)
-	local s = sliderFills[slider]
-	if not s then return end
-	ns.FillAccent(s.fill, 1, nil, KEY)
-	s.knob:SetVertexColor(1, 1, 1, (not slider.IsEnabled or slider:IsEnabled()) and 1 or 0.4)
-end
-
-local function SliderEnter(slider) if sliderFills[slider] then sliderFills[slider].knob:SetSize(14, 14) end end
-local function SliderLeave(slider) if sliderFills[slider] then sliderFills[slider].knob:SetSize(12, 12) end end
-
 local function SliderLook(slider)
-	if not Usable(slider) or sliderFills[slider] or slider:GetObjectType() ~= "Slider" then return end
-	local thumb = slider.GetThumbTexture and slider:GetThumbTexture()
-	if not IsTexture(thumb) then return end
-	for i = 1, slider:GetNumRegions() do
-		local r = select(i, slider:GetRegions())
-		if r ~= thumb and IsTexture(r) then r:SetAlpha(0) end
-	end
-	thumb:SetAlpha(0)
-	local track = slider:CreateTexture(nil, "ARTWORK")
-	track:SetColorTexture(1, 1, 1, 0.14)
-	track:SetPoint("LEFT", slider, "LEFT", 0, 0)
-	track:SetPoint("RIGHT", slider, "RIGHT", 0, 0)
-	PixelHeight(track, 4)
-	local fill = slider:CreateTexture(nil, "ARTWORK", nil, 1)
-	fill:SetPoint("LEFT", track, "LEFT", 0, 0)
-	fill:SetPoint("RIGHT", thumb, "CENTER", 0, 0)
-	PixelHeight(fill, 4)
-	local knob = slider:CreateTexture(nil, "OVERLAY")
-	knob:SetColorTexture(1, 1, 1, 1)
-	knob:SetSize(12, 12)
-	knob:SetPoint("CENTER", thumb, "CENTER", 0, 0)
-	local mask = slider:CreateMaskTexture()
-	mask:SetTexture(KNOB_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetAllPoints(knob)
-	knob:AddMaskTexture(mask)
-	sliderFills[slider] = { fill = fill, knob = knob }
-	SliderPaint(slider)
-	ns.ScriptOnce(slider, "OnEnter", SliderEnter, KEY)
-	ns.ScriptOnce(slider, "OnLeave", SliderLeave, KEY)
-	ns.ScriptOnce(slider, "OnShow", SliderPaint, KEY)
-	ns.ScriptOnce(slider, "OnEnable", SliderPaint, KEY)
-	ns.ScriptOnce(slider, "OnDisable", SliderPaint, KEY)
+	ns.SliderLook(slider, KEY, { slider = true, hide = "alpha" })
 end
 
 local function Steppers(frame)
@@ -1105,7 +1061,7 @@ local function Repaint()
 	for tex in pairs(picks) do PaintPick(tex) end
 	for tex in pairs(accentLines) do PaintLine(tex) end
 	for label in pairs(headerLabels) do HeaderInk(label) end
-	for slider in pairs(sliderFills) do SliderPaint(slider) end
+	ns.SliderPaintAll(KEY)
 	for btn, on in pairs(titleOn) do TitleTint(btn, on) end
 	for btn in pairs(slotShells) do SlotPaint(btn) end
 end

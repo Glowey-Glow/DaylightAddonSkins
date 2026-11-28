@@ -97,10 +97,6 @@ local function Font(fs)
 	if ns.Usable(fs) and fs.GetFont then ns.Refont(fs, KEY) end
 end
 
-local function Pixel(tex, h)
-	if PixelUtil and PixelUtil.SetHeight then PixelUtil.SetHeight(tex, h) else tex:SetHeight(h) end
-end
-
 -- A frame's own plain textures (its flat ground and the lines drawn round it): out of sight. Its
 -- texts and its highlight light are left.
 local function KillFlat(...)
@@ -961,46 +957,8 @@ end
 -- Its sliders (no game template): a thin track with the accent fill up to the knob and a round
 -- knob that grows under the mouse. Its own thumb stays (it moves it), out of sight; its gray
 -- track gives way to ours.
-local KNOB_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
-local sliders = setmetatable({}, { __mode = "k" })
-
-local function SliderPaint(s)
-	ns.FillAccent(s.fill, 1, nil, KEY)
-end
-
 local function SliderLook(slider)
-	if not ns.Usable(slider) or sliders[slider] then return end
-	local thumb = slider.GetThumbTexture and slider:GetThumbTexture()
-	if not ns.Usable(thumb) then return end
-	local s = {}
-	sliders[slider] = s
-	-- Its gray track out of sight; the thumb only see-through (it's what the knob rides on).
-	for i = 1, slider:GetNumRegions() do
-		local r = select(i, slider:GetRegions())
-		if r ~= thumb and r.GetObjectType and r:GetObjectType() == "Texture" then ns.Kill(r) end
-	end
-	thumb:SetAlpha(0)
-	s.track = slider:CreateTexture(nil, "ARTWORK")
-	s.track:SetColorTexture(1, 1, 1, 0.14)
-	s.track:SetPoint("LEFT", slider, "LEFT", 0, 0)
-	s.track:SetPoint("RIGHT", slider, "RIGHT", 0, 0)
-	Pixel(s.track, 4)
-	s.fill = slider:CreateTexture(nil, "ARTWORK", nil, 1)
-	s.fill:SetPoint("LEFT", s.track, "LEFT", 0, 0)
-	s.fill:SetPoint("RIGHT", thumb, "CENTER", 0, 0)
-	Pixel(s.fill, 4)
-	s.knob = slider:CreateTexture(nil, "OVERLAY")
-	s.knob:SetColorTexture(1, 1, 1, 1)
-	s.knob:SetSize(12, 12)
-	s.knob:SetPoint("CENTER", thumb, "CENTER", 0, 0)
-	local mask = slider:CreateMaskTexture()
-	mask:SetTexture(KNOB_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetAllPoints(s.knob)
-	s.knob:AddMaskTexture(mask)
-	SliderPaint(s)
-	ns.ScriptOnce(slider, "OnEnter", function() if ns.Enabled(KEY) then s.knob:SetSize(14, 14) end end, KEY)
-	ns.ScriptOnce(slider, "OnLeave", function() if ns.Enabled(KEY) then s.knob:SetSize(12, 12) end end, KEY)
-	ns.ScriptOnce(slider, "OnShow", function() if ns.Enabled(KEY) then SliderPaint(s) end end, KEY)
+	ns.SliderLook(slider, KEY, { hide = "kill", dim = false })
 end
 
 local OPTION_GOLD = 0.03
@@ -1123,7 +1081,7 @@ ns.Pack(KEY, nil, function()
 			DockRead()
 			DockPaint()
 		end
-		for _, s in pairs(sliders) do SliderPaint(s) end
+		ns.SliderPaintAll(KEY)
 		ns.Guard(FillGuildFonts)
 	end)
 	-- DaylightUI places its map (and may raise it) as the world loads: the button's level and

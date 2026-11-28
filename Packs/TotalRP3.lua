@@ -405,47 +405,8 @@ end
 -- Sliders: DaylightUI's look drawn from plain textures (its own art isn't ours to use): a thin
 -- track, the accent fill up to the knob, a round knob that grows under the mouse. The game's
 -- track and thumb stay (it moves the thumb) but out of sight; ours hangs on the thumb.
-local KNOB_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
-local sliders = setmetatable({}, { __mode = "k" })
-
 local function SliderLook(slider, withTrack)
-	if not ns.Usable(slider) or slider:GetObjectType() ~= "Slider" or sliders[slider] then return end
-	local thumb = slider.GetThumbTexture and slider:GetThumbTexture()
-	if not ns.Usable(thumb) then return end
-	local s = {}
-	sliders[slider] = s
-	thumb:SetAlpha(0)
-	if withTrack then
-		s.track = slider:CreateTexture(nil, "ARTWORK")
-		s.track:SetColorTexture(1, 1, 1, 0.14)
-		s.track:SetPoint("LEFT", slider, "LEFT", 0, 0)
-		s.track:SetPoint("RIGHT", slider, "RIGHT", 0, 0)
-		Pixel(s.track, 4)
-		s.fill = slider:CreateTexture(nil, "ARTWORK", nil, 1)
-		s.fill:SetPoint("LEFT", s.track, "LEFT", 0, 0)
-		s.fill:SetPoint("RIGHT", thumb, "CENTER", 0, 0)
-		Pixel(s.fill, 4)
-	end
-	s.knob = slider:CreateTexture(nil, "OVERLAY")
-	s.knob:SetColorTexture(1, 1, 1, 1)
-	s.knob:SetSize(12, 12)
-	s.knob:SetPoint("CENTER", thumb, "CENTER", 0, 0)
-	local mask = slider:CreateMaskTexture()
-	mask:SetTexture(KNOB_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetAllPoints(s.knob)
-	s.knob:AddMaskTexture(mask)
-	local function paint()
-		if s.fill then ns.FillAccent(s.fill, 1, nil, KEY) end
-		local on = not slider.IsEnabled or slider:IsEnabled()
-		s.knob:SetVertexColor(1, 1, 1, on and 1 or 0.4)
-	end
-	s.paint = paint
-	paint()
-	ns.ScriptOnce(slider, "OnEnter", function() s.knob:SetSize(14, 14) end, KEY)
-	ns.ScriptOnce(slider, "OnLeave", function() s.knob:SetSize(12, 12) end, KEY)
-	ns.ScriptOnce(slider, "OnShow", paint, KEY)
-	ns.ScriptOnce(slider, "OnEnable", paint, KEY)
-	ns.ScriptOnce(slider, "OnDisable", paint, KEY)
+	ns.SliderLook(slider, KEY, { slider = true, track = withTrack })
 end
 
 -- The stepper arrows beside a slider: kept, gray.

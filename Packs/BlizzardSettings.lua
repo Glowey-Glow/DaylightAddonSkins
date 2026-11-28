@@ -75,7 +75,6 @@ local SETTINGS, READY = "BlizzardSettings", "BlizzardDungeonReady"
 local Kit
 local select, type, pairs, ipairs, pcall = select, type, pairs, ipairs, pcall
 local abs, floor, max = math.abs, math.floor, math.max
-local KNOB_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local TICK = 0.1           -- seconds between passes over the open Options window
 local TITLE_SIZE = 18      -- a window title, as DaylightUI's are
 local DEPTH = 10           -- how far into a settings row the pass looks (Graphics nests 5 deep)
@@ -411,32 +410,9 @@ end
 -- off the game's thumb, so it follows the value by itself; grayed out is read by the pass.
 -- ---------------------------------------------------------------------------------------------
 
-local sliders = weak()     -- slider -> { fill, knob, r, g, b, off }
-
+-- (Drawn bare: no scripts on the game's sliders, the pass below paints them.)
 local function SliderLook(slider)
-	if sliders[slider] then return sliders[slider] end
-	local thumb = slider.GetThumbTexture and slider:GetThumbTexture()
-	if not Is(thumb, "Texture") then return end
-	local track = slider:CreateTexture(nil, "ARTWORK")
-	track:SetColorTexture(1, 1, 1, 0.14)
-	track:SetPoint("LEFT", slider, "LEFT", 0, 0)
-	track:SetPoint("RIGHT", slider, "RIGHT", 0, 0)
-	track:SetHeight(4)
-	local fill = slider:CreateTexture(nil, "ARTWORK", nil, 1)
-	fill:SetPoint("LEFT", track, "LEFT", 0, 0)
-	fill:SetPoint("RIGHT", thumb, "CENTER", 0, 0)
-	fill:SetHeight(4)
-	local knob = slider:CreateTexture(nil, "OVERLAY")
-	knob:SetColorTexture(1, 1, 1, 1)
-	knob:SetSize(12, 12)
-	knob:SetPoint("CENTER", thumb, "CENTER", 0, 0)
-	local mask = slider:CreateMaskTexture()
-	mask:SetTexture(KNOB_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetAllPoints(knob)
-	knob:AddMaskTexture(mask)
-	local s = { fill = fill, knob = knob, track = track, thumb = thumb }
-	sliders[slider] = s
-	return s
+	return ns.SliderLook(slider, SETTINGS, { bare = true, thumb = false, pixel = false })
 end
 
 local function Slider(slider)

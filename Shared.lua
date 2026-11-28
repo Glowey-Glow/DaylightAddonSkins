@@ -160,3 +160,114 @@ end
 
 -- The look-out for new windows (Core.lua's triggers): a burst of looks after every click.
 if type(ns.ClickBurst) == "function" then ns.Clicks("Core:burst", ns.ClickBurst) end
+
+-- ---------------------------------------------------------------------------------------------
+-- Pieces of the DaylightUI look the packs draw the same way
+-- ---------------------------------------------------------------------------------------------
+
+-- A height in whole screen pixels (PixelUtil, when the game has it).
+function ns.Pixel(tex, h)
+	if PixelUtil and PixelUtil.SetHeight then PixelUtil.SetHeight(tex, h) else tex:SetHeight(h) end
+end
+local Pixel = ns.Pixel
+
+local function IsTexture(obj)
+	return ns.Usable(obj) and obj:GetObjectType() == "Texture"
+end
+
+--   ns.SliderLook(slider, pack, opts) -> s
+--     DaylightUI's slider drawn from plain textures (its own art isn't ours to use): a thin track,
+--     the accent fill up to a round masked knob (on the game's thumb, so it follows the value by
+--     itself) that grows under the mouse. Once per slider and pack; s (the slider's look, made
+--     now or before) = { track, fill, knob, thumb, paint }, nil for a slider that has no thumb.
+--     s.paint() puts the accent on the fill again (and dims the knob while grayed, unless dim =
+--     false). opts (all optional):
+--       slider = true    only a Slider (by its object type)
+--       backdrop = true  its backdrop off first
+--       hide = "kill" | "alpha"  its other textures (its own track) out of sight: ns.Kill, or
+--                        only see-through
+--       thumb = false    the game's thumb left as it is (the default makes it see-through)
+--       track = false    no track and no fill: the knob alone
+--       pixel = false    heights set plainly (the default: in whole pixels)
+--       bare = true      drawn only: no paint now and no scripts hooked (the pack paints s from
+--                        a pass of its own)
+--       dim = false      s.paint() only fills, and isn't hooked to OnEnable / OnDisable
+--       size, hover      the knob's size, and under the mouse (12, 14)
+--   ns.SliderPaintAll(pack)  s.paint() for every slider of pack's
+local function PlainHeight(tex, h) tex:SetHeight(h) end
+
+local KNOB_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local sliderLooks = {}   -- pack -> { slider -> s } (weak)
+local NO_OPTS = {}
+
+function ns.SliderLook(slider, pack, opts)
+	opts = opts or NO_OPTS
+	local looks = sliderLooks[pack or false]
+	if not looks then
+		looks = setmetatable({}, { __mode = "k" })
+		sliderLooks[pack or false] = looks
+	end
+	if looks[slider] then return looks[slider] end
+	if not ns.Usable(slider) or (opts.slider and slider:GetObjectType() ~= "Slider") then return end
+	local thumb = slider.GetThumbTexture and slider:GetThumbTexture()
+	if not IsTexture(thumb) then return end
+	local s = { thumb = thumb }
+	looks[slider] = s
+	if opts.backdrop and slider.GetBackdrop and slider:GetBackdrop() then ns.NoBackdrop(slider) end
+	if opts.hide then
+		local kill = opts.hide == "kill"
+		for i = 1, slider:GetNumRegions() do
+			local r = select(i, slider:GetRegions())
+			if r ~= thumb and IsTexture(r) then
+				if kill then ns.Kill(r) else r:SetAlpha(0) end
+			end
+		end
+	end
+	if opts.thumb ~= false then thumb:SetAlpha(0) end
+	local Height = opts.pixel == false and PlainHeight or Pixel
+	if opts.track ~= false then
+		local track = slider:CreateTexture(nil, "ARTWORK")
+		track:SetColorTexture(1, 1, 1, 0.14)
+		track:SetPoint("LEFT", slider, "LEFT", 0, 0)
+		track:SetPoint("RIGHT", slider, "RIGHT", 0, 0)
+		Height(track, 4)
+		local fill = slider:CreateTexture(nil, "ARTWORK", nil, 1)
+		fill:SetPoint("LEFT", track, "LEFT", 0, 0)
+		fill:SetPoint("RIGHT", thumb, "CENTER", 0, 0)
+		Height(fill, 4)
+		s.track, s.fill = track, fill
+	end
+	local size, hover = opts.size or 12, opts.hover or 14
+	local knob = slider:CreateTexture(nil, "OVERLAY")
+	knob:SetColorTexture(1, 1, 1, 1)
+	knob:SetSize(size, size)
+	knob:SetPoint("CENTER", thumb, "CENTER", 0, 0)
+	local mask = slider:CreateMaskTexture()
+	mask:SetTexture(KNOB_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetAllPoints(knob)
+	knob:AddMaskTexture(mask)
+	s.knob = knob
+	local dim = opts.dim ~= false
+	function s.paint()
+		if s.fill then ns.FillAccent(s.fill, 1, nil, pack) end
+		if dim then
+			knob:SetVertexColor(1, 1, 1, (not slider.IsEnabled or slider:IsEnabled()) and 1 or 0.4)
+		end
+	end
+	if opts.bare then return s end
+	s.paint()
+	ns.ScriptOnce(slider, "OnEnter", function() knob:SetSize(hover, hover) end, pack)
+	ns.ScriptOnce(slider, "OnLeave", function() knob:SetSize(size, size) end, pack)
+	ns.ScriptOnce(slider, "OnShow", s.paint, pack)
+	if dim then
+		ns.ScriptOnce(slider, "OnEnable", s.paint, pack)
+		ns.ScriptOnce(slider, "OnDisable", s.paint, pack)
+	end
+	return s
+end
+
+function ns.SliderPaintAll(pack)
+	local looks = sliderLooks[pack or false]
+	if not looks then return end
+	for _, s in pairs(looks) do s.paint() end
+end

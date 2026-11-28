@@ -267,10 +267,6 @@ local function Grey(tex, ink)
 	tex:SetVertexColor(Ink(ink or "TEXT"))
 end
 
-local function Pixel(tex, h)
-	if PixelUtil and PixelUtil.SetHeight then PixelUtil.SetHeight(tex, h) else tex:SetHeight(h) end
-end
-
 local function Plain(tex)
 	return AtlasOf(tex) == nil and (select(2, pcall(tex.GetTexture, tex))) == nil
 end
@@ -342,45 +338,8 @@ end
 
 -- Sliders: DaylightUI's look from plain textures (its art isn't ours to use): a thin track, the
 -- accent up to a round knob that grows under the mouse. The game's thumb stays, out of sight.
-local KNOB_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
-local sliders = setmetatable({}, { __mode = "k" })
 local function SliderLook(slider)
-	if sliders[slider] or not ns.Usable(slider) or slider:GetObjectType() ~= "Slider" then return end
-	local thumb = slider.GetThumbTexture and slider:GetThumbTexture()
-	if not ns.Usable(thumb) then return end
-	sliders[slider] = true
-	if slider.GetBackdrop and slider:GetBackdrop() then ns.NoBackdrop(slider) end
-	for _, r in ipairs({ slider:GetRegions() }) do
-		if r ~= thumb and r:GetObjectType() == "Texture" then r:SetAlpha(0) end
-	end
-	thumb:SetAlpha(0)
-	local track = slider:CreateTexture(nil, "ARTWORK")
-	track:SetColorTexture(1, 1, 1, 0.14)
-	track:SetPoint("LEFT", slider, "LEFT", 0, 0)
-	track:SetPoint("RIGHT", slider, "RIGHT", 0, 0)
-	Pixel(track, 4)
-	local fill = slider:CreateTexture(nil, "ARTWORK", nil, 1)
-	fill:SetPoint("LEFT", track, "LEFT", 0, 0)
-	fill:SetPoint("RIGHT", thumb, "CENTER", 0, 0)
-	Pixel(fill, 4)
-	local knob = slider:CreateTexture(nil, "OVERLAY")
-	knob:SetColorTexture(1, 1, 1, 1)
-	knob:SetSize(12, 12)
-	knob:SetPoint("CENTER", thumb, "CENTER", 0, 0)
-	local mask = slider:CreateMaskTexture()
-	mask:SetTexture(KNOB_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetAllPoints(knob)
-	knob:AddMaskTexture(mask)
-	local function paint()
-		ns.FillAccent(fill, 1, nil, KEY)
-		knob:SetVertexColor(1, 1, 1, (not slider.IsEnabled or slider:IsEnabled()) and 1 or 0.4)
-	end
-	paint()
-	ns.ScriptOnce(slider, "OnEnter", function() knob:SetSize(14, 14) end, KEY)
-	ns.ScriptOnce(slider, "OnLeave", function() knob:SetSize(12, 12) end, KEY)
-	ns.ScriptOnce(slider, "OnShow", paint, KEY)
-	ns.ScriptOnce(slider, "OnEnable", paint, KEY)
-	ns.ScriptOnce(slider, "OnDisable", paint, KEY)
+	ns.SliderLook(slider, KEY, { slider = true, backdrop = true, hide = "alpha" })
 end
 
 -- Its own scroll bar (the menu's): a thin pill for a thumb on a quiet track.
