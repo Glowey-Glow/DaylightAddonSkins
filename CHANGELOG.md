@@ -1,7 +1,7 @@
 # Addon Skins (DaylightUI Plugin)
 
 ## 1.20.3
-- Curator: the case window's list of what a case can hold has a scroll bar you can drag, or click on its track to jump there (it only scrolled with the wheel before).
+- Curator: the case window's list of what a case can hold has a scroll bar you can drag, or click on its track to jump there (it only scrolled with the wheel before); switching the Curator skin off gives the track back to Curator at once, and a long drag no longer moves the list in one big jump.
 - OpenMap: the mouse wheel scrolls its settings when the pointer is over their scroll bar, not only over the page.
 - OpenMap 0.8.14: the "Find a place" search box, now on the map's title bar, is dressed like the rest.
 - Guildy 1.20: the Promote / Demote / Remove window of Manage mode is dressed; the "Invite to guild" copy box looks right when opened from a chat name or a portrait with Guildy's window closed; a member page's Previous / Next arrows follow Daylight UI's colors (lit when there's a member to go to, dim when not).

@@ -748,8 +748,25 @@ C.Area(function(Kit)
 	-- rows through the panel's own wheel script (CR:ScrollItems; the case's state is private),
 	-- a row at a time until the thumb is where the cursor wants it. It shows with the track
 	-- (Curator's SetShown, hooked), takes the wheel on to the panel, and follows the cursor only
-	-- while the button is held (no standing OnUpdate).
+	-- while the button is held (no standing OnUpdate), at most MAX_STEPS rows a frame.
+	-- Switched off (the pack's switch, or Broken skins), the strips hide and stop taking the mouse
+	-- at once; the hooks below are the pack's, so they rest while it's off and Curator's own wheel
+	-- has the track back. Back on, they show with the track again.
 	local gripped = setmetatable({}, { __mode = "k" })
+	local grips = setmetatable({}, { __mode = "k" })   -- our strip -> the track it lies over
+	local MAX_STEPS = 10
+	local function SyncGrips()
+		local on = C.On() and true or false
+		for g, track in pairs(grips) do
+			g:EnableMouse(on)
+			g:EnableMouseWheel(on)
+			g:SetShown(on and track:IsShown())
+		end
+	end
+	ns.OnStatusChange(SyncGrips)
+	ns.me.On("SettingChanged", function(scope, path)
+		if scope == "DaylightAddonSkins" and (path == nil or path == KEY) then SyncGrips() end
+	end)
 	local function CrateGrip(panel)
 		local track, thumb = Own(panel, "track"), Own(panel, "thumb")
 		if not (IsTex(track) and IsTex(thumb)) or gripped[track] then return end
@@ -759,6 +776,7 @@ C.Area(function(Kit)
 		g:SetFrameLevel(panel:GetFrameLevel() + 5)
 		g:SetPoint("TOPLEFT", track, "TOPLEFT", -5, 0)
 		g:SetPoint("BOTTOMRIGHT", track, "BOTTOMRIGHT", 5, 0)
+		grips[g] = track
 		g:EnableMouse(true)
 		g:EnableMouseWheel(true)
 		g:SetShown(track:IsShown() and C.On())
@@ -784,7 +802,7 @@ C.Area(function(Kit)
 			local _, cy = GetCursorPosition()
 			cy = cy / panel:GetEffectiveScale()
 			local want = math.max(0, math.min(h - th, top - cy - grab))
-			for _ = 1, 50 do
+			for _ = 1, MAX_STEPS do
 				local tt = thumb:GetTop()
 				if type(tt) ~= "number" then return end
 				local have = top - tt
