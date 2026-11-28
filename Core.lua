@@ -29,8 +29,20 @@ local defaults = {}
 -- or handed to the game's error handler as before when no pack's file is in it.
 local GuardError
 
+-- (Stopped by a secret value: run again as the restriction ends, one wait per function and its
+-- first argument, Combat.lua's ns.AfterSecret. Bounded: only those events retry it.)
+-- (It hands back xpcall's ok and up to four of fn's results.)
 local function Guard(fn, ...)
-	return xpcall(fn, GuardError, ...)
+	ns.secretMiss = false
+	local ok, a, b, c, d = xpcall(fn, GuardError, ...)
+	if not ok and ns.secretMiss then
+		ns.secretMiss = false
+		if ns.AfterSecret then
+			local n, args = select("#", ...), { ... }
+			ns.AfterSecret(function() Guard(fn, unpack(args, 1, n)) end, fn, (...))
+		end
+	end
+	return ok, a, b, c, d
 end
 ns.Guard = Guard
 
@@ -338,8 +350,8 @@ end
 -- target or is already off.
 function ns.Fail(key, err)
 	if type(key) ~= "string" or not ns.targets[key] or failedNow[key] then return false end
-	-- (A secret value read in a fight isn't the pack breaking: taken as handled, nothing put down;
-	-- ns.RunFor tries the work again once the fight is over. Combat.lua.)
+	-- (A secret value isn't the pack breaking, in a fight or out of one: taken as handled, nothing
+	-- put down or said; the caller tries the work again as the restriction ends. Combat.lua.)
 	if ns.SecretError and ns.SecretError(err) then
 		ns.secretMiss = true
 		return true
@@ -399,6 +411,11 @@ local function TakeTestFail(key)
 end
 
 GuardError = function(err)
+	-- (Before anything reads the text: it can itself be secret.)
+	if ns.SecretError and ns.SecretError(err) then
+		ns.secretMiss = true
+		return
+	end
 	local key = KeyOfError(err)
 	if key then
 		-- (Once: the same hook failing on every frame says nothing more.)
@@ -1302,11 +1319,17 @@ function ns.Pack(addon, label, fn, caps)
 		if not run or not ns.Enabled(label and addon or nil) then return end
 		local was = current
 		if label then current = addon end
+		ns.secretMiss = false
 		local ok, out = pcall(run, Kit)
 		current = was
 		if not ok then
 			if key and ns.targets[key] then
 				ns.Fail(key, out)
+				-- (A secret value: not done, so asked again as the restriction ends.)
+				if ns.secretMiss and ns.AfterSecret then
+					ns.secretMiss = false
+					ns.AfterSecret(function() skin(Kit) end, skin)
+				end
 				return
 			end
 			error(out, 0)
@@ -1367,11 +1390,19 @@ local function Found(w, frame)
 		if failedNow[w.key] then return end
 		local was = current
 		current = w.key
+		ns.secretMiss = false
 		local ok, err = pcall(w.fn, frame, Kit)
 		current = was
 		if not ok then
-			-- (Put down against its pack; the game's error handler only for one that isn't a target.)
-			if ns.Fail(w.key, err) or failedNow[w.key] then return end
+			-- (Put down against its pack; the game's error handler only for one that isn't a target.
+			-- A secret value: that frame is dressed again as the restriction ends.)
+			if ns.Fail(w.key, err) or failedNow[w.key] then
+				if ns.secretMiss and ns.AfterSecret then
+					ns.secretMiss = false
+					ns.AfterSecret(function() Found(w, frame) end, w, frame)
+				end
+				return
+			end
 			error(err, 0)
 		end
 	end)
@@ -1545,7 +1576,7 @@ local function Unprotected(obj)
 	if not Usable(obj) then return false end
 	if obj.IsProtected then
 		local ok, protected = pcall(obj.IsProtected, obj)
-		if ok and protected then return false end
+		if ok and (ns.Secret(protected) or protected) then return false end
 	end
 	return true
 end
@@ -1593,12 +1624,14 @@ local function Run(pack, fn, ...)
 	ns.secretMiss = false
 	local ok = xpcall(fn, RunError, ...)
 	current, running = was, wasRunning
-	-- (Stopped by a secret value in a fight, Combat.lua: once more when the fight ends, one wait
-	-- per function.)
+	-- (Stopped by a secret value, Combat.lua: once more as the fight or restriction ends, one wait
+	-- per function and first argument, so each frame that failed gets its own retry.)
 	if not ok and ns.secretMiss then
 		ns.secretMiss = false
-		local n, args = select("#", ...), { ... }
-		ns.OutOfCombat(function() Run(pack, fn, unpack(args, 1, n)) end, fn)
+		if ns.AfterSecret then
+			local n, args = select("#", ...), { ... }
+			ns.AfterSecret(function() Run(pack, fn, unpack(args, 1, n)) end, fn, (...))
+		end
 	end
 end
 
@@ -2061,11 +2094,14 @@ end
 local function CloseAmong(frame, ...)
 	for i = 1, select("#", ...) do
 		local child = select(i, ...)
-		if Usable(child) and child:GetObjectType() == "Button" and child:GetNumPoints() >= 1 then
+		if Usable(child) and child:GetObjectType() == "Button" and ns.SafeNumber(child:GetNumPoints(), 0) >= 1 then
 			local point, rel, relPoint = child:GetPoint(1)
 			local text = child.GetText and child:GetText()
 			local w, h = child:GetSize()
-			if point == "TOPRIGHT" and (rel == frame or rel == nil) and relPoint == "TOPRIGHT"
+			w, h = ns.SafeNumber(w), ns.SafeNumber(h)
+			-- (Any part the game hides: not taken for the close button.)
+			if w and h and not (ns.Secret(point) or ns.Secret(rel) or ns.Secret(relPoint) or ns.Secret(text))
+				and point == "TOPRIGHT" and (rel == frame or rel == nil) and relPoint == "TOPRIGHT"
 				and (text == nil or text == "") and w > 0 and w <= 40 and math.abs(w - h) < 3
 				and child:GetNormalTexture() then
 				return child
@@ -2427,6 +2463,8 @@ end
 local function Shut(child, opts)
 	if not child.IsProtected then return false end
 	local p, explicit = child:IsProtected()
+	-- (An answer the game hides: kept out.)
+	if ns.Secret(p) or ns.Secret(explicit) then return true end
 	if not p then return false end
 	if explicit or not opts.implicit then return true end
 	return InCombatLockdown() and child:GetObjectType() ~= "Frame"
@@ -2557,7 +2595,7 @@ function ns.DressOnShow(frame, opts, extra, key)
 	local function again()
 		queued = nil
 		-- Hidden again by now: its next show does it.
-		if frame:IsShown() then Guard(run) end
+		if ns.SafeBool(frame:IsShown()) then Guard(run) end
 	end
 	local function later()
 		if queued then return end
@@ -2568,7 +2606,7 @@ function ns.DressOnShow(frame, opts, extra, key)
 	-- after ours.)
 	frame:HookScript("OnShow", function() Guard(run) later() end)
 	Guard(run)
-	if frame:IsShown() then later() end
+	if ns.SafeBool(frame:IsShown()) then later() end
 	return later
 end
 

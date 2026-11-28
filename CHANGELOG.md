@@ -17,6 +17,7 @@
 - Fights: windows are dressed in combat too, as other skinners do. A window you open in a fight (or that opens for the first time then) gets its look right away instead of showing the game's plain window until the fight ends; only moving or sizing a protected window still waits for the fight's end.
 - Fights: the windows Daylight UI hands back to the game as a fight starts (the spellbook with the controller UI on, the Auction House, the profession window and the others), and game windows that load in a fight (inspect, achievements, collections, the trainer, professions, socketing, macros), get Daylight UI's window look in the fight; Daylight UI's full dress follows once it's over, without drawing it twice.
 - Fights: a skin no longer counts as broken when the game hides a size or a text from addons in combat; that piece is simply done again once the fight is over.
+- Hidden values outside fights too: when the game hides a size, a position or a text from addons on a restricted map, in a PvP match, with chat locked down or on a frame it marks, a skin no longer counts as broken or says "Couldn't dress" in chat; that piece is done again as the restriction ends, for every window it stopped on (not only the first), and work run through the shared safety net (Guard) or loaded in a fight is retried the same way.
 
 ## 1.20.2
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), the RestedXP Guides settings, the status styles (Rich, Simple) and the Glowey's plugins window included.
