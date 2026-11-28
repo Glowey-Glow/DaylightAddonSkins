@@ -611,10 +611,10 @@ local function Piece(Kit, f)
 		if controls and ns.Usable(f.ScrollBar) then ns.Guard(Kit.ScrollBar, f.ScrollBar) end
 		-- What it scrolls is often filled again while shown (What's new's notes, page by page):
 		-- what's added is dressed on the next frame.
-		-- (Plain HookScript: the dungeon side panel's list hooks its own OnSizeChanged through
+		-- (Tagged: the dungeon side panel's list hooks its own OnSizeChanged through
 		-- ns.ScriptOnce, and this one must stay beside it.)
 		local child = f.GetScrollChild and f:GetScrollChild()
-		if ns.Usable(child) and child.HookScript then child:HookScript("OnSizeChanged", DressSoon) end
+		if ns.Usable(child) and child.HookScript then ns.ScriptOnce(child, "OnSizeChanged", DressSoon, KEY, "soon") end
 	elseif kind == "Slider" then
 		done[f] = true
 		if f:GetOrientation() == "VERTICAL" then ThinBar(f) else SliderLook(f) end
@@ -1089,16 +1089,16 @@ local function View(view, quiet)
 			ns.ScriptOnce(view.floorButton, "OnClick", function() if view.list then Dress(view.list) end end, KEY)
 		end
 		if ns.Usable(view.gameMap) then ns.ScriptOnce(view.gameMap, "OnClick", GameMapPicked, KEY) end
-		-- (Plain HookScript for its two OnShow hooks: ns.ScriptOnce takes one per frame.)
+		-- (Its two OnShow hooks, tagged.)
 		hooked[view] = true
-		view:HookScript("OnShow", function(self) ns.Guard(Dress, self) end)
-		view:HookScript("OnShow", function(self)
+		ns.ScriptOnce(view, "OnShow", function(self) ns.Guard(Dress, self) end, KEY, "dress")
+		ns.ScriptOnce(view, "OnShow", function(self)
 			openView = self
 			if not ns.Enabled(KEY) then return end
 			ns.Guard(DJMarkers, true)
 			ns.Guard(MapCorner, true)
 			C_Timer.After(0, TuckMarkers)
-		end)
+		end, KEY, "markers")
 		ns.ScriptOnce(view, "OnHide", function()
 			DJMarkers(false)
 			MapCorner(false)
@@ -1363,8 +1363,8 @@ ns.Pack(KEY, nil, function(Kit)
 	-- rail; the row's buttons are made just after it): the corner row looked over next frame. This
 	-- is what follows "Buttons as edge tabs" being switched off while the map is open.
 	if type(m.PlaceDungeonTabs) == "function" then
-		-- (Plain hooksecurefunc: PlaceDungeonTabs is already hooked above through ns.HookOnce.)
-		hooksecurefunc(m, "PlaceDungeonTabs", QueueCorner)
+		-- (Tagged: PlaceDungeonTabs is already hooked above through ns.HookOnce.)
+		ns.HookOnce(m, "PlaceDungeonTabs", QueueCorner, KEY, nil, "corner")
 	end
 	-- The dungeon view is made the first time a dungeon's map opens. Its maker is OpenMap's own,
 	-- out of reach, but just after it shows it asks whether its tabs are up (DungeonTabsShown):

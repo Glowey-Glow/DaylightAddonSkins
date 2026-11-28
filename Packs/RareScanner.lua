@@ -693,25 +693,25 @@ local function SearchExtras(eb)
 	showClear()
 	-- A click puts the cursor in it and leaves the search as it is.
 	eb:SetScript("OnMouseDown", nil)
-	-- (Plain HookScript for the three scripts SearchHint already hooks through ns.ScriptOnce.)
-	eb:HookScript("OnTextChanged", function(self, user)
+	-- (Tagged: SearchHint already hooks these three scripts through ns.ScriptOnce.)
+	ns.ScriptOnce(eb, "OnTextChanged", function(self, user)
 		showClear()
 		if user then
 			suggestPick = 0
 			pickedName = nil
 			Suggest(self)
 		end
-	end)
-	eb:HookScript("OnEditFocusGained", function(self)
+	end, KEY, "suggest")
+	ns.ScriptOnce(eb, "OnEditFocusGained", function(self)
 		pickedName = nil
 		Suggest(self)
-	end)
+	end, KEY, "suggest")
 	-- Clicking a name takes the focus off the box before the click reaches the name: the list stays
 	-- while the mouse is on it, so the click lands.
-	eb:HookScript("OnEditFocusLost", function()
+	ns.ScriptOnce(eb, "OnEditFocusLost", function()
 		if suggestList and suggestList:IsShown() and suggestList:IsMouseOver() then return end
 		SuggestHide()
-	end)
+	end, KEY, "suggest")
 	ns.ScriptOnce(eb, "OnHide", SuggestHide, KEY)
 	-- Up and Down move through the list; Enter on a picked name searches for it (RareScanner's
 	-- own Enter has already searched what was typed).

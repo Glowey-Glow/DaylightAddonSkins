@@ -279,8 +279,8 @@ local function LootFilter(win)
 		if ns.Usable(win.fdjTip) then Popup(win.fdjTip) end
 	end
 	Popup(win)
-	-- (Plain HookScript: Popup has hooked its OnShow through ns.ScriptOnce.)
-	win:HookScript("OnShow", menus)
+	-- (Tagged: Popup has hooked its OnShow through ns.ScriptOnce.)
+	ns.ScriptOnce(win, "OnShow", menus, KEY, "menus")
 	menus()
 	-- Its stat tip is made the first time a stat is hovered.
 	if type(win.statChecks) == "table" then
@@ -522,8 +522,8 @@ local function JournalPopups(frame)
 		local function later()
 			ns.Queue("ForeverDungeonJournal:results", rows, KEY)
 		end
-		-- (Plain HookScript: Popup has hooked its OnShow through ns.ScriptOnce.)
-		results:HookScript("OnShow", later)
+		-- (Tagged: Popup has hooked its OnShow through ns.ScriptOnce.)
+		ns.ScriptOnce(results, "OnShow", later, KEY, "rows")
 		ns.ScriptOnce(results, "OnSizeChanged", later, KEY)
 		later()
 	end

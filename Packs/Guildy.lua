@@ -1431,9 +1431,8 @@ function HoverHook(f)
 	if (f.IsProtected and f:IsProtected()) or not (f.HasScript and f:HasScript("OnEnter")) then return end
 	if type(f:GetScript("OnEnter")) ~= "function" then return end
 	hoverHooked[f] = true
-	-- (Plain HookScript: ns.ScriptOnce keeps one OnEnter hook per pack, and tabs and segmented
-	-- buttons already have theirs.)
-	f:HookScript("OnEnter", HoverLook)
+	-- (Tagged: tabs and segmented buttons already have this pack's OnEnter hook.)
+	ns.ScriptOnce(f, "OnEnter", HoverLook, KEY, "hover")
 end
 
 -- (Guildy hides itself when it shows the game's window in its place, and makes or places that
@@ -1490,8 +1489,8 @@ local function Window(f)
 	local cog = f.OptionsButton
 	if Usable(cog) then
 		Guard(PanelButton, cog)
-		-- (Plain HookScript: PanelButton already hooks its OnClick through ns.ScriptOnce.)
-		cog:HookScript("OnClick", OptionsNow)
+		-- (Tagged: PanelButton already hooks its OnClick through ns.ScriptOnce.)
+		ns.ScriptOnce(cog, "OnClick", OptionsNow, KEY, "options")
 	end
 	Panels(f)
 	ns.ScriptOnce(f, "OnShow", function()

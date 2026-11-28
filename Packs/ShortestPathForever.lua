@@ -341,9 +341,8 @@ local function Templated(frame, Kit)
 			local function rows() ns.Guard(StopRows, inner, Kit) end
 			ns.HookOnce(inner, "SetHeight", rows, KEY)
 			rows()
-			-- (A second SetHeight hook on the same list: ns.HookOnce keeps one per method, so this
-			-- one is hooked directly.)
-			hooksecurefunc(inner, "SetHeight", soon)
+			-- (A second SetHeight hook on the same list: tagged.)
+			ns.HookOnce(inner, "SetHeight", soon, KEY, nil, "walk")
 		else
 			ns.HookOnce(inner, "SetHeight", soon, KEY)
 		end

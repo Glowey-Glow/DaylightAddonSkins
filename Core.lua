@@ -1537,13 +1537,16 @@ ns.Unprotected = Unprotected
 --     Coalesces a burst: however often it's asked in one frame, fn runs once, on the next frame
 --     (C_Timer.After(0)). id = anything (a string, a frame); the last fn given for an id runs.
 --     In a fight it waits for the fight's end (then runs once). Skipped while `pack` is off.
---   ns.HookOnce(obj, method, fn, pack)
---     hooksecurefunc(obj, method, fn) once per object, method and pack (a second call is a
---     no-op: safe to call from code that runs on every show). obj = nil hooks the global
---     function `method`. Refused (false) for a protected or forbidden frame.
---   ns.ScriptOnce(frame, script, fn, pack)
---     frame:HookScript(script, fn), once per frame, script and pack. Refused for a protected
---     or forbidden frame, or one without that script.
+--   ns.HookOnce(obj, method, fn, pack, test, tag)
+--     hooksecurefunc(obj, method, fn) once per object, method, pack and tag (a second call is
+--     a no-op: safe to call from code that runs on every show). obj = nil hooks the global
+--     function `method`. Refused (false) for a protected or forbidden frame. test: see below.
+--   ns.ScriptOnce(frame, script, fn, pack, tag)
+--     frame:HookScript(script, fn), once per frame, script, pack and tag. Refused for a
+--     protected or forbidden frame, or one without that script.
+--   tag (optional, last): what this hook is for, when one pack puts more than one hook on the
+--     same object and method (or script). Left out, the pack's one untagged hook there; each
+--     tag is one more (a string: "menus", "corner"). nil and a tag never share a hook.
 -- `pack` = the target key; left out, the pack being dressed as it's called (inside a pack's
 -- function or a watch). fn runs only while ns.Enabled(pack), with the shared helpers reading
 -- that pack's look, and an error in it switches the pack off (Broken skins) instead of
@@ -1572,10 +1575,11 @@ local hookedGlobal = {}                                   -- "name:pack" -> true
 -- test(...), when given: a cheap test of the call's arguments run first, outside the guarded call
 -- (for a global the game calls for every button or tab, when only a few of them are ours). It
 -- must not error: only a table lookup or the like.
-function ns.HookOnce(obj, method, fn, pack, test)
+function ns.HookOnce(obj, method, fn, pack, test, tag)
 	pack = pack or current
 	if type(method) ~= "string" or type(fn) ~= "function" then return false end
 	local id = method .. ":" .. tostring(pack)
+	if tag ~= nil then id = id .. ":" .. tostring(tag) end
 	if obj == nil then
 		if type(_G[method]) ~= "function" then return false end
 		if hookedGlobal[id] then return true end
@@ -1620,12 +1624,13 @@ function ns.MouseSafe(frame, script)
 end
 end
 
-function ns.ScriptOnce(frame, script, fn, pack)
+function ns.ScriptOnce(frame, script, fn, pack, tag)
 	pack = pack or current
 	if type(script) ~= "string" or type(fn) ~= "function" or not Unprotected(frame) then return false end
 	if not (frame.HasScript and frame:HasScript(script)) then return false end
 	if not ns.MouseSafe(frame, script) then return false end
 	local id = "script:" .. script .. ":" .. tostring(pack)
+	if tag ~= nil then id = id .. ":" .. tostring(tag) end
 	local set = hookedOnce[frame]
 	if not set then
 		set = {}

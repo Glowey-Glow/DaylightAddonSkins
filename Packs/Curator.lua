@@ -80,25 +80,13 @@ end
 C.Near = Near
 
 -- ---------------------------------------------------------------------------------------------
--- Hooks. ns.HookOnce / ns.ScriptOnce keep ONE hook per object and method for a whole pack, and
--- this pack is five files that often hook the same frame (the core's OnShow pass, an area's own
--- OnShow): every hook here goes through C.Hook / C.Script with a tag of its own, once per
--- (object, method, tag). Post-hooks only (hooksecurefunc, HookScript), never on protected frames,
--- each run only while the skin is on and guarded against errors.
+-- Hooks. This pack is five files that often hook the same frame (the core's OnShow pass, an
+-- area's own OnShow): every hook here goes through C.Hook / C.Script with a tag of its own, once
+-- per (object, method, tag), on ns.HookOnce / ns.ScriptOnce's tagged hooks (their dedupe lists
+-- are the core's own weak tables keyed by object: nothing is written into Curator's). Post-hooks
+-- only (hooksecurefunc, HookScript), never on protected frames, each run only while the skin is
+-- on and guarded against errors (Run, inside the core's own gate).
 -- ---------------------------------------------------------------------------------------------
-
-local hooks = setmetatable({}, { __mode = "k" })     -- object -> { [method .. "|" .. tag] = true }
-
-local function Hooked(obj, id)
-	local set = hooks[obj]
-	if not set then
-		set = {}
-		hooks[obj] = set
-	end
-	if set[id] then return true end
-	set[id] = true
-	return false
-end
 
 local function Run(fn)
 	return function(...)
@@ -106,25 +94,20 @@ local function Run(fn)
 	end
 end
 
+-- (Tags of their own, never nil: no untagged ns.HookOnce of this pack's is ever the same hook.)
+local function Tag(tag) return "C|" .. tostring(tag) end
+
 -- After obj:method(...) runs, fn(obj, ...). tag: what this hook is for (unique per caller).
 function C.Hook(obj, method, fn, tag)
 	if type(obj) ~= "table" or type(method) ~= "string" or type(fn) ~= "function" then return false end
-	if type(obj[method]) ~= "function" then return false end
-	if obj.GetObjectType and not ns.Unprotected(obj) then return false end
-	if Hooked(obj, method .. "|" .. tostring(tag)) then return true end
-	hooksecurefunc(obj, method, Run(fn))
-	return true
+	return ns.HookOnce(obj, method, Run(fn), KEY, nil, Tag(tag))
 end
 
 -- After frame's script runs (never OnUpdate: some Curator frames start their own only when they
 -- have none), fn(frame, ...). tag: as above.
 function C.Script(frame, script, fn, tag)
 	if type(script) ~= "string" or script == "OnUpdate" or type(fn) ~= "function" then return false end
-	if not ns.Unprotected(frame) or not (frame.HasScript and frame:HasScript(script)) then return false end
-	if not ns.MouseSafe(frame, script) then return false end
-	if Hooked(frame, "script:" .. script .. "|" .. tostring(tag)) then return true end
-	frame:HookScript(script, Run(fn))
-	return true
+	return ns.ScriptOnce(frame, script, Run(fn), KEY, Tag(tag))
 end
 
 -- ---------------------------------------------------------------------------------------------

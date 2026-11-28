@@ -332,17 +332,16 @@ for _, method in ipairs({ "HandleGossip", "HandleQuestDetail", "HandleQuestProgr
 	After(talk, method, Tree)
 end
 -- A gossip warning's paragraphs (its Brown theme's red rewritten, as in the options).
--- (A second hook on HandleGossipConfirm, after Tree's above: ns.HookOnce keeps one per method,
--- so this one is hooked directly.)
+-- (A second hook on HandleGossipConfirm, after Tree's above: tagged.)
 if type(talk.HandleGossipConfirm) == "function" then
-	hooksecurefunc(talk, "HandleGossipConfirm", function(self)
+	ns.HookOnce(talk, "HandleGossipConfirm", function(self)
 		if not On() then return end
 		ns.Guard(function()
 			local content = self.ContentFrame
 			if not ns.Usable(content) then return end
 			for _, region in ipairs({ content:GetRegions() }) do Unbrick(region) end
 		end)
-	end)
+	end, KEY, nil, "warning")
 end
 local focus = talk.GamePadFocusIndicator
 After(focus, "LoadTheme", Tree)
