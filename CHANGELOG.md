@@ -1,6 +1,7 @@
 # Addon Skins (DaylightUI Plugin)
 
 ## 1.20.3
+- RestedXP Guides: docked under the minimap, the guide no longer widens when Daylight UI's damage meter slides out of the minimap's panel; it keeps the minimap's width.
 - Mastercraft is no longer supported (it was deemed predatory); if it's installed you'll be told once per login to remove it. What Addon Skins still kept of Mastercraft's settings is deleted.
 - OneForAll 6.3.0: its Buff Reminder goes to Daylight UI's Missing Buffs by default when both are on (in the first-load choices; switch it back on OneForAll's page, Daylight UI tab).
 - Curator: the case window's list of what a case can hold has a scroll bar you can drag, or click on its track to jump there (it only scrolled with the wheel before); switching the Curator skin off gives the track back to Curator at once, and a long drag no longer moves the list in one big jump.

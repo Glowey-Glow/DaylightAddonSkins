@@ -286,6 +286,43 @@ local Apply
 -- bottom, its middle within the panel), and whether it lies within the panel's width too (as
 -- Daylight UI's list does, lined up with the map picture under the minimap). nil when the tracker
 -- is somewhere else (or there's no panel).
+-- Daylight UI's damage meter slides out of the minimap's panel to one side and the panel's border
+-- takes it in: the guide widened with it, and everything docked under it with the guide. Only the
+-- minimap's part counts: on the meter's side the edge is put back the minimap's own border width
+-- (the panel's edge on the other side to the minimap's) from the minimap. Screen pixels.
+-- Daylight UI's own word for the minimap's box (its padding and border, not the meter): the edges
+-- its tracker lines up with (DaylightUI_InfoPanel Tracker.MapSpan, DUI.MinimapSpan), in screen
+-- pixels. nil without it (an older Daylight UI): the edges are worked out instead.
+local function MapBox()
+	local D = rawget(_G, "DaylightUI")
+	local f = type(D) == "table" and rawget(D, "MinimapSpan")
+	if type(f) ~= "function" then return nil end
+	local ok, l, r = pcall(f)
+	local us = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
+	if not (ok and type(l) == "number" and type(r) == "number" and type(us) == "number" and r > l) then return nil end
+	if issecretvalue and (issecretvalue(l) or issecretvalue(r) or issecretvalue(us)) then return nil end
+	return l * us, r * us
+end
+
+local function WithoutMeter(pl, pr)
+	local okM, meter = pcall(API.GetFrame, "meter")
+	local okN, map = pcall(API.GetFrame, "minimap")
+	if not (okM and okN and ns.Usable(meter) and ns.Usable(map)) then return pl, pr end
+	if not ns.SafeBool(meter:IsVisible()) then return pl, pr end
+	local N = ns.SafeNumber
+	local ms, ns2 = N(meter:GetEffectiveScale()), N(map:GetEffectiveScale())
+	local ml, mr, nl2, nr = N(meter:GetLeft()), N(meter:GetRight()), N(map:GetLeft()), N(map:GetRight())
+	if not (ms and ns2 and ml and mr and nl2 and nr) then return pl, pr end
+	ml, mr, nl2, nr = ml * ms, mr * ms, nl2 * ns2, nr * ns2
+	local bl, br = MapBox()
+	if mr <= nl2 + 1 and ml < nl2 - 1 then
+		return math.max(pl, bl or (nl2 - math.max(0, pr - nr))), pr
+	elseif ml >= nr - 1 and mr > nr + 1 then
+		return pl, math.min(pr, br or (nr + math.max(0, nl2 - pl)))
+	end
+	return pl, pr
+end
+
 local function PanelSpan(anchor)
 	local ok, panel = pcall(API.GetFrame, "infopanel")
 	if not (ok and ns.Usable(panel) and ns.SafeBool(panel:IsVisible())) then return nil end
@@ -295,6 +332,7 @@ local function PanelSpan(anchor)
 	local al, ar, at = N(anchor:GetLeft()), N(anchor:GetRight()), N(anchor:GetTop())
 	if not (ps and as and pl and pr and pb and al and ar and at and pr > pl) then return nil end
 	pl, pr, pb, al, ar, at = pl * ps, pr * ps, pb * ps, al * as, ar * as, at * as
+	pl, pr = WithoutMeter(pl, pr)
 	local mid = (al + ar) / 2
 	if mid < pl or mid > pr or at > pb + 2 then return nil end
 	return pl, pr, al >= pl - 1 and ar <= pr + 1
@@ -506,6 +544,9 @@ local function WatchTracker()
 	-- (The minimap's panel resized: the guide takes its new width.)
 	local okP, panel = pcall(API.GetFrame, "infopanel")
 	if okP then Watch(panel) end
+	-- (The meter sliding out or back: the panel's part under the map is the guide's width.)
+	local okM, meter = pcall(API.GetFrame, "meter")
+	if okM then Watch(meter) end
 end
 
 local function WatchGuide(rxp)
