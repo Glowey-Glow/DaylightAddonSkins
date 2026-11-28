@@ -1649,14 +1649,8 @@ ns.Pack(KEY, "Guildy", function(K)
 		end
 		if On() and not host:IsShown() then Clear(host) end
 	end
-	local loaded = CreateFrame("Frame")
-	loaded:RegisterEvent("ADDON_LOADED")
-	loaded:SetScript("OnEvent", function(self, _, name)
-		if name ~= "Blizzard_Communities" then return end
-		self:UnregisterEvent("ADDON_LOADED")
-		Guard(HostLoaded)
-	end)
-	Guard(HostLoaded)
+	-- (Now when the game's window is loaded already, else as it loads.)
+	ns.OnLoad("Blizzard_Communities", HostLoaded)
 	ns.me.On("StyleChanged", RepaintSoon)
 	ns.me.On("SettingChanged", function(scope, path)
 		if scope == "DaylightAddonSkins" and type(path) == "string"

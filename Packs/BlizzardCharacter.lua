@@ -895,21 +895,11 @@ local function Soon() ns.OutOfCombat(TryParts) end
 ns.WithKit(function() if ns.loggedIn then Soon() end end)
 ns.me.On("Login", function() ns.WithKit(Soon) end)
 
-local loads = CreateFrame("Frame")
-loads:RegisterEvent("ADDON_LOADED")
-loads:SetScript("OnEvent", function(self, _, name)
-	local left = false
-	for _, p in ipairs(PARTS) do
-		if not p.done then left = true end
+-- Each part's addon loading (the core's one ADDON_LOADED watch: once, as it loads).
+for _, p in ipairs(PARTS) do
+	if p.addon then
+		ns.OnLoad(p.addon, function()
+			if not p.done and ns.loggedIn and ns.Kit then Soon() end
+		end)
 	end
-	if not left then
-		self:UnregisterEvent("ADDON_LOADED")
-		return
-	end
-	for _, p in ipairs(PARTS) do
-		if not p.done and p.addon == name then
-			if ns.loggedIn and ns.Kit then Soon() end
-			return
-		end
-	end
-end)
+end
