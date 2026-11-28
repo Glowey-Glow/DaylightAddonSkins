@@ -453,3 +453,7 @@ L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "Riche"
 L["Simple"] = "Simple"
 L["Under Tracker"] = "Sous le suivi"
+
+-- 1.20.3: OneForAll's buff reminder
+L["Buff Reminder"] = "Rappel d'améliorations"
+L["missing buffs"] = "améliorations manquantes"

@@ -453,3 +453,7 @@ L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "丰富"
 L["Simple"] = "简洁"
 L["Under Tracker"] = "追踪下方"
+
+-- 1.20.3: OneForAll's buff reminder
+L["Buff Reminder"] = "增益提醒"
+L["missing buffs"] = "缺失的增益"

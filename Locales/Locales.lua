@@ -51,8 +51,8 @@ local GAME = {
 local L = ns.Locale.New(ADDON, ns, GAME, { daylight = true, plural = "pick" })
 
 -- A DaylightUI module's name as its options list shows it in this language. The text here names
--- three of them a little differently from their sidebar label (the English stays as it was).
-local MODULE = { ["Window Skins"] = "Game window skins", Tooltip = "Tooltips", Quests = "Quest Tracker" }
+-- four of them a little differently from their sidebar label (the English stays as it was).
+local MODULE = { ["Window Skins"] = "Game window skins", Tooltip = "Tooltips", Quests = "Quest Tracker", Buffs = "Buffs & Debuffs" }
 function ns.Module(name)
 	return Daylight(MODULE[name] or name) or Daylight(name) or name
 end

@@ -352,7 +352,7 @@ local RELOAD = { reload = true }
 -- (From an audit of OneForAll 6.2.10 against every DaylightUI module, checked again for 6.2.11 and
 -- 6.2.12: its new junk list key, gray map quests, walking routes and Guild Games have no
 -- DaylightUI twin. 6.2.13: its per-service gossip skips, below. 6.2.14-6.2.16: its dungeon tracker and own window
--- colors have none either. Left out: its NPC tooltip quests, which turn themselves off while Questie is loaded; its chat font size, which has no
+-- colors have none either. 6.3.0: its buff reminder, below, checked against the whole list again. Left out: its NPC tooltip quests, which turn themselves off while Questie is loaded; its chat font size, which has no
 -- off to give back.)
 ns.Handover(KEY, {
 	ready = function() return type(_G.OneForAllDB) == "table" end,
@@ -432,6 +432,10 @@ ns.Handover(KEY, {
 			function() return has("QoL", "questAccept") end),
 		C("autoTurnIn", L["Turn in Quests Automatically"], ns.In(L["auto turn in"], "Quality of Life"),
 			function() return has("QoL", "questTurnIn") end),
+		-- (6.3.0: its popup when listed buffs of its own run low or out, off by default; DaylightUI_Buffs'
+		-- Missing Buffs is on by default.)
+		C("buffReminder", L["Buff Reminder"], ns.In(L["missing buffs"], "Buffs"),
+			function() return ns.ModuleOn("Buffs") and has("Buffs", "settings.reminder.enabled") end),
 		-- Windows
 		C("moveWindows", L["Move the Game's Windows"], ns.In(L["moving windows and its own windows"], "Window Skins"),
 			function() return ns.Enabled() end, RELOAD),

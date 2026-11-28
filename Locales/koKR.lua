@@ -453,3 +453,7 @@ L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "풍부하게"
 L["Simple"] = "간단하게"
 L["Under Tracker"] = "추적기 아래"
+
+-- 1.20.3: OneForAll's buff reminder
+L["Buff Reminder"] = "강화 효과 알림"
+L["missing buffs"] = "없는 강화 효과"
