@@ -452,10 +452,31 @@ end
 local function OnSetText(btn) Guard(Refit, btn, false) end
 local function OnState(btn) Guard(Refit, btn, false) end
 
+-- A member page's Previous / Next arrow (1.19, UI/CharacterPage.lua:487-525): ARTWORK art Guildy
+-- paints gold while there's a member to go to and gray when not, on every update. Gold goes to
+-- the label ink, gray to the off ink, each time it's painted.
+local arrowBusy = false
+local function NavArrow(btn)
+	local a = btn.Arrow
+	if not IsTexture(a) then return end
+	local function Paint(tex, r, g, b)
+		if arrowBusy or not ns.Enabled(KEY) then return end
+		arrowBusy = true
+		local gold = type(r) == "number" and r > 0.9 and type(g) == "number" and g > 0.7 and (b or 0) < 0.2
+		Tint(tex, gold and "LABEL" or "OFF")
+		arrowBusy = false
+	end
+	ns.HookOnce(a, "SetVertexColor", Paint, KEY)
+	arrowBusy = true
+	Tint(a, (not btn.IsEnabled or btn:IsEnabled()) and "LABEL" or "OFF")
+	arrowBusy = false
+end
+
 local function PanelButton(btn)
 	if seenButton[btn] then return end
 	seenButton[btn] = true
 	ArtOf(btn, btn:GetRegions())
+	NavArrow(btn)
 	if Controls() then
 		Kit.Button(btn)
 		Refit(btn, true)
@@ -1193,7 +1214,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local found = {}           -- kind -> true, once dressed
-local KINDS = 11           -- menu, card, score, item, worn, confirm, copy, invite, fame, note, noteEdit
+local KINDS = 12           -- menu, card, score, item, worn, confirm, copy, invite, fame, note, noteEdit, batch
 local foundCount = 0
 local function Found(kind)
 	if found[kind] then return end
@@ -1253,6 +1274,11 @@ local function Spot(f)
 	elseif f == rawget(_G, "GuildyCopyBox") then
 		Dialog(f)
 		Found("copy")
+	elseif f == rawget(_G, "GuildyBatch") then
+		-- (1.20's Manage mode: Promote / Demote / Remove step through the picked members here,
+		-- UI/Commands.lua:593-661.)
+		Dialog(f)
+		Found("batch")
 	elseif type(f.Buttons) == "table" and Kind(f.Title) == "FontString" and f:GetFrameStrata() == "DIALOG" then
 		-- The invite suggestions beside the game's invite popup.
 		Dialog(f)
@@ -1596,6 +1622,13 @@ ns.Pack(KEY, "Guildy", function(K)
 	ns.Watch(KEY, "GuildyDing", function(b, K2)
 		Kit = K2
 		Ding(b)
+	end)
+	-- (1.17's "Invite to guild" in the game's unit and chat-name menus opens the copy box with
+	-- Guildy's window closed, where Spot doesn't look: Game/Blacklist.lua:199-202.)
+	ns.Watch(KEY, "GuildyCopyBox", function(f, K2)
+		Kit = K2
+		Dialog(f)
+		Found("copy")
 	end)
 	-- The game's guild window loads on demand: at 0 from the start, before its first open.
 	-- Opened with Guildy's window not in it (Guildy showing the game's window, or its open failing

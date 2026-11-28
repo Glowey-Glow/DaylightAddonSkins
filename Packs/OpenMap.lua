@@ -5,7 +5,8 @@
 --     its Core.lua says), so each helper is followed and what it drew is swapped for DaylightUI's
 --     shell; everything inside is then dressed as below.
 --   * The settings menu (OpenMapMenu): its nine-slice, rock ground and header off, the shell on;
---     its tabs, tiles, switches, sliders and scroll bar dressed.
+--     its tabs, tiles, switches, sliders and scroll bar dressed (the wheel scrolls over the bar too).
+--   * The "Find a place" search box on the map's title bar (v0.8.14 moved it there from the menu).
 --   * The dungeon view (OpenMapDungeonView): its bar (back button, floor arrows, floor name, close),
 --     the floor list, the side panel (title and levels, the Floors / Bosses / Quests / Loot tabs,
 --     its rows, buttons, links, the floors' pictures' edges, its scroll bar), the hint: the quest
@@ -389,6 +390,14 @@ local function ThinBar(bar)
 	thumb:SetTexture(nil)
 	thumb:SetColorTexture(1, 1, 1, 0.3)
 	thumb:SetWidth(4)
+	-- (Its wheel scrolls only over the page it scrolls (Map/Panel.lua:1500); over the bar too now,
+	-- by the same 45 a notch. A bar with a wheel of its own keeps it.)
+	if bar.GetScript and not bar:GetScript("OnMouseWheel") and bar.EnableMouseWheel then
+		bar:EnableMouseWheel(true)
+		bar:SetScript("OnMouseWheel", function(self, delta)
+			if self:IsShown() then self:SetValue(self:GetValue() - delta * 45) end
+		end)
+	end
 end
 
 -- A tab of the game's MinimalTabTemplate: DaylightUI's tab. It says which is picked through
@@ -1253,12 +1262,37 @@ local function PinButton(m)
 	end)
 end
 
+-- The "Find a place" search box on the map's title bar (v0.8.14, Map/Nav.lua:718-810: a holder
+-- frame OpenMap makes over the whole map, its EditBox from SearchBoxTemplate), no longer in the
+-- settings menu. Found by its parts, once, and dressed as the menu's boxes are.
+local titleSearch
+local function TitleSearch()
+	if titleSearch or not ns.Enabled(KEY) then return end
+	local map = _G.WorldMapFrame
+	if not (map and map.GetChildren) then return end
+	for _, holder in ipairs({ map:GetChildren() }) do
+		if ns.Usable(holder) and holder:GetObjectType() == "Frame"
+				and not (holder.IsProtected and holder:IsProtected()) then
+			for _, box in ipairs({ holder:GetChildren() }) do
+				if ns.Usable(box) and box:GetObjectType() == "EditBox" and box.searchIcon and box.Instructions then
+					titleSearch = holder
+					Dress(holder)
+					return
+				end
+			end
+		end
+	end
+end
+
 ns.Pack(KEY, nil, function(Kit)
 	-- The menu is made with the map at login (SetupPanel), or later when the Gamepad UI is turned
 	-- off or OpenMap's map is let on beside it: looked for right after that call.
 	ns.Watch(KEY, "OpenMapMenu", Menu)
 	local m = Mod()
 	if not m then return end
+	if type(m.SetupTitleSearch) == "function" then
+		ns.HookOnce(m, "SetupTitleSearch", function() ns.Guard(TitleSearch) end, KEY)
+	end
 	if type(m.SetupPanel) == "function" then
 		ns.HookOnce(m, "SetupPanel", function() ns.WatchNow() end, KEY)
 	end
@@ -1310,6 +1344,7 @@ ns.Pack(KEY, nil, function(Kit)
 			if not ns.Enabled(KEY) then return end
 			Coords()
 			Rail()
+			ns.Guard(TitleSearch)
 			LogToggle(Kit)
 			QueueCorner()
 			if openView and openView:IsShown() then MapCorner(true) end

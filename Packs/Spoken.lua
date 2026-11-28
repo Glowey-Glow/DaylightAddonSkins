@@ -329,6 +329,12 @@ ns.Pack("Spoken", "Spoken", function(Kit)
 	ns.Watch(KEY, "SpokenMinimalPlayerFrame", function() Small() end)
 
 	ns.Watch(KEY, "SpokenWelcomeFrame", Templated)
+	-- (3.13.2: the narrator styles another addon offers, one window built afresh under one name on
+	-- every offer, UI/Welcome.lua:303-321: dressed as each is shown, not by name once.)
+	local offer = Env("NarratorOffer")
+	if offer and type(offer.Show) == "function" then
+		ns.HookOnce(offer, "Show", function(self) ns.Guard(Templated, self.frame, Kit) end, KEY)
+	end
 	ns.Watch(KEY, "SpokenContributeBox", function(frame) ns.PlainWindow(frame) end)
 	ns.Watch(KEY, "SpokenGatheredLines", function(frame) ns.PlainWindow(frame) end)
 	ns.Watch(KEY, "SpokenMinimapMenu", function(frame) ns.PlainWindow(frame) end)

@@ -449,6 +449,16 @@ local function Search(kql, Kit)
 	local p = kql.RegistroMisiones
 	if not Usable(p) or not On() then return end
 	if Usable(p.InputBusqueda) and ns.Once(p.InputBusqueda) then Kit.EditBox(p.InputBusqueda) end
+	-- (7.0 shows the box's Left / Middle / Right art again on every refresh, paneles/
+	-- registroMisiones.lua:166-172: erased under a mask, so its SetAlpha / SetShown can't bring it back.)
+	local eb = p.InputBusqueda
+	if Usable(eb) then
+		local n = eb:GetName()
+		for _, k in ipairs({ "Left", "Middle", "Right" }) do
+			Erase(eb[k])
+			if n then Erase(_G[n .. k]) end
+		end
+	end
 	TextButton(p.BotonLimpiar, Kit)
 	Ink(p.SearchLabel, "LABEL")
 	local eye = p.BotonOcultas
@@ -500,7 +510,11 @@ local function AuxBar(v)
 	if Usable(aux) then
 		if IsTexture(aux.Fondo) and ns.Once(aux.Fondo) then aux.Fondo:SetColorTexture(0.1, 0.1, 0.11, 1) end
 		for _, r in ipairs({ aux:GetRegions() }) do
-			if IsTexture(r) and r ~= aux.Fondo and r:GetDrawLayer() == "BORDER" then Quiet(r) end
+			if IsTexture(r) and r ~= aux.Fondo and r:GetDrawLayer() == "BORDER" then
+				Quiet(r)
+				-- (7.0 tints the bar's bottom line brown on every theme pass, visorDetalle.lua:622.)
+				r:SetVertexColor(1, 1, 1, 1)
+			end
 		end
 	end
 	local tab = _G.KQL_PestanhaBarraAuxiliar or v.PestanhaBarraAuxiliar
@@ -513,7 +527,8 @@ local function AuxBar(v)
 	end
 end
 
-local INTEGRATIONS = { "KQL_BotonQuestieDetalle", "KQL_BotonTomTomDetalle", "KQL_BotonForeverHUNDetalle" }
+local INTEGRATIONS = { "KQL_BotonQuestieDetalle", "KQL_BotonTomTomDetalle", "KQL_BotonForeverHUNDetalle",
+	"KQL_BotonWowheadDetalle" }   -- (Wowhead: 7.0, visorDetalle.lua:2826)
 
 local function Detail(kql, Kit)
 	local v = kql.VisorDetalle

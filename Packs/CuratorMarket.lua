@@ -272,6 +272,9 @@ C.Area(function(Kit)
 			Shade(track, S and S.track)
 			ArtOff(up)
 			ArtOff(down)
+			-- (The wheel over the bar itself too, not only over its list: Curator's own sc:Wheel,
+			-- two rows a notch, put on the bar. It had no wheel of its own to replace.)
+			if type(Own(sc, "Wheel")) == "function" and not sc:GetScript("OnMouseWheel") then pcall(sc.Wheel, sc, sc) end
 		end
 		return true
 	end
@@ -742,6 +745,83 @@ C.Area(function(Kit)
 		end
 	end
 
+	-- The case panel's scroll bar is two textures Curator moves itself (UI/Crate.lua:1763-1775,
+	-- 2459-2475): its wheel scrolls a row a notch, nothing takes the mouse. A strip over the track
+	-- lets the thumb be dragged and the track clicked, as every other bar can be: it moves the
+	-- rows through the panel's own wheel script (CR:ScrollItems; the case's state is private),
+	-- a row at a time until the thumb is where the cursor wants it. It shows with the track
+	-- (Curator's SetShown, hooked), takes the wheel on to the panel, and follows the cursor only
+	-- while the button is held (no standing OnUpdate).
+	local gripped = setmetatable({}, { __mode = "k" })
+	local function CrateGrip(panel)
+		local track, thumb = Own(panel, "track"), Own(panel, "thumb")
+		if not (IsTex(track) and IsTex(thumb)) or gripped[track] then return end
+		gripped[track] = true
+		local S = Kit.SCROLL
+		local g = CreateFrame("Frame", nil, panel)
+		g:SetFrameLevel(panel:GetFrameLevel() + 5)
+		g:SetPoint("TOPLEFT", track, "TOPLEFT", -5, 0)
+		g:SetPoint("BOTTOMRIGHT", track, "BOTTOMRIGHT", 5, 0)
+		g:EnableMouse(true)
+		g:EnableMouseWheel(true)
+		g:SetShown(track:IsShown() and C.On())
+		local function Wheel(d)
+			local fn = panel:GetScript("OnMouseWheel")
+			if fn then fn(panel, d) end
+		end
+		g:SetScript("OnMouseWheel", function(_, d) Wheel(d) end)
+		local function Paint(lit)
+			local c = S and (lit and S.thumbHover or S.thumb)
+			if c then thumb:SetColorTexture(c[1], c[2], c[3], c[4] or 1) end
+		end
+		local grab
+		local function Stop(self)
+			grab = nil
+			self:SetScript("OnUpdate", nil)
+			Paint(self:IsMouseOver())
+		end
+		local function Follow(self)
+			if not IsMouseButtonDown("LeftButton") then Stop(self) return end
+			local top, h, th = track:GetTop(), track:GetHeight(), thumb:GetHeight()
+			if type(top) ~= "number" or type(h) ~= "number" or type(th) ~= "number" or h <= th then return end
+			local _, cy = GetCursorPosition()
+			cy = cy / panel:GetEffectiveScale()
+			local want = math.max(0, math.min(h - th, top - cy - grab))
+			for _ = 1, 50 do
+				local tt = thumb:GetTop()
+				if type(tt) ~= "number" then return end
+				local have = top - tt
+				-- (Half a row's travel is close enough: a row is (h - th) / (rows - shown).)
+				local half = (self.step or 1) / 2
+				if math.abs(want - have) <= half then return end
+				Wheel(want > have and -1 or 1)
+				local now = thumb:GetTop()
+				if type(now) ~= "number" or now == tt then return end
+				self.step = math.abs(now - tt)
+			end
+		end
+		g:SetScript("OnMouseDown", function(self, button)
+			if button ~= "LeftButton" then return end
+			local _, cy = GetCursorPosition()
+			cy = cy / panel:GetEffectiveScale()
+			local top, h = thumb:GetTop(), thumb:GetHeight()
+			if type(top) == "number" and type(h) == "number" and cy <= top and cy >= top - h then
+				grab = top - cy
+			else
+				grab = (h or 0) / 2   -- the track: the thumb's middle goes there
+			end
+			self:SetScript("OnUpdate", Follow)
+			Paint(true)
+			Follow(self)
+		end)
+		g:SetScript("OnMouseUp", Stop)
+		g:SetScript("OnHide", Stop)
+		g:SetScript("OnEnter", function() Paint(true) end)
+		g:SetScript("OnLeave", function() if not grab then Paint(false) end end)
+		ns.HookOnce(track, "SetShown", function(_, on) g:SetShown(on and C.On() or false) end, KEY)
+		ns.HookOnce(track, "Hide", function() g:Hide() end, KEY)
+	end
+
 	-- Everything plain the case scene has made so far (its lot view and certificate button come
 	-- later). Alphas, places and sizes stay Curator's: its fades drive them.
 	local function Crate(f)
@@ -761,7 +841,10 @@ C.Area(function(Kit)
 		end
 		if Widget(lot) then C.Text(Own(lot, "hint")) end
 		if not Controls() then return end
-		if Widget(panel) then ScrollColors(Own(panel, "track"), Own(panel, "thumb")) end
+		if Widget(panel) then
+			ScrollColors(Own(panel, "track"), Own(panel, "thumb"))
+			CrateGrip(panel)
+		end
 		Button(Own(f, "open"))
 		Button(Own(f, "key"))
 		Button(Own(f, "quit"))

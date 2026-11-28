@@ -18,6 +18,8 @@ read_globals = {
 	"C_Timer",
 	"CreateFont",
 	"CreateFrame",
+	"GetCursorPosition",
+	"IsMouseButtonDown",
 	"CreateColor",
 	"EnumerateFrames",
 	"ExecuteFrameScript",
