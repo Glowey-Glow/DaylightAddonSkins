@@ -8,6 +8,7 @@
 - Kerzo Classic Quest Log 7.0: the search box's frame art no longer comes back after a refresh; the new Wowhead button in the quest details is dressed like the Questie and TomTom ones; the details bar's bottom line stays neutral instead of brown.
 - Spoken 3.13.2: the window where another addon offers narrator styles is dressed.
 - Fewer hooks and listeners: clicks, AceGUI windows and new frames are watched once for every skin.
+- A skin you switch off (or that Broken skins turned off) no longer keeps acting on your clicks: every skin's click watch now stops with it.
 
 ## 1.20.2
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), the RestedXP Guides settings, the status styles (Rich, Simple) and the Glowey's plugins window included.

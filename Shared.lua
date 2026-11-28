@@ -21,7 +21,7 @@
 --     id = anything (a string, a frame); a second fn for the same id replaces the first. One
 --     event frame for every listener, the event registered only while one is on. Each fn runs
 --     at once (in the event, as a frame of its own did), for its `pack` (Core.lua's Broken skins);
---     pack = nil: always.
+--     pack left out: the pack being dressed as it's called (as ns.HookOnce), else none: always.
 local _, ns = ...
 if not ns.ok then return end
 
@@ -133,6 +133,7 @@ end
 
 function ns.Clicks(id, fn, pack, down)
 	if id == nil then return end
+	if pack == nil and ns.CurrentPack then pack = ns.CurrentPack() end
 	local event = down and "GLOBAL_MOUSE_DOWN" or "GLOBAL_MOUSE_UP"
 	local subs, order = clickSubs[event], clickOrder[event]
 	local old = subs[id]
