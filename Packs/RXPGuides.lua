@@ -4,7 +4,8 @@
 --     panel, flush with its outer edges, when the tracker hangs under the minimap), and follows it as
 --     the list grows, shrinks or is moved. When the list is too tall to leave room under it, the guide
 --     goes back to its own spot until there is room again.
---   * Replace Tracker: the guide takes the tracker's place (its top edge and width) and the tracker
+--   * Replace Tracker: the guide takes the tracker's place (its top edge and width; with Daylight
+--     UI's box round the list, the box's outline, its top included) and the tracker
 --     is put away, with its quest item column; set back to Off, the tracker comes back.
 -- The tracker is Daylight UI's (DaylightUI.API GetFrame "questtracker"), else the game's
 -- (ObjectiveTrackerFrame). The guide is RestedXP's new window (its "V2" interface, a beta setting:
@@ -335,19 +336,21 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	-- width). Taking the list's place, the guide takes the box's edges (their distance out from the
 	-- list's, read off the box's own corners: put away, it may not measure). Only the bare list
 	-- lined up inside the minimap's panel, or the game's tracker under it, take the panel's edges.
+	-- Its top is the box's too (the box stands above the list), so the guide sits where the box was.
 	-- (Distances from the anchor's edges in screen pixels, turned into the guide's units once its
 	-- scale is known.)
-	local padL, padR = 0, 0
+	local padL, padR, padT = 0, 0, 0
 	local box = t.box
 	if box then
 		if mode == "replace" and select(2, box:GetPoint(1)) == anchor then
-			local _, _, _, bl = box:GetPoint(1)
+			local _, _, _, bl, bt = box:GetPoint(1)
 			local _, _, _, br = box:GetPoint(2)
 			local bs = box:GetEffectiveScale()
 			if type(bl) == "number" and type(br) == "number" then
 				padL, padR = bl * bs, br * bs
 				across = across - padL + padR
 			end
+			if type(bt) == "number" and bt > 0 then padT = bt * bs end
 		end
 	else
 		local spanL, spanR, inside = PanelSpan(anchor)
@@ -374,8 +377,9 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 		if type(h) == "number" and h > 0 then stepsPx = h * steps:GetEffectiveScale() + 5 * px end
 	end
 	local above = stepsBelow and 0 or stepsPx
-	-- Room for the whole guide (and the panel) below where its top would go.
-	local topAt = (mode == "replace" and top or bottom) * aScale - (mode == "replace" and 0 or gap * px) - above
+	-- Room for the whole guide (and the panel) below where its top would go: in the tracker's place,
+	-- from the box's top when it has one (the panel above the guide then starts there too).
+	local topAt = (mode == "replace" and top * aScale + padT or bottom * aScale - gap * px) - above
 	local ground = (UIParent:GetBottom() or 0) * UIParent:GetEffectiveScale()
 	if topAt - f:GetHeight() * px - (stepsBelow and stepsPx or 0) < ground then return false end
 	local drop = above / px   -- in the guide's own units
@@ -386,9 +390,9 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	state.across, state.scale = across, scale
 	if math.abs(f:GetScale() - scale) > 0.001 then f:SetScale(scale) end
 	local want
-	local xl, xr = padL / px, padR / px
+	local xl, xr, yt = padL / px, padR / px, padT / px
 	if mode == "replace" then
-		want = { { "TOPLEFT", anchor, "TOPLEFT", xl, -drop }, { "TOPRIGHT", anchor, "TOPRIGHT", xr, -drop } }
+		want = { { "TOPLEFT", anchor, "TOPLEFT", xl, yt - drop }, { "TOPRIGHT", anchor, "TOPRIGHT", xr, yt - drop } }
 	else
 		want = { { "TOPLEFT", anchor, "BOTTOMLEFT", xl, -gap - drop }, { "TOPRIGHT", anchor, "BOTTOMRIGHT", xr, -gap - drop } }
 	end
