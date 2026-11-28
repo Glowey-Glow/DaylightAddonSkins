@@ -16,6 +16,7 @@
 # Leatrix_Plus stays out of OptionalDeps: its pack writes handed-over settings into LeaPlusDB before Leatrix Plus reads them.
 
 Libs\GloweyLib\ErrorTag.lua
+Libs\GloweyLib\Locale.lua
 Locales\Locales.lua
 Locales\deDE.lua
 Locales\frFR.lua
@@ -25,6 +26,7 @@ Locales\koKR.lua
 Locales\zhCN.lua
 Libs\GloweyLib\Update.lua
 Libs\GloweyLib\Hub.lua
+Libs\GloweyLib\Text.lua
 Core.lua
 Shared.lua
 Windows.lua

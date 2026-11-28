@@ -247,8 +247,9 @@ local function Ink(fs, role, alpha)
 	if type(c) == "table" then fs:SetTextColor(c[1], c[2], c[3], alpha or 1) end
 end
 
+-- (Its natural width: GloweyLib's Text.lua, nil while it can't be read.)
 local function Width(fs)
-	local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+	local w = ns.Text.Width(fs)
 	if type(w) ~= "number" or w <= 0 then w = #(fs:GetText() or "") * 7 end
 	return math.ceil(w)
 end
