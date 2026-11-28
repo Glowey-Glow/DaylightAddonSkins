@@ -30,10 +30,20 @@ end
 -- Our font object for the look on `fs` now (DaylightUI's font, size and outline, its ink).
 local function FontLike(fs)
 	local ok, path, size, flags = pcall(fs.GetFont, fs)
-	if not ok or type(path) ~= "string" or type(size) ~= "number" or size <= 0 then return nil end
+	-- (Anything the game hides, the font or its colors: no font object this time, nothing
+	-- cached; the button is looked at again as it next changes.)
+	if not ok then return nil end
+	path, size = ns.SafeString(path), ns.SafeNumber(size)
+	if not path or not size or size <= 0 or ns.Secret(flags) then return nil end
 	-- A plain font object has no other alphabets' fonts (ns.SafeFace): where this client's
 	-- letters aren't in it, the button keeps the font objects it has.
 	if not ns.SafeFace(path) then return nil end
+	local r, g, b = fs:GetTextColor()
+	local sr, sg, sb, sa = fs:GetShadowColor()
+	local sx, sy = fs:GetShadowOffset()
+	local justify = fs.GetJustifyH and fs:GetJustifyH()
+	local S = ns.Secret
+	if S(r) or S(g) or S(b) or S(sr) or S(sg) or S(sb) or S(sa) or S(sx) or S(sy) or S(justify) then return nil end
 	flags = flags or ""
 	local key = path .. ":" .. size .. ":" .. flags
 	local f = made[key]
@@ -41,13 +51,10 @@ local function FontLike(fs)
 	count = count + 1
 	f = CreateFont("DaylightAddonSkinsButtonFont" .. count)
 	f:SetFont(path, size, flags)
-	local r, g, b = fs:GetTextColor()
 	if r then f:SetTextColor(r, g, b) end
-	local sr, sg, sb, sa = fs:GetShadowColor()
 	if sr then f:SetShadowColor(sr, sg, sb, sa) end
-	local sx, sy = fs:GetShadowOffset()
 	if sx then f:SetShadowOffset(sx, sy) end
-	if fs.GetJustifyH then f:SetJustifyH(fs:GetJustifyH()) end
+	if justify then f:SetJustifyH(justify) end
 	f.daylightSize, f.daylightFlags = size, flags
 	made[key] = f
 	return f
@@ -71,7 +78,7 @@ ns.WithKit(function(Kit)
 	if type(Kit.Button) ~= "function" then return end
 	hooksecurefunc(Kit, "Button", function(btn)
 		local ok, err = pcall(AfterButton, btn)
-		if not ok then geterrorhandler()(err) end
+		if not ok and not ns.SecretError(err) then geterrorhandler()(err) end
 	end)
 end)
 

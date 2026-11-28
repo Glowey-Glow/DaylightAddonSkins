@@ -22,6 +22,11 @@ if type(registry) ~= "table" or type(registry.RegisterCallback) ~= "function" th
 
 local open = {}            -- menu -> true while it shows
 local blocked = false      -- the game refused a font change once: stop trying
+-- (A read the game hides is a secret value, not a refusal: that row is skipped this pass, the
+-- fix carries on, and the row is looked at again on the next. `blocked` and langOn are for an
+-- error that isn't a secret's, a setter the game turned down.)
+local Secret = ns.Secret
+local function Refused(err) return not (ns.SecretError and ns.SecretError(err)) end
 local watcher = CreateFrame("Frame")
 watcher:Hide()
 
@@ -42,6 +47,8 @@ end
 -- goes back on.
 local function FixText(fs, object)
 	local r, g, b, a = fs:GetTextColor()
+	-- (Its color hidden: left in the font it has, rather than lose the game's color.)
+	if Secret(r) or Secret(g) or Secret(b) or Secret(a) then return end
 	fs:SetFontObject(object)
 	fs:SetTextColor(r, g, b, a)
 end
@@ -55,6 +62,7 @@ end
 -- gray disabled entry, a class color) aren't gold and stay.
 local GOLD_R, GOLD_G = 1, 0.82
 local function NearGold(r, g, b)
+	if Secret(r) or Secret(g) or Secret(b) then return false end
 	return r and math.abs(r - GOLD_R) < 0.06 and math.abs(g - GOLD_G) < 0.08 and b < 0.25
 end
 local inks                  -- { label = {r,g,b}, text = {r,g,b}, accent = {r,g,b} } for this pass
@@ -63,10 +71,10 @@ local artOf = setmetatable({}, { __mode = "k" })   -- texture -> the art that ki
 
 local function KindOf(t)
 	local ok, atlas = pcall(t.GetAtlas, t)
-	local art = ok and atlas or nil
+	local art = ok and not Secret(atlas) and atlas or nil
 	if not art or art == "" then
 		local ok2, file = pcall(t.GetTexture, t)
-		art = ok2 and file or nil
+		art = ok2 and not Secret(file) and file or nil
 	end
 	if artOf[t] == art and kinds[t] ~= nil then return kinds[t] end
 	artOf[t] = art
@@ -86,6 +94,7 @@ end
 
 local function Tint(t, c)
 	local r, g, b = t:GetVertexColor()
+	if Secret(r) or Secret(g) or Secret(b) then return end
 	if r and math.abs(r - c[1]) < 0.01 and math.abs(g - c[2]) < 0.01 and math.abs(b - c[3]) < 0.01 then return end
 	t:SetDesaturated(true)
 	t:SetVertexColor(c[1], c[2], c[3])
@@ -118,6 +127,7 @@ local isLang = {}                                  -- atlas name -> whether it's
 local function Lang(t, row)
 	if mine[t] then return end
 	local atlas = t:GetAtlas()
+	if Secret(atlas) then return end
 	local lang = false
 	if type(atlas) == "string" then
 		-- (Each atlas name tested once: the same few dozen come back on every pass.)
@@ -134,9 +144,15 @@ local function Lang(t, row)
 		return
 	end
 	local want = langOf[t]
-	if not want or rowOf[t] ~= row or t:GetBlendMode() ~= "ADD" then return end
+	local blend = t:GetBlendMode()
+	if not want or rowOf[t] ~= row or Secret(blend) or blend ~= "ADD" then return end
 	local c = cover[t]
-	if c and c:IsShown() and c.daylightAtlas == want and t:GetAlpha() == 0 then return end
+	local alpha = t:GetAlpha()
+	if Secret(alpha) then return end
+	if c and c:IsShown() and c.daylightAtlas == want and alpha == 0 then return end
+	local level = ns.SafeLevel(row:GetFrameLevel())
+	local points = ns.SafePoints(t)
+	if not level or not points then return end
 	if not c then
 		local holder = CreateFrame("Frame", nil, row)
 		c = holder:CreateTexture(nil, "ARTWORK")
@@ -146,11 +162,14 @@ local function Lang(t, row)
 	local holder = c:GetParent()
 	if holder:GetParent() ~= row then holder:SetParent(row) end
 	holder:SetAllPoints(row)
-	holder:SetFrameLevel(row:GetFrameLevel() + 1)
+	holder:SetFrameLevel(level + 1)
 	holder:Show()
 	t:SetAlpha(0)
 	c:ClearAllPoints()
-	for i = 1, t:GetNumPoints() do c:SetPoint(t:GetPoint(i)) end
+	for i = 1, #points do
+		local pt = points[i]
+		c:SetPoint(pt[1], pt[2], pt[3], pt[4], pt[5])
+	end
 	c:SetAtlas(want, true)
 	c.daylightAtlas = want
 	c:Show()
@@ -159,7 +178,10 @@ end
 -- Ours shows only while the game's picture it stands for does, on the same row.
 local function SweepCovers()
 	for t, c in pairs(cover) do
-		if c:IsShown() and (not t:IsShown() or t:GetParent() ~= rowOf[t] or t:GetBlendMode() ~= "ADD") then
+		local shown, parent, blend = t:IsShown(), t:GetParent(), t:GetBlendMode()
+		-- (Hidden from us: left as it is until it can be read.)
+		if not (Secret(shown) or Secret(parent) or Secret(blend))
+			and c:IsShown() and (not shown or parent ~= rowOf[t] or blend ~= "ADD") then
 			c:Hide()
 		end
 	end
@@ -187,6 +209,7 @@ end
 -- all three: any of them the game refuses stops the fix for good.)
 local function FixString(fs, font)
 	local file, size = fs:GetFont()
+	if Secret(file) or Secret(size) then return end
 	if file ~= font then
 		local object = MenuFont(size)
 		if object then FixText(fs, object) end
@@ -206,17 +229,24 @@ local function FixRegions(font, frame, ...)
 		if kind == "FontString" then
 			-- (Read under the protected call too: a string the game won't let us read stops the
 			-- fix for good, as one it won't let us change does, instead of erroring every frame.)
-			if not pcall(FixString, r, font) then
+			local ok, err = pcall(FixString, r, font)
+			if not ok and Refused(err) then
 				blocked = true
 				return
 			end
 		elseif kind == "Texture" then
-			if langOn and not pcall(Lang, r, frame) then langOn = false end
-			if inks and r:IsShown() then
+			if langOn then
+				local ok, err = pcall(Lang, r, frame)
+				if not ok and Refused(err) then langOn = false end
+			end
+			if inks and ns.SafeBool(r:IsShown()) then
 				local part = KindOf(r)
-				if part and not pcall(Tint, r, part == "mark" and inks.accent or inks.text) then
-					blocked = true
-					return
+				if part then
+					local ok, err = pcall(Tint, r, part == "mark" and inks.accent or inks.text)
+					if not ok and Refused(err) then
+						blocked = true
+						return
+					end
 				end
 			end
 		end
@@ -292,14 +322,17 @@ watcher:SetScript("OnUpdate", function(self, elapsed)
 	local any = false
 	if stale then ReadInks() end
 	for menu in pairs(open) do
-		if type(menu) == "table" and menu.IsShown and menu:IsShown() then
+		if type(menu) == "table" and menu.IsShown and ns.SafeBool(menu:IsShown()) then
 			any = true
 			FixFrame(menu, font, 5)
 		else
 			open[menu] = nil
 		end
 	end
-	if langOn and next(cover) and not pcall(SweepCovers) then langOn = false end
+	if langOn and next(cover) then
+		local ok, err = pcall(SweepCovers)
+		if not ok and Refused(err) then langOn = false end
+	end
 	if not any or blocked then
 		pcall(DropCovers)
 		self:Hide()
@@ -311,7 +344,10 @@ registry:RegisterCallback("MenuProxy.OnShow", function(_, menu)
 	if blocked or type(menu) ~= "table" or not ns.ModuleOn("Skins") then return end
 	open[menu] = true
 	stale = true
-	if langOn and menu.GetChildren and not pcall(NoteLangs, menu) then langOn = false end
+	if langOn and menu.GetChildren then
+		local ok, err = pcall(NoteLangs, menu)
+		if not ok and Refused(err) then langOn = false end
+	end
 	Burst()
 	watcher:Show()
 end, owner)
