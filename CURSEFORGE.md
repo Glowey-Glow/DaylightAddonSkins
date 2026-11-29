@@ -9,6 +9,7 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 ## New in 1.20.3
 - **Skinned in Fights:** a window you open in a fight (or that loads for the first time then) gets its Daylight UI look right away, with no "Interface action failed", instead of the game's plain window until the fight ends. Windows Daylight UI hands back to the game in a fight keep Daylight UI's window look too.
 - **Fewer False Alarms:** a skin no longer counts as broken, or says "Couldn't dress" in chat, when the game hides part of a window in a fight, a PvP match or on a restricted map; that part is done again once it can be.
+- **Quieter BugSack:** a skin that hits an error tells you once in chat and in /skins status, without also filling BugSack with the full error.
 - **RestedXP Guides:** docked under the minimap, the guide no longer widens when Daylight UI's damage meter slides out. Docked under Daylight UI's quest tracker box, it lines up with the box's own edges at any UI scale.
 - **BugSack:** its tabs keep one font and size however often you switch them.
 - **OneForAll 6.3.0:** its Buff Reminder goes to Daylight UI's Missing Buffs by default when both are on (in the first-load choices; switch it back on OneForAll's page, Daylight UI tab).
