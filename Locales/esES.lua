@@ -456,3 +456,7 @@ L["Under Tracker"] = "Bajo el seguimiento"
 -- 1.20.3: OneForAll's buff reminder
 L["Buff Reminder"] = "Recordatorio de beneficios"
 L["missing buffs"] = "beneficios que faltan"
+L["Guide Card"] = "Tarjeta de la guía"
+L["Docks OpenXP's guide card to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the card stays where you put it."] = "Acopla la tarjeta de la guía de OpenXP al seguimiento de misiones: debajo, con su anchura, o en su lugar, guardando el seguimiento. Desactivado, la tarjeta se queda donde la pusiste."
+L["OpenXP's guide card and its step list fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] = "La tarjeta de la guía de OpenXP y su lista de pasos se desvanecen y vuelven con el seguimiento de misiones de Daylight UI, según sus opciones de desvanecido, acoplada o no."
+L["Docks Polestar's guide window to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the window stays where you put it."] = "Acopla la ventana de la guía de Polestar al seguimiento de misiones: debajo, con su anchura, o en su lugar, guardando el seguimiento. Desactivado, la ventana se queda donde la pusiste."

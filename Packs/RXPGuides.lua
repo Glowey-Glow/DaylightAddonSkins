@@ -363,6 +363,37 @@ local function Anchored(f, want)
 	return true
 end
 
+-- One guide on the tracker at a time: RestedXP's, OpenXP's card or Polestar's window, whichever
+-- docked first holds it (Claim) until it lets go (Release); the others wait and are asked again
+-- then (their Soon, given to Claim).
+local dockOwner
+local dockWaiting = {}   -- key -> its Soon
+local function Claim(key, soon)
+	if dockOwner == nil or dockOwner == key then
+		dockOwner = key
+		dockWaiting[key] = nil
+		return true
+	end
+	if soon then dockWaiting[key] = soon end
+	return false
+end
+local function Release(key)
+	if dockOwner ~= key then
+		dockWaiting[key] = nil
+		return
+	end
+	dockOwner = nil
+	for k, soon in pairs(dockWaiting) do
+		dockWaiting[k] = nil
+		pcall(soon)
+	end
+end
+
+-- The tracker helpers above, for the other guide docks (Packs/OpenXP.lua, Packs/PolestarDock.lua):
+-- none of them keeps state of RestedXP's.
+ns.TrackerDock = { Tracker = Tracker, PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored,
+	FadeSource = FadeSource, Inside = Inside, Claim = Claim, Release = Release }
+
 -- The guide on the tracker. Returns false when it doesn't fit, worked out before anything moves:
 -- the guide is never put there to be measured and taken back (that swing resized it, which asked
 -- for another try, every frame). Its height doesn't follow its width, so the answer holds.
@@ -465,15 +496,17 @@ function Apply()
 	local f, name, window
 	if rxp then f, name, window = Guide(rxp) end
 	local t = mode ~= "off" and f and Tracker()
-	if not (t and ns.SafeBool(f:IsShown())) then
+	if not (t and ns.SafeBool(f:IsShown())) or not Claim(KEY, ns.RXPDockSoon) then
 		Undock()
 		TrackerBack()
+		Release(KEY)
 		return
 	end
 	local steps, stepsBelow = Steps(rxp)
 	if not Dock(f, name, window, t, mode, steps, stepsBelow) then
 		Undock()
 		TrackerBack()
+		Release(KEY)
 		return
 	end
 	if mode == "replace" then TrackerAway(t) else TrackerBack() end

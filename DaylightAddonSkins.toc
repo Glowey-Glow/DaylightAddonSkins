@@ -10,7 +10,7 @@
 ## X-Glowey-Prefix: DaylightSkins
 ## Version: @project-version@
 ## Dependencies: DaylightUI
-## OptionalDeps: DaylightUI_Skins, DaylightUI_Bags, CampingKit, DoesItDie, KeepOrToss, LootTriage, OpenMap, Spoken, ForeverFishing, Polestar, ForeverLevelingBiS, Journey, OneForAll, Questie, DialogueUI, ShortestPathForever, ForeverCore, ForeverDungeonJournal, totalRP3, RareScanner, LayerSwap, BugSack, TrueshotLodge, Kerzo Classic Quest Log, Kerzo Quest Expansion, LFGForever, Guildy, Details, AtlasLootContinued, AtlasLootContinued_Favourites, Pawn, AllTheThings, Auctionator, AddonFactory, Altoholic, Curator, RXPGuides
+## OptionalDeps: DaylightUI_Skins, DaylightUI_Bags, CampingKit, DoesItDie, KeepOrToss, LootTriage, OpenMap, Spoken, ForeverFishing, Polestar, ForeverLevelingBiS, Journey, OneForAll, Questie, DialogueUI, ShortestPathForever, ForeverCore, ForeverDungeonJournal, totalRP3, RareScanner, LayerSwap, BugSack, TrueshotLodge, Kerzo Classic Quest Log, Kerzo Quest Expansion, LFGForever, Guildy, Details, AtlasLootContinued, AtlasLootContinued_Favourites, Pawn, AllTheThings, Auctionator, AddonFactory, Altoholic, Curator, RXPGuides, OpenXP
 ## SavedVariables: DaylightAddonSkinsDB
 # Leatrix_Plus stays out of OptionalDeps: its pack writes handed-over settings into LeaPlusDB before Leatrix Plus reads them.
 
@@ -82,6 +82,8 @@ Packs\CuratorMarket.lua
 Packs\CuratorScenes.lua
 Packs\CuratorWindows.lua
 Packs\RXPGuides.lua
+Packs\OpenXP.lua
+Packs\PolestarDock.lua
 Auto.lua
 Grid.lua
 Status.lua

@@ -455,3 +455,7 @@ L["Under Tracker"] = "Под трекером"
 -- 1.20.3: OneForAll's buff reminder
 L["Buff Reminder"] = "Напоминание об эффектах"
 L["missing buffs"] = "недостающие эффекты"
+L["Guide Card"] = "Карточка гида"
+L["Docks OpenXP's guide card to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the card stays where you put it."] = "Пристыковывает карточку гида OpenXP к списку заданий: под ним, по его ширине, или на его место, убрав список. Выключено: карточка остаётся там, где вы её поставили."
+L["OpenXP's guide card and its step list fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] = "Карточка гида OpenXP и её список шагов скрываются и возвращаются вместе со списком заданий Daylight UI, по его настройкам затухания, пристыкована она или нет."
+L["Docks Polestar's guide window to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the window stays where you put it."] = "Пристыковывает окно гида Polestar к списку заданий: под ним, по его ширине, или на его место, убрав список. Выключено: окно остаётся там, где вы его поставили."

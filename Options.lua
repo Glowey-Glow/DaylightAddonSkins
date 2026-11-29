@@ -273,6 +273,10 @@ pages[#pages + 1] = { id = "look", label = L["Look and Feel"],
 
 -- RestedXP's guide dock (Packs/RXPGuides.lua), on the first page while RestedXP Guides is loaded.
 if ns.RXPGroup and pages[1] then table.insert(pages[1].groups, ns.RXPGroup()) end
+-- OpenXP's guide card dock (Packs/OpenXP.lua), there too while OpenXP is loaded.
+if ns.OpenXPGroup and pages[1] then table.insert(pages[1].groups, ns.OpenXPGroup()) end
+-- Polestar's guide window dock (Packs/PolestarDock.lua), there too while Polestar is loaded.
+if ns.PolestarGroup and pages[1] then table.insert(pages[1].groups, ns.PolestarGroup()) end
 -- The "Tell me when a newer version is out" switch (Update.lua), on the first page.
 if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup()) end
 -- Where each addon stands, the report to copy and the way to retry broken skins (Status.lua).

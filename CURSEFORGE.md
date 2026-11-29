@@ -6,30 +6,24 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.20.3
-- **Skinned in Fights:** a window you open in a fight (or that loads for the first time then) gets its Daylight UI look right away, with no "Interface action failed", instead of the game's plain window until the fight ends. Windows Daylight UI hands back to the game in a fight keep Daylight UI's window look too.
-- **Fewer False Alarms:** a skin no longer counts as broken, or says "Couldn't dress" in chat, when the game hides part of a window in a fight, a PvP match or on a restricted map; that part is done again once it can be.
-- **Quieter BugSack:** a skin that hits an error tells you once in chat and in /skins status, without also filling BugSack with the full error.
-- **RestedXP Guides:** docked under the minimap, the guide no longer widens when Daylight UI's damage meter slides out. Docked under Daylight UI's quest tracker box, it lines up with the box's own edges at any UI scale.
-- **BugSack:** its tabs keep one font and size however often you switch them.
-- **OneForAll 6.3.0:** its Buff Reminder goes to Daylight UI's Missing Buffs by default when both are on (in the first-load choices; switch it back on OneForAll's page, Daylight UI tab).
-- **Curator:** the case window's list has a scroll bar you can drag, or click on its track to jump there.
-- **OpenMap 0.8.14:** the new "Find a place" search box on the map's title bar is dressed, and the mouse wheel scrolls its settings over their scroll bar too.
-- **Guildy 1.20:** Manage mode's Promote / Demote / Remove window is dressed, the "Invite to guild" box looks right wherever you open it, and a member page's Previous / Next arrows follow Daylight UI's colors.
-- **Kerzo Classic Quest Log 7.0:** the new Wowhead button is dressed like the Questie and TomTom ones, and the search box's old frame art no longer comes back.
-- **Spoken 3.13.2:** the window where another addon offers narrator styles is dressed.
-- **Lighter:** less work behind the scenes, and a skin you switch off stops acting on your clicks at once.
-- **Mastercraft is no longer supported:** it was deemed predatory and should be removed. If it's installed, you're told once per login. What Addon Skins still kept of its settings is deleted.
+## New in 1.20.4
+- **New: OpenXP:** its windows (Settings, Pick a Guide, Welcome, Feedback, the guide card, the step list, its menus and questions) wear Daylight UI's look, its buttons, dropdowns and text boxes too, and its text your font. The card follows OpenXP's own Background setting.
+- **OpenXP Card Dock:** All Windows > OpenXP > Guide Card hangs the card under the quest tracker at its width, or in the tracker's place. It's scaled to fit, and your own spot comes back when you turn the dock off. Its item button and targets box follow it. It can fade with the quest tracker too.
+- **OpenXP and Daylight UI:** what both do goes to Daylight UI by default, asked once: auto accept and turn in, gossip, selling junk, the flight timer, nameplate quest marks and the farther camera. Switch any back on OpenXP's page (Daylight UI tab).
+- **New: Polestar Guide Dock:** All Windows > Polestar > Guide Window hangs Polestar's guide window under the quest tracker at its width, or in its place. It's scaled so your own width fits, so text gets smaller instead of cut off, and the cards a layout stacks above it (Atlas's While You're Here, Training Due and the rest) start under the tracker instead of covering it. Your spot, width and scale come back when you turn it off.
+- **One Guide at a Time:** with more than one of RestedXP, OpenXP and Polestar set to dock, the first holds the tracker and the others stay put.
 
 ---
 
 ## Addons it skins
 
-ALL THE THINGS · Altoholic · Auctionator · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · Polestar · Questie · RareScanner · Shortest Path Forever · Spoken · Total RP 3 · TrueshotLodge
+ALL THE THINGS · Altoholic · Auctionator · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · OpenXP · Polestar · Questie · RareScanner · Shortest Path Forever · Spoken · Total RP 3 · TrueshotLodge
 
 Only the ones you have installed are skinned; the rest are skipped. Nothing to set up: each takes the Daylight UI look the next time you open its windows.
 
 **Polestar:** the Daylight UI look goes on Polestar's own "Polestar" skin only. Its other looks (Vellum, Beacon and the rest) are yours to use and stay as Polestar draws them.
+
+**Guide docks:** RestedXP Guides' guide, OpenXP's guide card and Polestar's guide window can hang under Daylight UI's quest tracker at its width, or take its place (All windows page). Glowey's Essentials' XP Bar goes under the docked guide.
 
 ## The game's own windows
 

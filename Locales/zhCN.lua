@@ -455,3 +455,7 @@ L["Under Tracker"] = "追踪下方"
 -- 1.20.3: OneForAll's buff reminder
 L["Buff Reminder"] = "增益提醒"
 L["missing buffs"] = "缺失的增益"
+L["Guide Card"] = "指南卡片"
+L["Docks OpenXP's guide card to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the card stays where you put it."] = "把 OpenXP 的指南卡片停靠到任务追踪器：以追踪器的宽度放在其下方，或收起追踪器并占据它的位置。关闭时卡片留在你放的位置。"
+L["OpenXP's guide card and its step list fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] = "OpenXP 的指南卡片及其步骤列表随 Daylight UI 的任务追踪器一起淡出和恢复，按追踪器的淡出设置，无论是否停靠。"
+L["Docks Polestar's guide window to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the window stays where you put it."] = "把 Polestar 的指南窗口停靠到任务追踪器：以追踪器的宽度放在其下方，或收起追踪器并占据它的位置。关闭时窗口留在你放的位置。"
