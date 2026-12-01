@@ -7,7 +7,7 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 ---
 
 ## New in 1.21.0
-- **New: Overlaps With Other Addons:** one window (All Windows, first card, or `/dui overlaps`) lists every feature of another addon that Daylight UI also does, with **Use Daylight UI** / **Use <the addon>** buttons, the picked one in your accent. Same choice as the first-load choices and the switches on Look and Feel.
+- **New: Overlaps With Other Addons:** one window (All Windows, first card, or `/dui overlaps`) lists every feature of another addon that Daylight UI also does, with **Use Daylight UI** / **Use Polestar** buttons, the picked one in your accent. Same choice as the first-load choices and the switches on Look and Feel.
 - **Spoken:** Daylight UI 2.5.3 dresses Spoken itself, so its windows are left to Daylight UI instead of being dressed twice.
 - **Your Border Color:** windows with a look of their own take Daylight UI's General Border color (Accent, Class or one color).
 - **Guide Docks (RestedXP, OpenXP, Polestar):** no more hanging under nothing when Daylight UI puts its tracker away in an instance or for Questie's; set up during a fight, they wait for it to end.
