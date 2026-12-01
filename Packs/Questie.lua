@@ -20,7 +20,7 @@
 -- and scroll bar, caught as each page is built over its first few frames.
 -- Its right-click menus are the game's own since 12.12 (QuestieMenuBuilder, Blizzard_Menu), which
 -- DaylightUI's window skins dress as they do every game menu; the old LibUIDropDownMenu lists and
--- the debug offer window (gone in 12.10) are no longer looked for (checked against Questie 12.15.0).
+-- the debug offer window (gone in 12.10) are no longer looked for (checked against Questie 12.16.0).
 -- Left alone: its map and minimap icons, the tracker's lines and buttons (secure item buttons),
 -- the profiler's rows, bars and its own drawn scroll bar (a developer's readout).
 --
@@ -408,11 +408,27 @@ ns.Watch(KEY, "QuestieStandaloneSettings", function(frame, Kit)
 				local key = string.match(child:GetName() or "", "_Tab_(.+)$")
 				local canvas = key and _G["QuestieOptionsTab_Popup_" .. key]
 				if canvas and CanvasChrome(Kit, canvas, controls) then building = true end
+			elseif ns.Usable(child) and child.Background and child.Icon and child.button and not child.Selected then
+				-- 12.16: the "My Journey" link tab on the window's left edge (QuestieOptionsWindow.CreateLinkTab,
+				-- QuestieOptionsWindow.lua:279-348): the same clean tile, never picked, on its window side.
+				if ns.Once(child) then
+					ns.Kill(child.Background)
+					if controls then
+						ns.Kill(child.Highlight)
+						ns.Guard(ns.SideTile, child, {
+							picked = function() return false end,
+							mouse = child.button,
+							copy = true,
+							point = "RIGHT",
+							key = KEY,
+						})
+					end
+				end
 			end
 		end
-		-- Its search (12.13, QuestieOptionsWindow.lua:28-52): a "Search" label in the game's gold
-		-- (set once, as it's made) and an InputBoxTemplate box, both on the window itself. The box
-		-- is dressed by the walk on every show (a template box); its words and the label's here.
+		-- Its search: from 12.16 one SearchBoxTemplate box on the window (QuestieOptionsWindow.lua:90-101),
+		-- dressed by the walk on every show; its words here. (12.13-12.15 also had a gold "Search" label,
+		-- frame.searchLabel: gone in 12.16, still inked here when an older Questie has it.)
 		local label, box = frame.searchLabel, frame.searchBox
 		if ns.Usable(label) and ns.Once(label) then Ink(label, "LABEL") end
 		if ns.Usable(label) then ns.FollowFont(label, KEY) end

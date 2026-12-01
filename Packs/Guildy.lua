@@ -732,6 +732,13 @@ local function Piece(f)
 			-- A drop marker (a heading being dragged, a box's landing field): the accent.
 			Accent(f.Fill, 0.22)
 			BorderLines(AccentLine(0.9), f:GetRegions())
+		elseif f:GetNumChildren() == 1 and f:GetNumRegions() == 2 and abs(ns.SafeNumber(f:GetHeight(), 0) - 22) < 0.5
+			and IsPanelButton((f:GetChildren())) then
+			-- (1.21.0) The Members tab's filter strip (TabMembers.lua:674-686): its gold ground (Guildy's
+			-- gold at 0.14) in the accent at that strength; its words and "Show all" are dressed as any.
+			for _, r in ipairs({ f:GetRegions() }) do
+				if IsTexture(r) and r:GetDrawLayer() == "BACKGROUND" then Accent(r, 0.14) end
+			end
 		end
 	elseif k == "ScrollFrame" then
 		if type(f.SetItems) == "function" and type(f.rows) == "table" then List(f) end

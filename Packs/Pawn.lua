@@ -382,7 +382,8 @@ local function Window(f, Kit)
 			Slot(_G[n], Kit)
 		end
 		local clear = _G.PawnUIFrame_ClearItemsButton
-		if Kind(clear) == "Button" then Kit.IconButton(clear, 4, ns.API.Media("ui-reset.png")) end
+		local reset = ns.Media("ui-reset.png")
+		if reset and Kind(clear) == "Button" then Kit.IconButton(clear, 4, reset) end
 	end
 	PickFrame(_G.PawnUIFrame_ScaleSelector_HighlightFrame)
 	Pick(_G.PawnUIFrame_StatsList_Highlight)

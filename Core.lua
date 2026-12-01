@@ -1165,8 +1165,18 @@ local function ShellOpts(key, opts)
 		local lo, hi
 		if Look(key, "gradientBorder") == true then lo, hi = ns.AccentPairOf(key) end
 		local Style = DStyle()
+		local rest = Style and type(Style.RestColorsOf) == "function"
 		if lo then
 			out.borderPair = { lo, hi }
+		elseif rest then
+			-- (Daylight UI 2.4.5: General's Border color, Accent / Class / one color, unswept: a
+			-- plain outline of the player's pick, not always the dark one. Style.lua RestColorsOf.)
+			local ok, border, band = pcall(Style.RestColorsOf, nil, true)
+			if ok and type(border) == "table" and type(band) == "table" then
+				out.borderColor, out.bandColor = border, band
+			elseif type(Style.BORDER) == "table" and type(Style.BAND) == "table" then
+				out.borderColor, out.bandColor = Style.BORDER, Style.BAND
+			end
 		elseif Style and type(Style.BORDER) == "table" and type(Style.BAND) == "table" then
 			out.borderColor, out.bandColor = Style.BORDER, Style.BAND
 		end
@@ -1216,26 +1226,47 @@ local waiting = {}
 -- view is set (ScrollBox.lua: ForEachFrame reads self:GetView()). Some lists get theirs only on
 -- their first show: the macro window's grid and every icon picker (ScrollBoxSelectorMixin:OnShow
 -- -> Init), so a walk over such a window before then (DaylightUI's own or a pack's) raised
--- "ScrollBox.lua:595: attempt to index a nil value". Here such a list is held back until the game
--- gives it a view (a secure hook on its SetView, once per list), then handed to the Kit in the
--- order it was asked for: the first one unnamed becomes the Kit's default as before, a key asked
--- again replaces its function. Everything else goes straight through.
+-- "ScrollBox.lua:595: attempt to index a nil value".
+-- DaylightUI 2.2.1 fixed it in Kit.EachRow itself (DaylightUI_Skins/Kit.lua, its commit "Wait for
+-- a game list's rows before restyling them"): a list with no view is skipped and the rows are
+-- styled through the list's own OnUpdate callback, which ScrollBoxListMixin:Update fires once the
+-- view is set and filled (Blizzard_SharedXML ScrollBox.lua), the macro grid and icon pickers
+-- (ScrollBoxSelector lists) among them. From there on nothing is done here. Before 2.2.1 such a
+-- list is held back until the game gives it a view (the list's own OnUpdate callback, once per
+-- list), then handed to the Kit in the order it was asked for; the Kit's EachRow is wrapped
+-- with me.Wrap (DaylightUI's own table: the Skins module's Kit), never replaced, so DaylightUI's
+-- own skins keep its function.
 local rowsHeld = setmetatable({}, { __mode = "k" })   -- list -> { fn or false, key, ... }
 local rowsHooked = setmetatable({}, { __mode = "k" })
 
+-- (Read here, not with ns.DaylightAtLeast below: this runs as the file loads.)
+local function RowsFixed()
+	local get = C_AddOns and C_AddOns.GetAddOnMetadata
+	local ok, version = pcall(get, "DaylightUI", "Version")
+	if not ok or type(version) ~= "string" then return true end
+	local x, y, z = version:match("^v?(%d+)%.(%d+)%.?(%d*)")
+	x, y, z = tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0
+	if x ~= 2 then return x > 2 end
+	if y ~= 2 then return y > 2 end
+	return z >= 1
+end
+
 local function GuardRows(Kit)
-	local EachRow = type(Kit) == "table" and Kit.EachRow
-	if type(EachRow) ~= "function" or ns.rowsGuarded then return end
+	if ns.rowsGuarded or type(Kit) ~= "table" or type(Kit.EachRow) ~= "function" then return end
 	ns.rowsGuarded = true
+	if RowsFixed() or type(me.Wrap) ~= "function" then return end
+	local mixin = _G.ScrollBoxListMixin
+	local updated = type(mixin) == "table" and type(mixin.Event) == "table" and mixin.Event.OnUpdate or nil
 	local function release(box)
 		local held = rowsHeld[box]
 		if not held then return end
 		rowsHeld[box] = nil
-		for i = 1, #held do Guard(EachRow, box, held[i].fn, held[i].key) end
+		pcall(box.UnregisterCallback, box, updated, rowsHooked)
+		for i = 1, #held do Guard(Kit.EachRow, box, held[i].fn, held[i].key) end
 	end
-	Kit.EachRow = function(box, fn, key, ...)
-		if type(box) == "table" and box.ForEachFrame and type(box.GetView) == "function"
-			and type(box.SetView) == "function" and type(fn) == "function" then
+	me.Wrap(Kit, "EachRow", function(original, box, fn, key, ...)
+		if updated and type(box) == "table" and box.ForEachFrame and type(box.GetView) == "function"
+			and type(box.RegisterCallback) == "function" and type(fn) == "function" then
 			local ok, view = pcall(box.GetView, box)
 			if ok and view == nil then
 				local held = rowsHeld[box]
@@ -1254,13 +1285,15 @@ local function GuardRows(Kit)
 				end
 				if not rowsHooked[box] then
 					rowsHooked[box] = true
-					hooksecurefunc(box, "SetView", release)
+					-- (Owner: this table, one callback per list; the game's ScrollBox fires OnUpdate
+					-- only once its view is set and filled.)
+					box:RegisterCallback(updated, function() release(box) end, rowsHooked)
 				end
 				return
 			end
 		end
-		return EachRow(box, fn, key, ...)
-	end
+		return original(box, fn, key, ...)
+	end)
 end
 
 local function GotKit(Kit)
@@ -2334,9 +2367,11 @@ local function ButtonKind(btn)
 end
 function ns.IsGrip(btn) return ButtonKind(btn) == "grip" end
 local gripped = setmetatable({}, { __mode = "k" })
-local GRIP_FILE = "Interface\\AddOns\\DaylightUI\\Media\\ui-grip.png"
 function ns.Grip(btn)
 	if not ns.IsGrip(btn) or gripped[btn] then return end
+	-- (DaylightUI's picture through API.Media, not a path of ours into its folder.)
+	local GRIP_FILE = ns.Media("ui-grip.png")
+	if not GRIP_FILE then return end
 	gripped[btn] = true
 	local label = ns.Colors().LABEL
 	for _, get in ipairs({ "GetNormalTexture", "GetPushedTexture" }) do
@@ -2944,6 +2979,13 @@ function ns.DaylightHas(scope, path, test)
 	return value == true
 end
 
+-- A picture in DaylightUI's media folder (API.Media, API 1.7), or nil without it.
+function ns.Media(file)
+	if type(API.Media) ~= "function" then return nil end
+	local ok, path = pcall(API.Media, file)
+	return ok and type(path) == "string" and path or nil
+end
+
 -- Whether the DaylightUI in use is this version or later (DaylightUI's toc version).
 function ns.DaylightAtLeast(a, b, c)
 	local get = C_AddOns and C_AddOns.GetAddOnMetadata
@@ -3160,7 +3202,10 @@ function ns.RegisterSettings(pages)
 			plugin = {
 				title = L["Addon Skins"],
 				icon = "Interface\\AddOns\\" .. ADDON .. "\\Media\\icon-glyph.png",
-				needs = { 1, 1 },
+				-- (API 1.7: API.GetFrame, API.Media, API.IsUnlocked and the FramePlaced event, used
+				-- unchecked by the guide docks and skins; me.Hook / me.Wrap are 1.3. What's newer,
+				-- API.TooltipStyle 1.12 and API.MainButton 1.8, is checked where it's used.)
+				needs = { 1, 7 },
 				short = L["Addons"],
 				blurb = L["Your other addons' windows in the Daylight UI look."],
 			},

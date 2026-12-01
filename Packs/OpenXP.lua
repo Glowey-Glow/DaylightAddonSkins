@@ -1,5 +1,5 @@
 -- OpenXP (GPL-3): its windows in DaylightUI's look, and its guide card docked to the quest tracker
--- the way RestedXP's guide is (Packs/RXPGuides.lua). Checked against OpenXP 2.0.9.
+-- the way RestedXP's guide is (Packs/RXPGuides.lua). Checked against OpenXP 2.0.10.
 --
 -- The look. OpenXP keeps its namespace private (Core/Init.lua: "never through globals"), so
 -- nothing of its own style table can be fed, as Polestar's theme is: its frames are dressed from
@@ -7,7 +7,9 @@
 -- Style.Backdrop); its backdrop goes and DaylightUI's shell goes on. OpenXP repaints backdrops
 -- on every skin change and hover (Style.PaintBackdrop, the buttons' OnEnter / OnLeave), all
 -- through SetBackdropColor / SetBackdropBorderColor, which do nothing on a frame with no backdrop
--- (Blizzard_SharedXML/Backdrop.lua:406-439), and it never sets a backdrop again after making one.
+-- (Blizzard_SharedXML/Backdrop.lua:406-439); it sets one again only on its framed frames when its
+-- skin's border art comes or goes (2.0.10 Style.lua SetEdge, its Bronze skin), and it's put away
+-- again then (KeepBare).
 --   * Windows (Style.Window: OpenXPSettings, OpenXPGuides, OpenXPWelcome, OpenXPFeedback,
 --     OpenXPImportNote): the window shell; OpenXP's header band, its accent stripe and its own
 --     shadow frame put away; its close button DaylightUI's X; its footer's band put away.
@@ -249,6 +251,20 @@ local POPUP = { window = true, bgAlpha = 0.98 }
 local WINDOW = { window = true }
 local shellSig = setmetatable({}, { __mode = "k" })
 
+-- OpenXP 2.0.10 sets a framed frame's backdrop again when its skin's border art comes or goes
+-- (UI/Style.lua SetEdge, run on every skin change: its Bronze skin; the windows, the card, the
+-- step list, the targets box): put away again while on. (ns.NoBackdrop passes nil: no loop. A
+-- plain hooksecurefunc: OpenXPTargets holds secure row buttons, which ns.HookOnce refuses.)
+local bareHooked = setmetatable({}, { __mode = "k" })
+local function KeepBare(f)
+	ns.NoBackdrop(f)
+	if bareHooked[f] or type(f.SetBackdrop) ~= "function" then return end
+	bareHooked[f] = true
+	hooksecurefunc(f, "SetBackdrop", function(self, info)
+		if info ~= nil and On() then ns.NoBackdrop(self) end
+	end)
+end
+
 local function Shell(f, opts, sig)
 	if shellSig[f] == sig then return end
 	shellSig[f] = sig
@@ -277,7 +293,7 @@ local function Window(f, kind)
 	local controls = ns.Controls(KEY)
 	if not dressed[f] then
 		dressed[f] = true
-		ns.NoBackdrop(f)
+		KeepBare(f)
 		Pieces(f)
 		if controls and kind == "window" and ns.Usable(f.close) and f.close:GetObjectType() == "Button" then
 			ns.Guard(ns.Kit.Close, f.close)
@@ -314,7 +330,7 @@ local function DressCard()
 	if not f or not On() or not ns.Kit then return end
 	if not dressed[f] then
 		dressed[f] = true
-		ns.NoBackdrop(f)
+		KeepBare(f)
 	end
 	CardShell(f)
 	Walk(f, ns.Controls(KEY), 0)
@@ -410,6 +426,7 @@ local function TrackerBack()
 		return
 	end
 	state.away = nil
+	if a.own and not D.TrackerWanted() then return end
 	if ns.Usable(a.holder) then a.holder:Show() end
 	if ns.Usable(a.items) then a.items:Show() end
 end
@@ -419,7 +436,7 @@ local function TrackerAway(t)
 		state.pending = true
 		return
 	end
-	state.away = { holder = t.holder, items = t.items }
+	state.away = { holder = t.holder, items = t.items, own = t.own }
 	if ns.SafeBool(t.holder:IsShown(), true) then t.holder:Hide() end
 	if ns.Usable(t.items) and ns.SafeBool(t.items:IsShown(), true) then t.items:Hide() end
 end
@@ -581,7 +598,7 @@ local function Apply()
 	FollowFade()
 	local f = Card()
 	local mode = f and Mode() or "off"
-	local t = mode ~= "off" and D.Tracker()
+	local t = mode ~= "off" and D.Tracker(state.away ~= nil)
 	local was = state.docked
 	if not (t and ns.SafeBool(f:IsShown())) or not D.Claim(KEY, OpenXPSoon) then
 		Undock()
@@ -625,9 +642,17 @@ end
 -- Hooks
 -- ---------------------------------------------------------------------------------------------
 
+-- (Out of a fight only, for a protected frame: Frame:HookScript is refused on one then, and Daylight
+-- UI's quest item column, DaylightUIQuestItems, holds secure buttons. Asked again as the fight
+-- ends, as Packs/BlizzardHandBack.lua does.)
 local hookedFrames = setmetatable({}, { __mode = "k" })
+local watchLater = false
 local function Watch(f)
 	if not ns.Usable(f) or hookedFrames[f] then return end
+	if ns.Locked(f) then
+		watchLater = true
+		return
+	end
 	hookedFrames[f] = true
 	f:HookScript("OnShow", Soon)
 	f:HookScript("OnHide", Soon)
@@ -635,15 +660,18 @@ local function Watch(f)
 end
 
 local function WatchTracker()
-	local t = D.Tracker()
+	local t = D.Tracker(true)
 	if not t then return end
 	for _, f in ipairs({ t.holder, t.list, t.items }) do
-		if ns.Usable(f) and not hookedFrames[f] then
+		if ns.Usable(f) and not hookedFrames[f] and ns.Locked(f) then
+			watchLater = true
+		elseif ns.Usable(f) and not hookedFrames[f] then
 			hookedFrames[f] = true
 			f:HookScript("OnSizeChanged", Soon)
-			f:HookScript("OnShow", function()
-				if state.away then Soon() end
-			end)
+			-- (Shown again by its own code while put away: it goes away again. Shown or hidden by
+			-- Daylight UI itself, an instance or its tracker switch: docked again, or let go.)
+			f:HookScript("OnShow", Soon)
+			f:HookScript("OnHide", Soon)
 		end
 	end
 	if t.own then
@@ -713,7 +741,8 @@ ns.Pack(KEY, nil, function()
 	events:RegisterEvent("UI_SCALE_CHANGED")
 	events:RegisterEvent("DISPLAY_SIZE_CHANGED")
 	events:SetScript("OnEvent", function(_, event)
-		if event == "PLAYER_REGEN_ENABLED" and not state.pending then return end
+		if event == "PLAYER_REGEN_ENABLED" and not state.pending and not watchLater then return end
+		watchLater = false
 		WatchTracker()
 		Soon()
 	end)

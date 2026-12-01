@@ -553,6 +553,10 @@ local function Piece(f)
 			LearnLine(f)
 		elseif f.Slider and f.Back and f.Forward then
 			Steppers(f)
+		elseif type(f.rows) == "table" and Usable(f.Name) and NineBorder(f) then
+			-- (1.60.1.48: the Tooltips options' live preview, a Helpers.CreatePanel under the Options
+			-- tab's controls, tab-options.lua:502: its inset border and fill, as the other panes.)
+			Panel(f)
 		end
 	end
 end

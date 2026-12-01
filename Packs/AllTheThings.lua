@@ -215,9 +215,10 @@ local function PaintGrip(tex)
 	if c then tex:SetVertexColor(c[1], c[2], c[3], 0.6) end
 end
 local function Grip(tex)
-	if not IsTexture(tex) or grips[tex] then return end
+	local file = ns.Media("ui-grip.png")
+	if not file or not IsTexture(tex) or grips[tex] then return end
 	grips[tex] = true
-	tex:SetTexture(API.Media("ui-grip.png"))
+	tex:SetTexture(file)
 	tex:SetTexCoord(0, 1, 0, 1)
 	PaintGrip(tex)
 end

@@ -730,10 +730,16 @@ local fontObjects = {}   -- font object -> { role, path, size, flags }
 
 local function Dressed() return ns.Enabled(KEY) and ns.Setting("look." .. KEY .. ".dock") ~= false end
 
+-- Daylight UI's quest tracker holder (DaylightUI.API GetFrame "questtracker"), or nil.
+local function TrackerHolder()
+	local ok, holder = pcall(ns.API.GetFrame, "questtracker")
+	if ok and ns.Usable(holder) then return holder end
+end
+
 local function PaintFont(obj)
 	local f = fontObjects[obj]
 	if not f then return end
-	if Dressed() and _G.DaylightUIQuestTracker then
+	if Dressed() and TrackerHolder() then
 		local size = f.role == "title" and QSize("title", 12) or QSize("objective", 11)
 		pcall(obj.SetFont, obj, ns.PlayerFace() or f.path, math.floor(size * zoom + 0.5), f.flags or "")
 	else
@@ -969,8 +975,27 @@ local function Column()
 		box:Show()
 	end
 
+	-- Docked, it fades with the tracker: the column joins Daylight UI's fade by the tracker's own
+	-- choices (Quests > fade, me.RegisterFade), so it fades out, waits and comes back with it. Daylight
+	-- UI's fade owns the tracker's alpha: it isn't read or hooked. Let go, the column is back to full
+	-- (the fade only paints what's on its list).
+	local fadeList, fadeJoined = {}, false
+	local function FollowFade(docked)
+		if docked then
+			fadeList[1] = host
+		else
+			fadeList[1] = nil
+			if host:GetAlpha() ~= 1 then host:SetAlpha(1) end
+		end
+		if docked and not fadeJoined and type(ns.me.RegisterFade) == "function" then
+			local ok, done = pcall(ns.me.RegisterFade, { key = "spfColumn",
+				frames = function() return fadeList end, scope = "Quests", path = "fade" })
+			fadeJoined = ok and done ~= false
+		end
+	end
+
 	local found, settled, boxX, boxY
-	-- The last look's place, size, alpha and scales; empty = look again.
+	-- The last look's place, size and scales; empty = look again.
 	local last = {}
 	local function Moved(...)
 		local moved = false
@@ -1022,13 +1047,13 @@ local function Column()
 			GripLabel(host, 1)
 		end
 		box:Hide()
-		if host:GetAlpha() ~= 1 then host:SetAlpha(1) end
+		FollowFade(false)
 	end
 
 	local function Tick()
 		Sections(host)
-		local holder = _G.DaylightUIQuestTracker
-		if not Dressed() or not ns.Usable(holder) or not holder:IsShown() then
+		local holder = TrackerHolder()
+		if not Dressed() or not holder or not holder:IsShown() then
 			Undock()
 			return
 		end
@@ -1038,7 +1063,7 @@ local function Column()
 		-- Nothing moved, grew, faded or changed size since the last look: nothing to do.
 		-- (Compared value by value: a string of them, made four times a second, was garbage.)
 		if not Moved(list:GetRight() or 0, list:GetTop() or 0, list:GetBottom() or 0, host:GetWidth() or 0,
-			host:GetHeight() or 0, holder:GetAlpha() or 1, host:GetLeft() or 0, host:GetTop() or 0,
+			host:GetHeight() or 0, host:GetLeft() or 0, host:GetTop() or 0,
 			list:GetEffectiveScale(), host:GetEffectiveScale()) then
 			return
 		end
@@ -1114,51 +1139,41 @@ local function Column()
 			box:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", px, -py)
 		end
 		if not box:IsShown() and Quests("box") == true then PaintBox() end
-		-- It fades with the tracker.
-		local a = holder:GetAlpha() or 1
-		if host:GetAlpha() ~= a then host:SetAlpha(a) end
+		FollowFade(true)
 	end
 
-	-- Looked at again in the next update after whatever can move, size, fade or show either side:
-	-- the column's own layout (ForeverCore sets its size, place and scale), the tracker's holder
-	-- (placed, faded, scaled, shown, hidden; every update while it's dragged) and its list (sized
-	-- as it grows or glides, placed when it flips to grow upward), the screen's scale. Nothing runs
-	-- in between. (Was a look four times a second for the whole session.)
+	-- Looked at again in the next update after whatever can move, size or show either side: the
+	-- column's own layout (ForeverCore sets its size, place and scale), the tracker's holder put on
+	-- its spot or scaled by its mover (Daylight UI's FramePlaced, also after a drag in Unlock
+	-- Frames), shown or hidden, its list sized as it grows or glides, the tracker's settings (grown
+	-- the other way, its size, the minimap it hangs under), the screen's scale. While Unlock Frames is
+	-- on, a press of the mouse button follows the drag until it's let go. Nothing runs in between.
+	-- (Daylight UI's frames are never hooked by method: its movers place them, its fade owns their
+	-- alpha, API.md.)
 	local driver = CreateFrame("Frame")
 	driver:Hide()
 	local dragging = false
 	local function TickSoon() driver:Show() end
 
 	for _, method in ipairs({ "SetHeight", "SetWidth", "SetSize", "SetPoint", "SetScale" }) do
-		-- (Hooked directly: the column can hold a quest's secure item button, and ns.HookOnce
-		-- refuses a protected frame.)
+		-- (Hooked directly: the column is ForeverCore's own frame, it can hold a quest's secure item
+		-- button, and ns.HookOnce refuses a protected frame.)
 		if type(host[method]) == "function" then hooksecurefunc(host, method, TickSoon) end
 	end
 
+	-- (Script hooks only, out of a fight: Frame:HookScript is refused on a protected frame then.)
 	local hookedHolder, hookedList
 	local function HookTracker(holder)
-		if not ns.Usable(holder) then return end
-		if hookedHolder ~= holder then
+		if not holder then return end
+		if hookedHolder ~= holder and not ns.Locked(holder) then
 			hookedHolder = holder
-			for _, method in ipairs({ "SetPoint", "SetAlpha", "SetScale" }) do
-				hooksecurefunc(holder, method, TickSoon)
-			end
-			hooksecurefunc(holder, "StartMoving", function()
-				dragging = true
-				TickSoon()
-			end)
-			hooksecurefunc(holder, "StopMovingOrSizing", function()
-				dragging = false
-				TickSoon()
-			end)
 			holder:HookScript("OnShow", TickSoon)
 			holder:HookScript("OnHide", TickSoon)
 		end
 		local list = TrackerList(holder)
-		if ns.Usable(list) and hookedList ~= list then
+		if ns.Usable(list) and hookedList ~= list and not ns.Locked(list) then
 			hookedList = list
 			list:HookScript("OnSizeChanged", TickSoon)
-			hooksecurefunc(list, "SetPoint", TickSoon)
 		end
 	end
 
@@ -1166,16 +1181,42 @@ local function Column()
 	scaleWatch:RegisterEvent("UI_SCALE_CHANGED")
 	scaleWatch:RegisterEvent("DISPLAY_SIZE_CHANGED")
 	scaleWatch:RegisterEvent("PLAYER_ENTERING_WORLD")
-	scaleWatch:SetScript("OnEvent", TickSoon)
+	scaleWatch:RegisterEvent("PLAYER_REGEN_ENABLED")
+	scaleWatch:SetScript("OnEvent", function(_, event)
+		if event == "GLOBAL_MOUSE_DOWN" then
+			dragging = true
+		elseif event == "PLAYER_REGEN_ENABLED" and hookedHolder and hookedList then
+			return
+		end
+		TickSoon()
+	end)
+	local function Unlocked()
+		local ok, on = pcall(ns.API.IsUnlocked)
+		return ok and on == true
+	end
+	local function FollowUnlock()
+		if Unlocked() then
+			scaleWatch:RegisterEvent("GLOBAL_MOUSE_DOWN")
+		else
+			scaleWatch:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+			dragging = false
+		end
+		TickSoon()
+	end
+	if type(ns.API.IsUnlocked) == "function" then
+		ns.me.On("UnlockChanged", FollowUnlock)
+		FollowUnlock()
+	end
+	ns.me.On("FramePlaced", TickSoon)
 
 	-- (The tracker's holder may be made, or its list found, after the column: hooked when seen.)
 	local function Look()
-		ns.Guard(HookTracker, _G.DaylightUIQuestTracker)
+		ns.Guard(HookTracker, TrackerHolder())
 		ns.Guard(Tick)
 	end
 	driver:SetScript("OnUpdate", function(self)
 		-- (A drag ends with the button let go, whatever ends it.)
-		if dragging and not (_G.IsMouseButtonDown() and hookedHolder and hookedHolder:IsVisible()) then dragging = false end
+		if dragging and not _G.IsMouseButtonDown() then dragging = false end
 		if not dragging then self:Hide() end
 		Look()
 	end)
@@ -1189,7 +1230,10 @@ local function Column()
 		TickSoon()
 	end)
 	ns.me.On("SettingChanged", function(scope)
-		if scope == "Quests" or scope == "general" or scope == "DaylightAddonSkins" then
+		if scope == "InfoPanel" then
+			-- (The minimap's panel the tracker may hang under: resized, moved, its meter.)
+			TickSoon()
+		elseif scope == "Quests" or scope == "general" or scope == "DaylightAddonSkins" then
 			ForgetQuests()
 			wipe(last)
 			ns.Guard(PaintBox)

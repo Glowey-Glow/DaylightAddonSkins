@@ -118,6 +118,7 @@ local function TrackerBack()
 		return
 	end
 	state.away = nil
+	if a.own and not D.TrackerWanted() then return end
 	if ns.Usable(a.holder) then a.holder:Show() end
 	if ns.Usable(a.items) then a.items:Show() end
 end
@@ -127,7 +128,7 @@ local function TrackerAway(t)
 		state.pending = true
 		return
 	end
-	state.away = { holder = t.holder, items = t.items }
+	state.away = { holder = t.holder, items = t.items, own = t.own }
 	if ns.SafeBool(t.holder:IsShown(), true) then t.holder:Hide() end
 	if ns.Usable(t.items) and ns.SafeBool(t.items:IsShown(), true) then t.items:Hide() end
 end
@@ -277,7 +278,7 @@ local function Apply()
 	state.pending = false
 	local f = Frame()
 	local mode = f and P() and Mode() or "off"
-	local t = mode ~= "off" and D.Tracker()
+	local t = mode ~= "off" and D.Tracker(state.away ~= nil)
 	if not (t and ns.SafeBool(f:IsShown())) or not D.Claim(KEY, PolestarSoon) then
 		Undock()
 		TrackerBack()
@@ -308,9 +309,17 @@ PolestarSoon = Soon
 -- Hooks
 -- ---------------------------------------------------------------------------------------------
 
+-- (Out of a fight only, for a protected frame: Frame:HookScript is refused on one then, and Daylight
+-- UI's quest item column, DaylightUIQuestItems, holds secure buttons. Asked again as the fight
+-- ends, as Packs/BlizzardHandBack.lua does.)
 local hookedFrames = setmetatable({}, { __mode = "k" })
+local watchLater = false
 local function Watch(f)
 	if not ns.Usable(f) or hookedFrames[f] then return end
+	if ns.Locked(f) then
+		watchLater = true
+		return
+	end
 	hookedFrames[f] = true
 	f:HookScript("OnShow", Soon)
 	f:HookScript("OnHide", Soon)
@@ -318,15 +327,18 @@ local function Watch(f)
 end
 
 local function WatchTracker()
-	local t = D.Tracker()
+	local t = D.Tracker(true)
 	if not t then return end
 	for _, f in ipairs({ t.holder, t.list, t.items }) do
-		if ns.Usable(f) and not hookedFrames[f] then
+		if ns.Usable(f) and not hookedFrames[f] and ns.Locked(f) then
+			watchLater = true
+		elseif ns.Usable(f) and not hookedFrames[f] then
 			hookedFrames[f] = true
 			f:HookScript("OnSizeChanged", Soon)
-			f:HookScript("OnShow", function()
-				if state.away then Soon() end
-			end)
+			-- (Shown again by its own code while put away: it goes away again. Shown or hidden by
+			-- Daylight UI itself, an instance or its tracker switch: docked again, or let go.)
+			f:HookScript("OnShow", Soon)
+			f:HookScript("OnHide", Soon)
 		end
 	end
 	if t.own then
@@ -399,7 +411,8 @@ ns.Pack(KEY, nil, function()
 	events:RegisterEvent("UI_SCALE_CHANGED")
 	events:RegisterEvent("DISPLAY_SIZE_CHANGED")
 	events:SetScript("OnEvent", function(_, event)
-		if event == "PLAYER_REGEN_ENABLED" and not state.pending then return end
+		if event == "PLAYER_REGEN_ENABLED" and not state.pending and not watchLater then return end
+		watchLater = false
 		WatchTracker()
 		HookWindow()
 		Soon()

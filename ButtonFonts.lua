@@ -74,9 +74,11 @@ local function AfterButton(btn)
 	btn:SetDisabledFontObject(f)
 end
 
+-- (After DaylightUI's own Kit.Button, through me.Hook: the Kit is DaylightUI's own table, the Skins
+-- module's, so it's changed only the way API.md allows, and DaylightUI's other callers keep theirs.)
 ns.WithKit(function(Kit)
-	if type(Kit.Button) ~= "function" then return end
-	hooksecurefunc(Kit, "Button", function(btn)
+	if type(Kit.Button) ~= "function" or type(me.Hook) ~= "function" then return end
+	me.Hook(Kit, "Button", function(btn)
 		local ok, err = pcall(AfterButton, btn)
 		if not ok and not ns.SecretError(err) then geterrorhandler()(err) end
 	end)

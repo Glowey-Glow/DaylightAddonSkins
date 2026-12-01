@@ -27,6 +27,7 @@ Libs\GloweyLib\Update.lua
 Libs\GloweyLib\Hub.lua
 Libs\GloweyLib\Text.lua
 Libs\GloweyLib\Notices.lua
+Libs\GloweyLib\Clash.lua
 Libs\GloweyLib\Handover.lua
 Core.lua
 Combat.lua
@@ -89,3 +90,4 @@ Grid.lua
 Status.lua
 Options.lua
 Choices.lua
+Clashes.lua

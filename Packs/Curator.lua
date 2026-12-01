@@ -6,7 +6,7 @@
 -- tabs, dialog backdrops, gold text it paints again on every refresh) is recognized here. The
 -- windows themselves, one area at a time, are in Packs\Curator*.lua, through ns.Curator below.
 --
--- RULES (read from Curator 1.15.6, which is All Rights Reserved: its files are only read):
+-- RULES (read from Curator 1.15.8, which is All Rights Reserved: its files are only read):
 --   * Guard.lua checks its card and album tables (ns.Cards, ns.Series, and every card or album a
 --     widget holds: frame.card, .series, .shown, .x, ...) with rawget / getmetatable, a step every
 --     0.25 s and before every gain. A field written into one of them, a metatable, an extra key:

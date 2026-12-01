@@ -133,9 +133,14 @@ end
 -- whose bottom the guide hangs from), top (whose top edge it takes the place of), box (Daylight
 -- UI's box round the list, when shown: its border is drawn inside the box's own edges,
 -- DaylightUI_Quests/Tracker.lua FitBox), own (Daylight UI's) }, or nil.
-local function Tracker()
+-- keptAway: the asking dock has the tracker put away itself (Replace Tracker), or only wants its
+-- frames to watch. Otherwise a holder Daylight UI hid itself (its tracker turned off for Questie's,
+-- put away in an instance by its Hide in Instances) is nothing to dock to: the guide goes back to
+-- its own spot rather than hang from a frame that isn't there.
+local function Tracker(keptAway)
 	local ok, holder = pcall(API.GetFrame, "questtracker")
 	if ok and ns.Usable(holder) then
+		if not keptAway and not ns.SafeBool(holder:IsShown(), true) then return nil end
 		local list, view, up, boxed
 		local kids = { holder:GetChildren() }
 		for _, kid in ipairs(kids) do
@@ -167,8 +172,23 @@ local function Tracker()
 		return { holder = holder, items = _G.DaylightUIQuestItems, list = hang,
 			top = (not up and view) or holder, box = boxed, own = true }
 	end
+	-- The game's tracker, unless it's left empty and see-through: Daylight UI keeps it at alpha 0
+	-- once it took its place (DaylightUI_Quests/Blizzard.lua Mute), also after a reload with its
+	-- own tracker turned off for Questie's, when its holder is never made.
 	local f = _G.ObjectiveTrackerFrame or _G.QuestWatchFrame
-	if ns.Usable(f) then return { holder = f, list = f, top = f } end
+	if ns.Usable(f) and (keptAway or (ns.SafeBool(f:IsVisible(), true) and (ns.SafeNumber(f:GetAlpha(), 1) or 1) > 0)) then
+		return { holder = f, list = f, top = f }
+	end
+end
+
+-- Whether Daylight UI still wants its tracker shown, for a dock giving it back: not once it's turned
+-- off for Questie's (DaylightUI_Quests/Tracker.lua Wanted: Quests > tracker, read through the API,
+-- with Questie loaded), which hides it itself; showing it then would put both on screen.
+local function TrackerWanted()
+	local ok, v = pcall(API.GetSetting, "Quests", "tracker")
+	if not ok or v ~= false then return true end
+	local A = C_AddOns
+	return not (A and A.IsAddOnLoaded and A.IsAddOnLoaded("Questie"))
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -198,6 +218,7 @@ local function TrackerBack()
 		return
 	end
 	state.away = nil
+	if a.own and not TrackerWanted() then return end
 	if ns.Usable(a.holder) then a.holder:Show() end
 	if ns.Usable(a.items) then a.items:Show() end
 end
@@ -207,7 +228,7 @@ local function TrackerAway(t)
 		state.pending = true
 		return
 	end
-	state.away = { holder = t.holder, items = t.items }
+	state.away = { holder = t.holder, items = t.items, own = t.own }
 	if ns.SafeBool(t.holder:IsShown(), true) then t.holder:Hide() end
 	if ns.Usable(t.items) and ns.SafeBool(t.items:IsShown(), true) then t.items:Hide() end
 end
@@ -391,7 +412,7 @@ end
 
 -- The tracker helpers above, for the other guide docks (Packs/OpenXP.lua, Packs/PolestarDock.lua):
 -- none of them keeps state of RestedXP's.
-ns.TrackerDock = { Tracker = Tracker, PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored,
+ns.TrackerDock = { Tracker = Tracker, TrackerWanted = TrackerWanted, PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored,
 	FadeSource = FadeSource, Inside = Inside, Claim = Claim, Release = Release }
 
 -- The guide on the tracker. Returns false when it doesn't fit, worked out before anything moves:
@@ -495,7 +516,7 @@ function Apply()
 	local mode = rxp and Mode() or "off"
 	local f, name, window
 	if rxp then f, name, window = Guide(rxp) end
-	local t = mode ~= "off" and f and Tracker()
+	local t = mode ~= "off" and f and Tracker(state.away ~= nil)
 	if not (t and ns.SafeBool(f:IsShown())) or not Claim(KEY, ns.RXPDockSoon) then
 		Undock()
 		TrackerBack()
@@ -548,9 +569,17 @@ end
 -- Hooks: everything that can move the guide or the tracker
 -- ---------------------------------------------------------------------------------------------
 
+-- (Out of a fight only, for a protected frame: Frame:HookScript is refused on one then, and Daylight
+-- UI's quest item column, DaylightUIQuestItems, holds secure buttons. Asked again as the fight
+-- ends, as Packs/BlizzardHandBack.lua does.)
 local hookedFrames = setmetatable({}, { __mode = "k" })
+local watchLater = false
 local function Watch(f)
 	if not ns.Usable(f) or hookedFrames[f] then return end
+	if ns.Locked(f) then
+		watchLater = true
+		return
+	end
 	hookedFrames[f] = true
 	f:HookScript("OnShow", Soon)
 	f:HookScript("OnHide", Soon)
@@ -559,15 +588,18 @@ end
 
 -- The tracker's frames: shown again by its own code while put away, it goes away again.
 local function WatchTracker()
-	local t = Tracker()
+	local t = Tracker(true)
 	if not t then return end
 	for _, f in ipairs({ t.holder, t.list, t.items }) do
-		if ns.Usable(f) and not hookedFrames[f] then
+		if ns.Usable(f) and not hookedFrames[f] and ns.Locked(f) then
+			watchLater = true
+		elseif ns.Usable(f) and not hookedFrames[f] then
 			hookedFrames[f] = true
 			f:HookScript("OnSizeChanged", Soon)
-			f:HookScript("OnShow", function()
-				if state.away then Soon() end
-			end)
+			-- (Shown again by its own code while put away: it goes away again. Shown or hidden by
+			-- Daylight UI itself, an instance or its tracker switch: docked again, or let go.)
+			f:HookScript("OnShow", Soon)
+			f:HookScript("OnHide", Soon)
 		end
 	end
 	if t.own then
@@ -641,7 +673,8 @@ ns.Pack(KEY, nil, function()
 	events:RegisterEvent("UI_SCALE_CHANGED")
 	events:RegisterEvent("DISPLAY_SIZE_CHANGED")
 	events:SetScript("OnEvent", function(_, event)
-		if event == "PLAYER_REGEN_ENABLED" and not state.pending then return end
+		if event == "PLAYER_REGEN_ENABLED" and not state.pending and not watchLater then return end
+		watchLater = false
 		WatchTracker()
 		WatchGuide(rxp)
 		Soon()

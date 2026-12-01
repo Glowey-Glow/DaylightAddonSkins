@@ -279,6 +279,8 @@ if ns.OpenXPGroup and pages[1] then table.insert(pages[1].groups, ns.OpenXPGroup
 if ns.PolestarGroup and pages[1] then table.insert(pages[1].groups, ns.PolestarGroup()) end
 -- The "Tell me when a newer version is out" switch (Update.lua), on the first page.
 if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup()) end
+-- The "Overlaps With Other Addons" window of every Glowey addon (GloweyLib Clash.lua; rows: Clashes.lua).
+if ns.ClashGroup and pages[1] then table.insert(pages[1].groups, ns.ClashGroup()) end
 -- Where each addon stands, the report to copy and the way to retry broken skins (Status.lua).
 if ns.StatusGroup and pages[1] then table.insert(pages[1].groups, ns.StatusGroup()) end
 

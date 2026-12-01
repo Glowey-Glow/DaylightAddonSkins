@@ -6,12 +6,13 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.20.4
-- **New: OpenXP:** its windows (Settings, Pick a Guide, Welcome, Feedback, the guide card, the step list, its menus and questions) wear Daylight UI's look, its buttons, dropdowns and text boxes too, and its text your font. The card follows OpenXP's own Background setting.
-- **OpenXP Card Dock:** All Windows > OpenXP > Guide Card hangs the card under the quest tracker at its width, or in the tracker's place. It's scaled to fit, and your own spot comes back when you turn the dock off. Its item button and targets box follow it. It can fade with the quest tracker too.
-- **OpenXP and Daylight UI:** what both do goes to Daylight UI by default, asked once: auto accept and turn in, gossip, selling junk, the flight timer, nameplate quest marks and the farther camera. Switch any back on OpenXP's page (Daylight UI tab).
-- **New: Polestar Guide Dock:** All Windows > Polestar > Guide Window hangs Polestar's guide window under the quest tracker at its width, or in its place. It's scaled so your own width fits, so text gets smaller instead of cut off, and the cards a layout stacks above it (Atlas's While You're Here, Training Due and the rest) start under the tracker instead of covering it. Your spot, width and scale come back when you turn it off.
-- **One Guide at a Time:** with more than one of RestedXP, OpenXP and Polestar set to dock, the first holds the tracker and the others stay put.
+## New in 1.21.0
+- **New: Overlaps With Other Addons:** one window (All Windows, first card, or `/dui overlaps`) lists every feature of another addon that Daylight UI also does, with **Use Daylight UI** / **Use <the addon>** buttons, the picked one in your accent. Same choice as the first-load choices and the switches on Look and Feel.
+- **Spoken:** Daylight UI 2.5.3 dresses Spoken itself, so its windows are left to Daylight UI instead of being dressed twice.
+- **Your Border Color:** windows with a look of their own take Daylight UI's General Border color (Accent, Class or one color).
+- **Guide Docks (RestedXP, OpenXP, Polestar):** no more hanging under nothing when Daylight UI puts its tracker away in an instance or for Questie's; set up during a fight, they wait for it to end.
+- **Shortest Path Forever:** its sections under the quest tracker follow it live while you drag it in Unlock Frames and fade with the tracker.
+- **Pack Updates:** Camping Kit 1.11.3, Guildy, Questie 12.16, TrueshotLodge, OpenXP 2.0.10 and Curator 1.15.8. Checked against Daylight UI 2.5.4 and today's addon updates.
 
 ---
 

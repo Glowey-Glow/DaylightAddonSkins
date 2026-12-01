@@ -18,6 +18,20 @@ if not ns.ok then return end
 
 local KEY = "Spoken"
 
+-- Daylight UI 2.5.3 dresses Spoken itself (DaylightUI_Skins\Packs\Addons\Spoken.lua, Window Skins >
+-- Spoken, on to start): the two narrator windows and their round buttons, the Small one's menu, the
+-- subtitle's words, the welcome and narrator-offer windows, the contribute box and gathered lines,
+-- the profile window, its controller questions, the minimap menu, the Compendium and the Places
+-- panel. While Daylight UI's own Spoken skin is on, those are left to it (what both do is Daylight
+-- UI's), and only what it leaves is dressed here: the text buttons on the game's quest, gossip,
+-- book and map windows, the Places side tab and the Compendium's controller filter menu. Switch
+-- Daylight UI's Spoken skin off (it asks for a reload) to have this pack dress all of it again.
+local function DaylightDresses()
+	if not (ns.DaylightAtLeast(2, 5, 3) and ns.ModuleOn("Skins")) then return false end
+	if ns.DaylightHas("Skins", "packs.addons", function(v) return v == false end) then return false end
+	return ns.DaylightHas("Skins", "addonSkins.spoken")
+end
+
 local function Env(name)
 	local env = _G.SpokenEnv
 	if type(env) ~= "table" then return nil end
@@ -26,7 +40,7 @@ local function Env(name)
 end
 
 local function Templated(frame, Kit)
-	if not ns.Usable(frame) or not ns.Once(frame) then return end
+	if DaylightDresses() or not ns.Usable(frame) or not ns.Once(frame) then return end
 	ns.Guard(Kit.Window, frame)
 	if ns.Controls(KEY) then ns.Guard(Kit.Auto, frame, { rows = false }) end
 end
@@ -35,7 +49,7 @@ end
 local function Large()
 	local player = Env("PlayerFrame")
 	local frame = player and player.frame
-	if not ns.Usable(frame) or not ns.Enabled(KEY) then return end
+	if DaylightDresses() or not ns.Usable(frame) or not ns.Enabled(KEY) then return end
 	if ns.Usable(frame.background) then frame.background:SetAlpha(0) end
 	if ns.Once(frame) then ns.Shell(frame, { window = true }, KEY) end
 end
@@ -56,7 +70,7 @@ end
 local function Small()
 	local mini = Env("MinimalPlayer")
 	local panel = mini and mini.panel
-	if not ns.Usable(panel) then return end
+	if DaylightDresses() or not ns.Usable(panel) then return end
 	if not ns.Enabled(KEY) then
 		-- (Switched off after it was dressed: Spoken's paper back; its next Dress inks the words.)
 		if ns.Usable(mini.paper) then mini.paper:SetAlpha(1) end
@@ -91,7 +105,7 @@ end
 -- color, lit in the accent. Painted on every open, so a change of the accent shows the next time.
 local function MenuRows(mini)
 	local menu = mini and mini.menu
-	if not ns.Usable(menu) or not ns.Enabled(KEY) then return end
+	if DaylightDresses() or not ns.Usable(menu) or not ns.Enabled(KEY) then return end
 	local c = ns.Colors().VALUE
 	for _, row in ipairs({ menu:GetChildren() }) do
 		if ns.Usable(row.text) and row.GetHighlightTexture then
@@ -116,7 +130,7 @@ end
 local plates = setmetatable({}, { __mode = "k" })
 local function Subtitles(sub)
 	local frame, shade = sub and sub.frame, sub and sub.shadow
-	if not ns.Usable(frame) or not ns.Usable(shade) then return end
+	if DaylightDresses() or not ns.Usable(frame) or not ns.Usable(shade) then return end
 	local plate = plates[frame]
 	if not ns.Enabled(KEY) then
 		if plate then
@@ -190,7 +204,7 @@ end
 local function PromptNow()
 	local Kit = ns.Kit
 	local frame = _G.SpokenLayoutPrompt
-	if Kit and ns.Enabled(KEY) and ns.Usable(frame) then ns.Guard(Prompt, frame, Kit) end
+	if Kit and not DaylightDresses() and ns.Enabled(KEY) and ns.Usable(frame) then ns.Guard(Prompt, frame, Kit) end
 end
 
 -- The Compendium's filter under the controller UI (3.12, SpokenCompendiumWindowFilterPad): a menu
@@ -241,7 +255,7 @@ end
 -- dialog box) on DaylightUI's shell, its quest-log rim round the page hidden; the page is
 -- parchment and stays. It shows and hides with the map, so no fade and no closing ghost.
 local function PlacesPanel(frame, Kit)
-	if not ns.Usable(frame) or not ns.Once(frame) then return end
+	if DaylightDresses() or not ns.Usable(frame) or not ns.Once(frame) then return end
 	if frame.templated then
 		if type(Kit.GHOST) == "table" then Kit.GHOST[frame:GetName() or ""] = true end
 		ns.Guard(Kit.Window, frame, { ownFade = true })
@@ -335,12 +349,14 @@ ns.Pack("Spoken", "Spoken", function(Kit)
 	if offer and type(offer.Show) == "function" then
 		ns.HookOnce(offer, "Show", function(self) ns.Guard(Templated, self.frame, Kit) end, KEY)
 	end
-	ns.Watch(KEY, "SpokenContributeBox", function(frame) ns.PlainWindow(frame) end)
-	ns.Watch(KEY, "SpokenGatheredLines", function(frame) ns.PlainWindow(frame) end)
-	ns.Watch(KEY, "SpokenMinimapMenu", function(frame) ns.PlainWindow(frame) end)
+	-- (Daylight UI's own Spoken skin on: these are its.)
+	local function Plain(frame) if not DaylightDresses() then ns.PlainWindow(frame) end end
+	ns.Watch(KEY, "SpokenContributeBox", Plain)
+	ns.Watch(KEY, "SpokenGatheredLines", Plain)
+	ns.Watch(KEY, "SpokenMinimapMenu", Plain)
 	-- (3.13.0: the profile Export / Import window, made on its first use; Import shows it from a
 	-- local function, so it's watched for, not hooked.)
-	ns.Watch(KEY, "SpokenProfileTransfer", function(frame) ns.PlainWindow(frame) end)
+	ns.Watch(KEY, "SpokenProfileTransfer", Plain)
 
 	-- (Its controller dialog: looked for right after the calls that make and show it, so it's
 	-- dressed before it's drawn. Only ever made there: no watch, which a player without the
@@ -368,8 +384,11 @@ ns.Pack("Spoken", "Spoken", function(Kit)
 	end)
 	ns.Watch(KEY, "SpokenQuestsDetailsContributeButton", TextButton)
 
+	-- (Its controller filter menu, from the window's filter arrow: Daylight UI's Spoken skin leaves
+	-- it, so it's dressed here either way.)
+	ns.Watch(KEY, "SpokenCompendiumWindowFilterPad", FilterPad)
 	ns.Watch(KEY, "SpokenCompendiumWindow", function(frame)
-		if not ns.Usable(frame) or not ns.Once(frame) then return end
+		if DaylightDresses() or not ns.Usable(frame) or not ns.Once(frame) then return end
 		if frame.templated then
 			ns.Guard(Kit.Window, frame)
 		else
@@ -399,8 +418,5 @@ ns.Pack("Spoken", "Spoken", function(Kit)
 		end
 		parts()
 		later()
-		-- (Its controller filter menu, from the window's filter arrow: looked for once the window
-		-- is there.)
-		ns.Watch(KEY, "SpokenCompendiumWindowFilterPad", FilterPad)
 	end)
 end, { window = true, controls = true, text = true, shadow = true })

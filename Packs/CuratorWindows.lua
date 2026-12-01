@@ -311,6 +311,9 @@ C.Area(function(Kit)
 	TrackWindow("CuratorPatternView")
 	TrackWindow("CuratorSite")
 	TrackWindow("CuratorSuspended")
+	-- (1.15.8) The lounge's question (Channel.lua CH:AskWindow; /curator test salon): its chat bubble
+	-- icon is the window's own texture, kept.
+	TrackWindow("CuratorSalon")
 
 	-- -----------------------------------------------------------------------------------------
 	-- Windows on the old dialog backdrop

@@ -43,8 +43,10 @@ if not ns.ok then return end
 local L = ns.L
 
 -- Addons DaylightUI's own Window Skins dresses (its Packs/Addons), by folder or folder prefix.
-local DUI_PACKS = { "Attune", "Baganator", "Bagnon", "BigWigs", "DBM", "ForeverDungeonJournal", "NeedRoll",
-	"OPie", "PrettyTooltip", "Questie", "RXPGuides" }
+-- (Hekili from DaylightUI 2.5.2, Spoken from 2.5.3. Its Ace3 pack dresses AceGUI in any addon,
+-- not a folder of its own.)
+local DUI_PACKS = { "Attune", "Baganator", "Bagnon", "BigWigs", "DBM", "ForeverDungeonJournal", "Hekili",
+	"NeedRoll", "OPie", "PrettyTooltip", "Questie", "RXPGuides", "Spoken" }
 -- Folders a pack here covers under another name.
 local COVERED = { ForeverCore = true }
 
