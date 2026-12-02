@@ -681,6 +681,7 @@ local function TipFlatPx(g)
 	if ns.TipVerySimple() then return TIP_VERY_SIMPLE_PX end
 	return TIP_FLAT_PX
 end
+ns.TipFlatPx = TipFlatPx
 
 function ns.TipLook()
 	if LookStyle() then
