@@ -423,6 +423,15 @@ local function MapBox()
 end
 
 local function WithoutMeter(pl, pr)
+	-- (Daylight UI's own word first, whatever the meter does: since Daylight UI 2.5.6 the "meter"
+	-- frame is only the meter's detached window, hidden while the meter sits in the panel, so the
+	-- docked meter sliding out can't be seen from it. The map's box is centered in the panel, so
+	-- the smaller of its two margins is the panel's own edge; the meter's side gets the same.)
+	local bl, br = MapBox()
+	if bl and br > bl and bl >= pl - 1 and br <= pr + 1 then
+		local m = math.max(0, math.min(bl - pl, pr - br))
+		return math.max(pl, bl - m), math.min(pr, br + m)
+	end
 	local okM, meter = pcall(API.GetFrame, "meter")
 	local okN, map = pcall(API.GetFrame, "minimap")
 	if not (okM and okN and ns.Usable(meter) and ns.Usable(map)) then return pl, pr end
@@ -432,11 +441,11 @@ local function WithoutMeter(pl, pr)
 	local ml, mr, nl2, nr = N(meter:GetLeft()), N(meter:GetRight()), N(map:GetLeft()), N(map:GetRight())
 	if not (ms and ns2 and ml and mr and nl2 and nr) then return pl, pr end
 	ml, mr, nl2, nr = ml * ms, mr * ms, nl2 * ns2, nr * ns2
-	local bl, br = MapBox()
+	-- (An older Daylight UI without MinimapSpan: the shown meter frame says which side it's out.)
 	if mr <= nl2 + 1 and ml < nl2 - 1 then
-		return math.max(pl, bl or (nl2 - math.max(0, pr - nr))), pr
+		return math.max(pl, nl2 - math.max(0, pr - nr)), pr
 	elseif ml >= nr - 1 and mr > nr + 1 then
-		return pl, math.min(pr, br or (nr + math.max(0, nl2 - pl)))
+		return pl, math.min(pr, nr + math.max(0, nl2 - pl))
 	end
 	return pl, pr
 end
