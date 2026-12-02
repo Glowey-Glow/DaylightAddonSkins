@@ -707,6 +707,20 @@ function ns.TipVerySimple()
 	return ok and style == "verysimple"
 end
 
+-- Daylight UI's own word for one of its option labels, in the language it shows it in (its L,
+-- DaylightUI/Locales/Locales.lua: the English when it has no line, as for the Tooltip style choice
+-- "Very simple" in 2.5.6, DaylightUI_Tooltip/Options.lua:125), so our text names it exactly as
+-- its options do. DaylightUI.L is outside its API: read checked and wrapped.
+function ns.DuiWord(english)
+	local D = _G.DaylightUI
+	local DL = type(D) == "table" and rawget(D, "L")
+	if type(DL) == "table" then
+		local ok, got = pcall(function() return DL[english] end)
+		if ok and type(got) == "string" and got ~= "" then return got end
+	end
+	return english
+end
+
 -- Very simple's colored line along a tooltip's top, inside its border, as DaylightUI draws it on
 -- its own tooltips (DaylightUI_Tooltip/Tooltip.lua Tip.PaintLight, 2 px high, Rich/Panel.lua:30):
 -- an addon's tooltip has no unit or item to color it, so it's the accent (DaylightUI's accent pair

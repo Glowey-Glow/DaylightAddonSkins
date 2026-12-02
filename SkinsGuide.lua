@@ -4,9 +4,11 @@
 -- that: Retake Tour is left out of the options (Options.lua keeps only the What's New row).
 -- Every step shows one of Daylight UI's options pages (Addon Skins' own, or Daylight UI's Tooltips
 -- page) and lights a card or a row on it. Addon Skins carries no Host.lua, so the guide's
--- Guide.OpenOption / CloseOptions (which go through ns.Host) do nothing here: the pages are opened
--- through Daylight UI's OptionsPanel, as GloweyLib's Host.lua and Hub.lua open them, every call
--- checked and wrapped, and the tour puts the options back as it found them when it ends.
+-- Guide.OpenOption (which goes through ns.Host) does nothing here: the pages are opened through
+-- Daylight UI's OptionsPanel, as GloweyLib's Host.lua and Hub.lua open them, every call checked and
+-- wrapped. The engine (Guide MINOR 4) puts the options back as they were before the tour: hidden
+-- as it starts, then shown again on their page or hidden, by OptionsPanel.Show / IsShown, never a
+-- "/dui" toggle (one on a window fading out opened it again).
 local ADDON, ns = ...
 if not ns.ok then return end
 local Guide = ns.Guide
@@ -33,14 +35,6 @@ local function Call(name, ...)
 	local ok, got = pcall(fn, ...)
 	if ok then return got end
 	return nil
-end
-
-local function OptionsShown() return Call("IsShown") == true end
-
--- "/dui": opens or closes the options, as Daylight UI's own command does.
-local function ToggleOptions()
-	local cmd = _G.SlashCmdList and _G.SlashCmdList.DAYLIGHTUI
-	if type(cmd) == "function" then pcall(cmd, "") end
 end
 
 -- A page shown: one of Addon Skins' ("<ADDON>.<id>"; under the "Glowey's" entry its pages are
@@ -146,21 +140,13 @@ local function Open(id, find)
 	end
 end
 
--- What the tour found and put back: the options open or not, and their page, as it started.
-local before = {}
+-- (Daylight UI's own word for a choice, as its dropdown shows it: Core.lua ns.DuiWord.)
+local DuiWord = ns.DuiWord
 
 local TOUR = {
-	start = function()
-		before.open = OptionsShown()
-		before.page = before.open and Call("Current") or nil
-	end,
+	-- (The options themselves: the engine. Only the light's clip goes here.)
 	finished = function()
 		if clip then clip:Hide() end
-		if before.open then
-			if type(before.page) == "string" then ShowPage(before.page) end
-		elseif OptionsShown() then
-			ToggleOptions()
-		end
 	end,
 	steps = {
 		-- All Windows: the switches only; a broken skin's card says so.
@@ -194,9 +180,9 @@ local TOUR = {
 		  open = Open(Page("help"), function() return Card(Page("help"), L["Daylight UI Override"]) end),
 		  target = function() return Clipped(Page("help"), Card(Page("help"), L["Daylight UI Override"])) end },
 		-- Daylight UI's Tooltip Style (Very simple from 2.5.5): the addon tooltips dressed here follow it.
-		{ title = L["Very Simple Tooltips"],
+		{ title = L["Tooltip Style"],
 		  text = L["Addon tooltips dressed by Addon Skins follow this setting."],
-		  key = L["Very Simple: thin plain border, colored line along the top."],
+		  key = function() return string.format(L["%s: thin plain border, colored line along the top."], DuiWord("Very simple")) end,
 		  when = function()
 			local O = type(_G.DaylightUI) == "table" and rawget(_G.DaylightUI, "Options")
 			if not (type(O) == "table" and type(O.GetPage) == "function") then return false end
@@ -235,7 +221,7 @@ local function NewsLines()
 		string.format(L["Broken skins stay on their card: %s tag, %s link."], Pop(L["Error"]), Pop(L["Try Again"])),
 		string.format(L["%s card first on Help: each addon's state, %s."], Pop(L["Status"]), Pop(L["Copy Report"])),
 		string.format(L["Plainer choice window: %s; each row names both sides."], Pop(L["Show the Choices Again"])),
-		string.format(L["Dressed addon tooltips follow Daylight UI's %s style."], Pop(L["Very Simple"])),
+		string.format(L["Dressed addon tooltips follow Daylight UI's %s style."], Pop(DuiWord("Very simple"))),
 		string.format(L["Polestar: %s in one frame, minimap menu dressed, Daylight UI's window color."], Pop("Freedoom")),
 		string.format(L["Auctionator's vendor price line: Daylight UI's by default (%s)."], Pop(L["Overlaps With Other Addons"])),
 		L["Fixed: guide docks keep the minimap's width; Replace Tracker no longer brings the tracker back."],

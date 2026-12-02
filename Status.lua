@@ -96,8 +96,9 @@ local function Daylight2Lines(lines)
 	if not ns.DaylightAtLeast(2, 0) then return end
 	local style = type(API.TooltipStyle) == "function" and API.TooltipStyle() or nil
 	lines[#lines + 1] = string.format(L["Tooltip Look: %s"],
-		style == "rich" and L["Rich"] or (style == "simple" and ns.TipVerySimple()) and L["Very Simple"]
-		or style == "simple" and L["Simple"] or L["Off"])
+		-- (The choice in Daylight UI's own words, as its Tooltip style dropdown shows it.)
+		style == "rich" and ns.DuiWord("Rich") or (style == "simple" and ns.TipVerySimple()) and ns.DuiWord("Very simple")
+		or style == "simple" and ns.DuiWord("Simple") or L["Off"])
 	if style then
 		local own = ns.TipBorder()
 		local ok, general = pcall(API.GetSetting, "general", "borderPx")

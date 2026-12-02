@@ -422,9 +422,6 @@ L["Its settings, a page each."] = "Его настройки, по страни�
 L["Open"] = "Открыть"
 L["Replace Tracker"] = "Вместо трекера"
 L["RestedXP Guides"] = "RestedXP Guides"
-L["Rich"] = "Богатый"
-L["Simple"] = "Простой"
-L["Very Simple"] = "Очень простой"
 L["Under Tracker"] = "Под трекером"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -519,9 +516,9 @@ L["Copy Report here when a skin breaks."] = "Сломалось оформлен
 L["Choice Window"] = "Окно выбора"
 L["%s opens it: each shared feature picks Daylight UI or the addon."] = "%s открывает его: каждая общая функция — Daylight UI или аддон."
 L["Change a pick later: Look and Feel, Extras tab."] = "Изменить позже: «Оформление», вкладка «Дополнительно»."
-L["Very Simple Tooltips"] = "Очень простые подсказки"
+L["Tooltip Style"] = "Стиль подсказок"
 L["Addon tooltips dressed by Addon Skins follow this setting."] = "Подсказки аддонов, оформленные «Оформлением аддонов», следуют этой настройке."
-L["Very Simple: thin plain border, colored line along the top."] = "Очень просто: тонкая простая рамка, цветная линия сверху."
+L["%s: thin plain border, colored line along the top."] = "%s: тонкая простая рамка, цветная линия сверху."
 L["%s window in one Daylight UI frame; its minimap menu dressed too."] = "Окно %s в одной рамке Daylight UI; меню у миникарты тоже оформлено."
 L["Polestar's windows take Daylight UI's window color."] = "Окна Polestar берут цвет окон Daylight UI."
 L["Options in four pages: %s, %s, %s, %s."] = "Настройки на четырёх страницах: %s, %s, %s, %s."

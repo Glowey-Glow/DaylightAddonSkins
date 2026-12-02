@@ -2,8 +2,8 @@
 -- The What's New tour of 1.22.0 (SkinsGuide.lua) on stand-ins of Daylight UI's options window: every
 -- step's when() gates as meant (Guide Docks with a guide addon loaded, Polestar with Polestar, the
 -- Tooltips step with Daylight UI's Tooltips page), its open() shows its page, its target() finds a
--- shown frame there (a card or a row, cut to the page's view), the tour puts the options back as
--- it found them; every step has a title, text and a key point (10-90 letters, a period at the end,
+-- shown frame there (a card or a row, cut to the page's view), finished() leaves the options to the
+-- engine (never a "/dui" toggle: test_tours_dui.lua runs the real engine on Daylight UI); every step has a title, text and a key point (10-90 letters, a period at the end,
 -- not said again in the text); and every line SkinsGuide.lua and the guide engine (GloweyLib
 -- Guide.lua) ask for is in all six language files.
 local out, fails, checks = {}, {}, 0
@@ -157,7 +157,7 @@ local Guide = {
 		end
 	end,
 }
-local ns = { ok = true, L = L, Guide = Guide, targets = { Polestar = "Polestar" } }
+local ns = { ok = true, L = L, Guide = Guide, targets = { Polestar = "Polestar" }, DuiWord = function(w) return w end }
 local src = read(ROOT .. "/SkinsGuide.lua")
 check("SkinsGuide.lua is there", src ~= nil)
 local chunk = assert(loadstring(src, "@SkinsGuide.lua"))
@@ -167,8 +167,8 @@ local news = spec.news and spec.news[1]
 check("the newest news entry is 1.22.0", news and news.version == "1.22.0", news and news.version)
 check("1.22.0 has lines", news and type(news.lines) == "table" and #news.lines >= 5, news and #news.lines)
 local tour = news and news.tour
-check("1.22.0 has a tour with start, finished and steps", type(tour) == "table" and type(tour.start) == "function"
-	and type(tour.finished) == "function" and type(tour.steps) == "table")
+check("1.22.0 has a tour with finished and steps", type(tour) == "table" and type(tour.finished) == "function"
+	and type(tour.steps) == "table")
 check("the welcome's main button opens the options", type(spec.main) == "table" and type(spec.main.fn) == "function")
 check("existing(): saved data besides the guide's", (function()
 	DaylightAddonSkinsDB = { guide = {} }
@@ -196,7 +196,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 local function Run()
 	local shown = {}
-	tour.start()
+	if tour.start then tour.start() end
 	for _, step in ipairs(tour.steps) do
 		local yes = true
 		if step.when then yes = step.when() end
@@ -226,7 +226,7 @@ pages["Tooltip.tooltip"] = nil
 local shown = Run()
 check("no guide, no Polestar, no Tooltips page: three steps", #shown == 3, Titles(shown))
 pages["Tooltip.tooltip"] = tipPage
-check("options closed before: closed after", shownOpts == false)
+check("finished(): no toggle (the engine puts the options back)", toggles == 0, toggles)
 
 -- Everything there: six steps, each on its page, each target shown.
 loaded.RXPGuides, loaded.Polestar = true, true
@@ -250,8 +250,6 @@ check("Status: the tall card lit only inside the view", shown[3] and shown[3].bl
 DaylightUI.OptionsPanel.Show(ADDON .. ".help")
 toggles = 0
 Run()
-check("options open before: still open after", shownOpts == true)
-check("and back on Help", current == ADDON .. ".help", current)
 check("not toggled", toggles == 0, toggles)
 
 -- The welcome's main button: All Windows.
