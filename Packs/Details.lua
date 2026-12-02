@@ -829,7 +829,10 @@ local washed = setmetatable({}, { __mode = "k" })
 -- DaylightUI_Tooltip\Tooltip.lua:61-64; nil on 1.9.x and while the tooltips take General's, which
 -- is what this shell had before). Gate: ns.DaylightAtLeast(2, 0), in ns.TipBorder.
 local function CooltipLook()
-	return { bgAlpha = ns.TipAlpha() or 0.9, borderPx = ns.TipBorder() }
+	-- (From 2.5.6, with no border of the tooltips' own, ns.TipBorder's nil would be General's
+	-- 8 px: the look's 1 px in Very simple and 3 in Simple and Rich instead, ns.TipFlatPx.)
+	local px = ns.TipBorder() or (ns.DaylightAtLeast(2, 5, 6) and ns.TipFlatPx or nil)
+	return { bgAlpha = ns.TipAlpha() or 0.9, borderPx = px }
 end
 
 local function TipFrame(DF, frame)
