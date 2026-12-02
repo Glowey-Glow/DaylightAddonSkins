@@ -6,13 +6,16 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.21.0
-- **New: Overlaps With Other Addons:** one window (All Windows, first card, or `/dui overlaps`) lists every feature of another addon that Daylight UI also does, with **Use Daylight UI** / **Use Polestar** buttons, the picked one in your accent. Same choice as the first-load choices and the switches on Look and Feel.
-- **Spoken:** Daylight UI 2.5.3 dresses Spoken itself, so its windows are left to Daylight UI instead of being dressed twice.
-- **Your Border Color:** windows with a look of their own take Daylight UI's General Border color (Accent, Class or one color).
-- **Guide Docks (RestedXP, OpenXP, Polestar):** no more hanging under nothing when Daylight UI puts its tracker away in an instance or for Questie's; set up during a fight, they wait for it to end.
-- **Shortest Path Forever:** its sections under the quest tracker follow it live while you drag it in Unlock Frames and fade with the tracker.
-- **Pack Updates:** Camping Kit 1.11.3, Guildy, Questie 12.16, TrueshotLodge, OpenXP 2.0.10 and Curator 1.15.8. Checked against Daylight UI 2.5.4 and today's addon updates.
+## New in 1.22.0
+- **Options in Four Pages:** All Windows, Guide Docks, Look and Feel, Help.
+- **Broken Skins** stay on their card with an Error tag and **Try Again**.
+- **Status** first on Help: each addon's state, with **Copy Report**.
+- **Plainer Choice Window:** each row names both sides; **Show the Choices Again** on Help.
+- **Very Simple Tooltips:** dressed addon tooltips follow Daylight UI's Very simple style.
+- **Polestar:** Freedoom in one frame, the minimap menu dressed, Daylight UI's window color.
+- **Auctionator's Vendor Price Line:** Daylight UI's by default (Overlaps With Other Addons).
+- **Guide Docks Fix:** they keep the minimap's width; Replace Tracker no longer brings Daylight UI's tracker back.
+- **What's New Tour:** after the update, **Start Tour** shows what's new; a first launch gets a welcome page.
 
 ---
 
@@ -24,7 +27,7 @@ Only the ones you have installed are skinned; the rest are skipped. Nothing to s
 
 **Polestar:** the Daylight UI look goes on Polestar's own "Polestar" skin only. Its other looks (Vellum, Beacon and the rest) are yours to use and stay as Polestar draws them.
 
-**Guide docks:** RestedXP Guides' guide, OpenXP's guide card and Polestar's guide window can hang under Daylight UI's quest tracker at its width, or take its place (All windows page). Glowey's Essentials' XP Bar goes under the docked guide.
+**Guide docks:** RestedXP Guides' guide, OpenXP's guide card and Polestar's guide window can hang under Daylight UI's quest tracker at its width, or take its place (Guide Docks page). Glowey's Essentials' XP Bar goes under the docked guide.
 
 ## The game's own windows
 
@@ -36,7 +39,7 @@ All pop-up menus (right-click menus and dropdowns, any addon's) and every addon'
 
 ## Daylight UI Override
 
-Some addons do things Daylight UI already does (OneForAll's chat and minimap tools, Questie's nameplate icons, Total RP 3's tooltip, and so on). The first time you log in with one of them, a window lists each overlap with Daylight UI picked. Switch any back to the addon if you'd rather keep its version.
+Some addons do things Daylight UI already does (OneForAll's chat and minimap tools, Questie's nameplate icons, Total RP 3's tooltip, Auctionator's vendor price line, and so on). The first time you log in with one of them, a window lists each overlap with Daylight UI picked. Switch any back to the addon if you'd rather keep its version.
 
 Nothing is lost: the addon's own setting is switched off and kept, and can be given back at any time.
 
@@ -45,10 +48,10 @@ Nothing is lost: the addon's own setting is switched off and kept, and can be gi
 ## Settings
 
 Daylight UI options > **Plugins > Addons**:
-- **All windows:** switch the skin off for any one addon or any one game window;
-- **Look and Feel:** give an addon a look of its own (font, outline, shadow, size, window opacity, border, bevel, and for some its text colors and accent) with **Custom Settings**, or change Daylight UI's own look on its General tab;
-- change the Override choices on the addon's **Extras** tab, or **Give everything back**;
-- open the Override window again with **Show the choices again** on the All windows page.
+- **All Windows:** switch the skin off for any one addon or any one game window; a broken skin shows **Try Again**;
+- **Guide Docks:** RestedXP Guides, OpenXP and Polestar under the quest tracker (shown while one is loaded);
+- **Look and Feel:** give an addon a look of its own (font, outline, shadow, size, window opacity, border, bevel, and for some its text colors and accent) with **Custom Settings**, or change Daylight UI's own look on its General tab; change the Override choices on the addon's **Extras** tab, or give all back;
+- **Help:** **Status** (each addon's state, **Copy Report**), Overlaps With Other Addons, Updates (What's New, with **Start Tour**) and **Show the Choices Again**.
 
 It never changes other addons' files. It only changes their settings for features you hand over to Daylight UI, and puts them back as they were when you give them back.
 
