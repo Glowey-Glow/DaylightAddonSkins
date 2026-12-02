@@ -334,7 +334,6 @@ L["When this addon's accent is a gradient (Daylight's, your class's or your own)
 L["Custom Gradient"] = "사용자 그라데이션"
 
 -- 2026-11-16 additions
-L["A newer version is out (%s): update through CurseForge or WowUp."] = "새 버전이 나왔습니다(%s). CurseForge 또는 WowUp으로 업데이트하세요."
 L["Tell Me When a Newer Version Is Out"] = "새 버전이 나오면 알림"
 L["Updates"] = "업데이트"
 L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "설치된 애드온이 길드원과 파티원에게 자신의 버전을 알리고, 더 새로운 버전이 나오면 알려 줍니다(세션당 한 번). 끄면 아무것도 보내거나 받지 않습니다."

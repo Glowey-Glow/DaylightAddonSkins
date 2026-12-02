@@ -334,7 +334,6 @@ L["When this addon's accent is a gradient (Daylight's, your class's or your own)
 L["Custom Gradient"] = "Benutzerdefinierter Verlauf"
 
 -- 2026-11-16 additions
-L["A newer version is out (%s): update through CurseForge or WowUp."] = "Eine neuere Version ist da (%s): Aktualisieren über CurseForge oder WowUp."
 L["Tell Me When a Newer Version Is Out"] = "Melden, wenn eine neuere Version da ist"
 L["Updates"] = "Aktualisierungen"
 L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "Diese Kopie teilt Gilde und Gruppe mit, welche Version sie ist, und meldet eine neuere (einmal pro Sitzung). Aus: Nichts wird gesendet oder empfangen."

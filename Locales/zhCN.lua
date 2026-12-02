@@ -334,7 +334,6 @@ L["When this addon's accent is a gradient (Daylight's, your class's or your own)
 L["Custom Gradient"] = "自定义渐变"
 
 -- 2026-11-16 additions
-L["A newer version is out (%s): update through CurseForge or WowUp."] = "新版本已发布（%s）：请通过CurseForge或WowUp更新。"
 L["Tell Me When a Newer Version Is Out"] = "有新版本时通知我"
 L["Updates"] = "更新"
 L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "你安装的这个插件会向公会和队伍中的其他人告知其版本，有更新版本时也会通知你（每次登录一次）。关闭：不发送也不接收任何内容。"
