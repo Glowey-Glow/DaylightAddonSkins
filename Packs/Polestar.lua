@@ -22,7 +22,8 @@
 -- Tetris window (PolestarTetrisFrame) wears the shell, its buttons and words dressed, from its
 -- first opening (PolestarTetrisAPI.Open). Its board and blocks keep their own colors. The same
 -- goes for its Freedoom window (Polestar_ArcadeFrame, dressed as it's made, through Freedoom
--- Arcade's own FreedoomArcadeAPI.OnWindow) and the Freedoom minimap button's menu
+-- Arcade's own FreedoomArcadeAPI.OnWindow; from Polestar 0.4.4, which frames it in its own window
+-- skin, that frame wears the look instead) and the Freedoom minimap button's menu
 -- (FreedoomArcadeMinimapMenu, after each FreedoomArcade.Minimap.ShowMenu); the game picture
 -- itself is left as it is.
 local _, ns = ...
@@ -567,6 +568,11 @@ end
 -- an addon to frame it in its look: dressed there, before it's drawn. Its ground off and DaylightUI's
 -- shell on, the X in DaylightUI's close look, the title in the title ink, its words in your font.
 local function Freedoom(f)
+	-- (Polestar 0.4.4 frames its own copy itself, Maps/Arcade.lua dressWindow: a window-skinned
+	-- PolestarArcadeFrame just behind it, its ground, title and close hidden. That back frame takes
+	-- Daylight UI's look with Polestar's other windows; a shell here too would be a second frame.)
+	local arcade = type(_G.Polestar) == "table" and _G.Polestar.Arcade
+	if type(arcade) == "table" and type(arcade.DressWindow) == "function" then return end
 	if not ns.Usable(f) or not ns.Kit or not ns.Enabled(KEY) or not ns.Once(f) then return end
 	if ns.Usable(f.bg) then ns.Kill(f.bg) end
 	ns.Shell(f, { window = true }, KEY)
