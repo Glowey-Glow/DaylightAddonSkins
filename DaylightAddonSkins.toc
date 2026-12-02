@@ -88,6 +88,8 @@ Packs\PolestarDock.lua
 Auto.lua
 Grid.lua
 Status.lua
+Libs\GloweyLib\Guide.lua
+SkinsGuide.lua
 Options.lua
 Choices.lua
 Clashes.lua

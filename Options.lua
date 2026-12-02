@@ -282,12 +282,22 @@ end
 
 -- Help: where each addon stands, the report to copy and the way to retry broken skins (Status.lua)
 -- first, then the "Overlaps With Other Addons" window of every Glowey addon (GloweyLib Clash.lua;
--- rows: Clashes.lua), the "Tell me when a newer version is out" switch (Update.lua) and the choice
--- window again (Choices.lua).
+-- rows: Clashes.lua), the "Tell me when a newer version is out" switch (Update.lua) with What's New
+-- (SkinsGuide.lua) and the choice window again (Choices.lua).
 local help = {}
 if ns.StatusGroup then help[#help + 1] = ns.StatusGroup() end
 if ns.ClashGroup then help[#help + 1] = ns.ClashGroup() end
-if ns.UpdateGroup then help[#help + 1] = ns.UpdateGroup() end
+if ns.UpdateGroup then
+	local updates = ns.UpdateGroup()
+	-- (What's New, from the guide (GloweyLib Guide.lua, SkinsGuide.lua): the latest notes and their
+	-- tour. Retake Tour is left out: Addon Skins has no tour besides What's New's.)
+	if ns.Guide and ns.Guide.HelpGroup and type(updates.items) == "table" then
+		for _, item in ipairs(ns.Guide.HelpGroup().items or {}) do
+			if item.label == L["What's New"] then updates.items[#updates.items + 1] = item end
+		end
+	end
+	help[#help + 1] = updates
+end
 help[#help + 1] = { label = L["Daylight UI Override"],
 	desc = string.format(L["Features an addon shares with Daylight UI go to Daylight UI unless the addon is picked. Switch each one, or give all back, on %s."], ns.Pop(L["Look and Feel"])),
 	items = {

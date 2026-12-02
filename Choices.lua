@@ -45,7 +45,9 @@ local DAYLIGHT_DIALOGS = { "DaylightUIInstaller", "DaylightUITour", "DaylightUIT
 -- The flag the Daylight plugins' guides share (_G.DaylightGuides: name -> busy): another plugin's
 -- welcome, tour or note is up while a key of theirs is set; ours is set while this window shows,
 -- so theirs wait for it.
-local GUIDE_KEY = "DaylightAddonSkins"
+-- (Not "DaylightAddonSkins": that is the key of Addon Skins' own guide, GloweyLib Guide.lua, so the
+-- two wait for each other as for any other plugin's.)
+local GUIDE_KEY = "DaylightAddonSkins.Choices"
 
 local function SetBusy(on)
 	local busy = _G.DaylightGuides
