@@ -421,6 +421,7 @@ L["Replace Tracker"] = "Вместо трекера"
 L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "Богатый"
 L["Simple"] = "Простой"
+L["Very Simple"] = "Очень простой"
 L["Under Tracker"] = "Под трекером"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -480,3 +481,5 @@ L["Couldn't dress %s: it hit an error again, so its windows are left as they are
 L["Stopped by an error, so these windows are left as the game draws them."] = "Остановлено из-за ошибки, поэтому эти окна остаются такими, какими их рисует игра."
 L["%d skins hit an error: %s.|few"] = "%d оформления дали ошибку: %s."
 L["%d skins will try again after a reload.|few"] = "%d оформления попробуют снова после перезагрузки."
+L["Vendor Price in Item Tooltips"] = "Цена продажи торговцу в подсказках предметов"
+L["the game's sell price, one item's with Shift"] = "цену продажи из игры, с Shift — цену одного предмета"

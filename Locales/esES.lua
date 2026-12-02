@@ -422,6 +422,7 @@ L["Replace Tracker"] = "Sustituir seguimiento"
 L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "Completo"
 L["Simple"] = "Sencillo"
+L["Very Simple"] = "Muy sencillo"
 L["Under Tracker"] = "Bajo el seguimiento"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -479,3 +480,5 @@ L["%s's skin will try again after a reload."] = "El skin de %s se reintentará t
 L["The game windows' skin will try again after a reload."] = "El skin de las ventanas del juego se reintentará tras recargar."
 L["Couldn't dress %s: it hit an error again, so its windows are left as they are. Use Copy Report on the Status card when you ask for help."] = "No se pudo dar estilo a %s: volvió a haber un error, así que sus ventanas se quedan como están. Usa «Copiar informe» en la tarjeta Estado cuando pidas ayuda."
 L["Stopped by an error, so these windows are left as the game draws them."] = "Detenido por un error, así que estas ventanas se quedan como las dibuja el juego."
+L["Vendor Price in Item Tooltips"] = "Precio de venta al vendedor en los tooltips de objetos"
+L["the game's sell price, one item's with Shift"] = "el precio de venta del juego, el de un solo objeto con Mayús"

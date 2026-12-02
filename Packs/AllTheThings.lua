@@ -77,7 +77,6 @@ local _, ns = ...
 if not ns.ok then return end
 
 local L = ns.L
-local API = ns.API
 
 local KEY = "AllTheThings"
 -- (The player's font goes on its rows, its dialog's text and its options' words.)
@@ -348,7 +347,7 @@ local function ModelBox()
 	dressed[f] = true
 	modelBox = f
 	Kit.Backdrop(f)
-	Guard(API.Skin, f, TipLook())
+	ns.SkinTip(f, TipLook())
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -500,7 +499,7 @@ end
 ns.me.On("StyleChanged", Repaint)
 ns.me.On("SettingChanged", function(scope, path)
 	if scope == "DaylightAddonSkins" then Repaint() end
-	if modelBox and ns.TipLookChanged(scope, path) and On() then Guard(API.Skin, modelBox, TipLook()) end
+	if modelBox and ns.TipLookChanged(scope, path) and On() then ns.SkinTip(modelBox, TipLook()) end
 end)
 
 -- ---------------------------------------------------------------------------------------------

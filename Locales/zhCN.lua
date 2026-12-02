@@ -421,6 +421,7 @@ L["Replace Tracker"] = "替换追踪"
 L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "丰富"
 L["Simple"] = "简洁"
+L["Very Simple"] = "极简"
 L["Under Tracker"] = "追踪下方"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -478,3 +479,5 @@ L["%s's skin will try again after a reload."] = "%s的皮肤将在重载后重�
 L["The game windows' skin will try again after a reload."] = "游戏窗口的皮肤将在重载后重试。"
 L["Couldn't dress %s: it hit an error again, so its windows are left as they are. Use Copy Report on the Status card when you ask for help."] = "无法美化%s：再次出现错误，因此其窗口保持原样。求助时请使用“状态”卡片上的“复制报告”。"
 L["Stopped by an error, so these windows are left as the game draws them."] = "因出错而停止，这些窗口保持游戏原本的样子。"
+L["Vendor Price in Item Tooltips"] = "物品提示中的商店售价"
+L["the game's sell price, one item's with Shift"] = "游戏自带的售价，按住 Shift 显示单个物品的价格"

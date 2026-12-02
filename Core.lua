@@ -660,8 +660,28 @@ end
 -- Titles, text and small text need nothing here: an addon tooltip made from the game's tooltip
 -- template draws with the game's three tooltip fonts, which DaylightUI sets to the Tooltip
 -- sizes and fonts itself.
+-- From 2.5.6 the border thickness follows the tooltip look as DaylightUI draws its own
+-- (DaylightUI_Tooltip/Tooltip.lua:108 Tip.FlatPx, handed to the shell at :212 and :282 as a
+-- function of General's thickness, which Style.lua shellBorderPx calls): the tooltips' own number
+-- with their own look on, else 1 px in Very simple and 3 px in Simple and Rich. Very simple also
+-- has a colored line along the top (ns.TipLight).
+local TIP_FLAT_PX, TIP_VERY_SIMPLE_PX = 3, 1
+local function TipFlatPx(g)
+	local Style = LookStyle()
+	if Style then
+		local ok, own = pcall(Style.LookOwn, "Tooltip")
+		if ok and own == true then return g end
+	end
+	if ns.TipVerySimple() then return TIP_VERY_SIMPLE_PX end
+	return TIP_FLAT_PX
+end
+
 function ns.TipLook()
-	if LookStyle() then return { flat = true, noBevel = true, look = "Tooltip" } end
+	if LookStyle() then
+		local look = { flat = true, noBevel = true, look = "Tooltip" }
+		if ns.DaylightAtLeast(2, 5, 6) then look.borderPx = TipFlatPx end
+		return look
+	end
 	local look = { flat = true, noBevel = true, bgAlpha = ns.TipAlpha() }
 	if ns.DaylightAtLeast(2, 0) then
 		look.borderPx = ns.TipBorder()
@@ -669,6 +689,94 @@ function ns.TipLook()
 		look.borderPx = 3
 	end
 	return look
+end
+
+-- Whether DaylightUI's tooltips are in its Very simple look (2.5.6: Tooltip style "verysimple",
+-- DaylightUI_Tooltip/Options.lua:125). API.TooltipStyle says "simple" for it too, so the setting is
+-- read the supported way (API.GetSetting), while API.TooltipStyle says DaylightUI draws tooltips.
+function ns.TipVerySimple()
+	if not ns.TipStyle() then return false end
+	local ok, style = pcall(API.GetSetting, "Tooltip", "style")
+	return ok and style == "verysimple"
+end
+
+-- Very simple's colored line along a tooltip's top, inside its border, as DaylightUI draws it on
+-- its own tooltips (DaylightUI_Tooltip/Tooltip.lua Tip.PaintLight, 2 px high, Rich/Panel.lua:30):
+-- an addon's tooltip has no unit or item to color it, so it's the accent (DaylightUI's accent pair
+-- when it has one). Hidden in the other looks. ns.TipLight(frame) after the frame's shell is put
+-- on (ns.SkinTip does both); the lines are painted again as the look or the accent changes.
+local TIP_LIGHT_H = 2
+local tipLights = setmetatable({}, { __mode = "k" })   -- frame -> its line
+local function PaintTipLight(frame, t)
+	if not (ns.TipVerySimple() and ns.Usable(frame)) then
+		t:Hide()
+		return
+	end
+	local Style = LookStyle()
+	local edge = 1
+	if Style and type(Style.BorderPx) == "function" and type(DUI.Pixel) == "table" and type(DUI.Pixel.Px) == "function" then
+		local ok, px = pcall(function() return DUI.Pixel.Px(frame, Style.BorderPx(frame)) end)
+		if ok and type(px) == "number" then edge = px end
+	end
+	if t.edge ~= edge then
+		t.edge = edge
+		t:ClearAllPoints()
+		t:SetPoint("TOPLEFT", t:GetParent(), "TOPLEFT", edge, -edge)
+		t:SetPoint("TOPRIGHT", t:GetParent(), "TOPRIGHT", -edge, -edge)
+		t:SetHeight(TIP_LIGHT_H)
+	end
+	local lo, hi
+	if Style and type(Style.AccentPair) == "function" then
+		local ok, a, b = pcall(Style.AccentPair)
+		if ok and type(a) == "table" and type(b) == "table" then lo, hi = a, b end
+	end
+	t:SetColorTexture(1, 1, 1, 1)
+	if lo and type(CreateColor) == "function" and t.SetGradient then
+		pcall(t.SetGradient, t, "HORIZONTAL", CreateColor(lo[1], lo[2], lo[3], 1), CreateColor(hi[1], hi[2], hi[3], 1))
+	else
+		local ar, ag, ab = 1, 1, 1
+		if Style and type(Style.Accent) == "function" then
+			local ok, r, g, b = pcall(Style.Accent)
+			if ok and type(r) == "number" then ar, ag, ab = r, g, b end
+		end
+		t:SetColorTexture(ar, ag, ab, 1)
+	end
+	t:Show()
+end
+
+function ns.TipLight(frame)
+	if not ns.Usable(frame) then return end
+	local t = tipLights[frame]
+	if not t then
+		if not ns.TipVerySimple() then return end
+		local Style = LookStyle()
+		local host = frame
+		if Style and type(Style.GetShell) == "function" then
+			local ok, s = pcall(Style.GetShell, frame)
+			if ok and ns.Usable(s) then host = s end
+		end
+		t = host:CreateTexture(nil, "OVERLAY", nil, 7)
+		tipLights[frame] = t
+	end
+	PaintTipLight(frame, t)
+end
+
+-- An addon's tooltip in DaylightUI's tooltip look: its shell (ns.TipLook, or look) and Very
+-- simple's top line.
+function ns.SkinTip(frame, look)
+	Guard(API.Skin, frame, look or ns.TipLook())
+	Guard(ns.TipLight, frame)
+end
+
+local function RepaintTipLights()
+	for frame, t in pairs(tipLights) do Guard(PaintTipLight, frame, t) end
+end
+me.On("StyleChanged", RepaintTipLights)
+me.On("SettingChanged", function(scope, path)
+	if ns.TipLookChanged(scope, path) then RepaintTipLights() end
+end)
+if type(me.On) == "function" then
+	pcall(me.On, "TooltipStyleChanged", RepaintTipLights)
 end
 
 -- DaylightUI's tooltip look (2.0, API 1.12): "rich" (its own cards over the game's main and

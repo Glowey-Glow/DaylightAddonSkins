@@ -421,6 +421,7 @@ L["Replace Tracker"] = "추적기 대신"
 L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "풍부하게"
 L["Simple"] = "간단하게"
+L["Very Simple"] = "아주 간단하게"
 L["Under Tracker"] = "추적기 아래"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -478,3 +479,5 @@ L["%s's skin will try again after a reload."] = "%s 스킨을 /reload 후 다시
 L["The game windows' skin will try again after a reload."] = "게임 창 스킨을 /reload 후 다시 시도합니다."
 L["Couldn't dress %s: it hit an error again, so its windows are left as they are. Use Copy Report on the Status card when you ask for help."] = "%s에 스킨을 입히지 못했습니다. 다시 오류가 나서 창을 그대로 둡니다. 도움을 요청할 때 상태 카드의 보고서 복사를 사용하세요."
 L["Stopped by an error, so these windows are left as the game draws them."] = "오류로 멈춰서 이 창들은 게임이 그리는 그대로 둡니다."
+L["Vendor Price in Item Tooltips"] = "아이템 툴팁의 상점 판매 가격"
+L["the game's sell price, one item's with Shift"] = "게임의 판매 가격, Shift를 누르면 아이템 하나의 가격"

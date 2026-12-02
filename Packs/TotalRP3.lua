@@ -836,6 +836,7 @@ local function Tooltip(tip, Kit)
 	local look = TipLook()
 	local shell = API.Skin(tip, look)
 	ns.Shell(tip, look, KEY)
+	ns.Guard(ns.TipLight, tip)
 	tips[tip] = true
 	local function settle(self)
 		if not ns.Enabled(KEY) then return end
@@ -853,7 +854,7 @@ end
 ns.me.On("SettingChanged", function(scope, path)
 	if not ns.TipLookChanged(scope, path) or not ns.DaylightAtLeast(2, 0) or not ns.Enabled(KEY) then return end
 	for tip in pairs(tips) do
-		if ns.Usable(tip) then ns.Shell(tip, TipLook(), KEY) end
+		if ns.Usable(tip) then ns.Shell(tip, TipLook(), KEY); ns.Guard(ns.TipLight, tip) end
 	end
 end)
 

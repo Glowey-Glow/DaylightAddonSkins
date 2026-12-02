@@ -283,7 +283,7 @@ local function Tip(tip)
 	local Kit = ns.Kit
 	if not (Kit and Kit.ShellOf and Kit.ShellOf(tip)) then
 		ours[tip] = true
-		ns.Guard(API.Skin, tip, TipLook())
+		ns.SkinTip(tip, TipLook())
 	end
 	ns.ScriptOnce(tip, "OnShow", function(self)
 		Settle(self)
@@ -323,7 +323,7 @@ local function QTip(tip)
 	if not qtShelled[tip] then
 		qtShelled[tip] = true
 		ours[tip] = true
-		ns.Guard(API.Skin, tip, TipLook())
+		ns.SkinTip(tip, TipLook())
 	end
 	Settle(tip)
 	QTipClose(tip)
@@ -334,7 +334,7 @@ end
 local function Reopacity()
 	local look = TipLook()
 	for tip in pairs(ours) do
-		if ns.Usable(tip) then ns.Guard(API.Skin, tip, look) end
+		if ns.Usable(tip) then ns.SkinTip(tip, look) end
 	end
 end
 

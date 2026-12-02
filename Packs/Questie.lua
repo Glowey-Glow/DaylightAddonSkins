@@ -593,8 +593,6 @@ end
 -- show and the shell kept just under the tooltip.
 -- ---------------------------------------------------------------------------------------------
 
-local API = ns.API
-
 -- (ns.TipLook, Core.lua: from Daylight UI 2.0 the border is the tooltips' own size or General's,
 -- 2.0 DaylightUI_Tooltip\Tooltip.lua:61-64 and :144; before 2.0 the fixed 3 px, 1.9.6
 -- Tooltip.lua:28. Gate: ns.DaylightAtLeast(2, 0), in ns.TipLook.)
@@ -622,7 +620,7 @@ local function Tip(tip)
 	local Kit = ns.Kit
 	if not (Kit and Kit.ShellOf and Kit.ShellOf(tip)) then
 		ownTips[tip] = true
-		ns.Guard(API.Skin, tip, TipLook())
+		ns.SkinTip(tip, TipLook())
 	end
 	ns.ScriptOnce(tip, "OnShow", Settle, KEY)
 	Settle(tip)
@@ -662,7 +660,7 @@ ns.me.On("SettingChanged", function(scope, path)
 	if not ns.TipLookChanged(scope, path) or not ns.Enabled(KEY) or next(ownTips) == nil then return end
 	local look = TipLook()
 	for tip in pairs(ownTips) do
-		if ns.Usable(tip) then ns.Guard(API.Skin, tip, look) end
+		if ns.Usable(tip) then ns.SkinTip(tip, look) end
 	end
 end)
 

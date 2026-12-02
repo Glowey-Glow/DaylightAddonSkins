@@ -418,27 +418,23 @@ local function HomeScale()
 	return type(v) == "number" and v > 0 and v or 1
 end
 
+-- (Put away and given back the way Daylight UI's watchdog accepts: Packs/RXPGuides.lua PutAway.)
 local function TrackerBack()
-	local a = state.away
-	if not a then return end
-	if InCombatLockdown() then
+	if not state.away then return end
+	if not D.GiveBack(state.away) then
 		state.pending = true
 		return
 	end
 	state.away = nil
-	if a.own and not D.TrackerWanted() then return end
-	if ns.Usable(a.holder) then a.holder:Show() end
-	if ns.Usable(a.items) then a.items:Show() end
 end
 
 local function TrackerAway(t)
-	if InCombatLockdown() then
+	local a = D.PutAway(t, state.away)
+	if not a then
 		state.pending = true
 		return
 	end
-	state.away = { holder = t.holder, items = t.items, own = t.own }
-	if ns.SafeBool(t.holder:IsShown(), true) then t.holder:Hide() end
-	if ns.Usable(t.items) and ns.SafeBool(t.items:IsShown(), true) then t.items:Hide() end
+	state.away = a
 end
 
 -- OpenXP's own spot for the card: the one it saved, else its default (UI/Card.lua).
@@ -675,7 +671,7 @@ local function WatchTracker()
 		end
 	end
 	if t.own then
-		for _, kid in ipairs({ t.holder:GetChildren() }) do Watch(kid) end
+		for _, kid in ipairs(D.Kids(t.holder)) do Watch(kid) end
 	end
 	local okP, panel = pcall(ns.API.GetFrame, "infopanel")
 	if okP then Watch(panel) end

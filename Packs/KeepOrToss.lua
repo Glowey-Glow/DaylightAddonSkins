@@ -186,7 +186,7 @@ local function Settle()
 	if dress and not cardShell then
 		cardShell = CreateFrame("Frame", nil, card)
 		cardShell:SetAllPoints(card)
-		ns.Guard(API.Skin, cardShell, TipLook())
+		ns.SkinTip(cardShell, TipLook())
 	end
 	if cardShell then
 		cardShell:SetShown(dress)
@@ -230,7 +230,7 @@ end
 -- module switched: it's dressed or given back.
 ns.me.On("SettingChanged", function(scope, path)
 	if not card then return end
-	if cardShell and ns.TipLookChanged(scope, path) then ns.Guard(API.Skin, cardShell, TipLook()) end
+	if cardShell and ns.TipLookChanged(scope, path) then ns.SkinTip(cardShell, TipLook()) end
 	ns.Guard(Settle)
 end)
 
