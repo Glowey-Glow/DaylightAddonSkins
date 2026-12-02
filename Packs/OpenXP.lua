@@ -33,7 +33,7 @@
 -- and again on every show for rows made since. The card's lines, made as steps come, are dressed
 -- after each layout (the card's own SetSize call, which every Card.Refresh makes).
 --
--- The dock (a choice on the All Windows page, under OpenXP): Off; Under Tracker (the card hangs
+-- The dock (a choice on the Guide Docks page, under OpenXP): Off; Under Tracker (the card hangs
 -- under the quest list at its width, as wide as the minimap's panel when the tracker hangs under
 -- the minimap); Replace Tracker (the card takes the tracker's place, the tracker put away). The
 -- card sizes itself and puts its own size back whenever it changes (UI/Card.lua OnSizeChanged), so
@@ -78,7 +78,7 @@ local function Loaded()
 	return A and A.IsAddOnLoaded and A.IsAddOnLoaded("OpenXP") and true or false
 end
 
--- The dock's settings, on the All Windows page in a section of their own (Options.lua), shown while
+-- The dock's settings, on the Guide Docks page in a section of their own (Options.lua), shown while
 -- OpenXP is loaded.
 function ns.OpenXPGroup()
 	return { label = "OpenXP",

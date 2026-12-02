@@ -234,7 +234,9 @@ end
 -- and from then on the pack is skipped: ns.Enabled(key) says no (every pack's hooks ask it), its
 -- watches are dropped, and its ns.Pack function isn't run after a reload. Its card on All Windows
 -- shows the error. As soon as either version changes, the record goes and the pack is tried again;
--- ns.Retry(key) (the card's right-click, /skins retry) does it by hand.
+-- ns.Retry(key) (the card's Try Again or right-click, /skins retry) does it by hand. A pack tried
+-- again by hand waits for a reload (ns.Pending: its card says Reload Needed); one that breaks again
+-- after that reload says "again" in chat (DaylightAddonSkinsDB.retried, read at the next load).
 -- Which pack an error belongs to: the key it ran under when known, else the first of this plugin's
 -- Packs files in the error and its stack (each file is the pack of the first target it registers;
 -- the Blizzard* files without one are the game windows').
@@ -247,6 +249,18 @@ local fileKey = {}       -- "Questie" (Packs/Questie.lua) -> its target key
 
 local debugstack = _G.debugstack
 local CHAT = "|cffa335eeAddon Skins|r: "
+
+-- One line in chat, after this plugin's name (the chat lines of the broken-skin card and the
+-- choice window).
+function ns.Say(text)
+	local f = _G.DEFAULT_CHAT_FRAME
+	if type(f) == "table" and type(f.AddMessage) == "function" then f:AddMessage(CHAT .. tostring(text)) end
+end
+
+-- Tried again by hand this session, waiting for a reload (key -> true); and the ones tried again by
+-- hand before this reload (from the saved variables: a new error from one of them says "again").
+ns.retryPending = {}
+ns.retriedBefore = {}
 
 -- "Questie" for a path to this plugin's Packs/Questie.lua in an error or a stack. The game cuts a
 -- long path's start to "..." ("...ddonSkins/Packs/Questie.lua"): what's left must end the way this
@@ -343,6 +357,26 @@ function ns.AnyFailed()
 	return next(failedNow) ~= nil
 end
 
+-- The names of the packs off after an error, A to Z.
+function ns.FailedNames()
+	local list = {}
+	for key in pairs(failedNow) do list[#list + 1] = ns.targets[key] or key end
+	table.sort(list, function(a, b) return a:lower() < b:lower() end)
+	return list
+end
+
+-- Whether `key` was tried again by hand this session and waits for a reload; the count of those.
+function ns.Pending(key)
+	return key ~= nil and ns.retryPending[key] == true and not failedNow[key]
+end
+function ns.PendingCount()
+	local n = 0
+	for key in pairs(ns.retryPending) do
+		if not failedNow[key] then n = n + 1 end
+	end
+	return n
+end
+
 -- "until Questie or Addon Skins updates" in a sentence: the game for its own windows.
 function ns.RetryWhen(key)
 	if IsGame(key) then return ns.L["Retried when the game or Addon Skins updates."] end
@@ -365,7 +399,12 @@ function ns.Fail(key, err)
 	if db then db[key] = rec end
 	local L = ns.L
 	local label = ns.targets[key] or key
-	if IsGame(key) then
+	-- (Tried again by hand before this reload, and broken again.)
+	local again = ns.retriedBefore[key]
+	ns.retriedBefore[key] = nil
+	if again then
+		ns.Say(string.format(L["Couldn't dress %s: it hit an error again, so its windows are left as they are. Use Copy Report on the Status card when you ask for help."], label))
+	elseif IsGame(key) then
 		print(CHAT .. string.format(L["Couldn't dress %s: it hit an error, so it's left as it is until the game or Addon Skins updates. /skins status has the details."], label))
 	else
 		print(CHAT .. string.format(L["Couldn't dress %s: it hit an error, so it's left as it is until %s or Addon Skins updates. /skins status has the details."], label, label))
@@ -376,13 +415,20 @@ function ns.Fail(key, err)
 end
 
 -- `key`'s pack tried again (after a reload: its windows were left as they were). Nothing when
--- it isn't off.
-function ns.Retry(key)
+-- it isn't off. quiet: only the record goes (its switch was turned off), nothing waits for a reload.
+function ns.Retry(key, quiet)
 	local was = failedNow[key]
 	failedNow[key] = nil
 	local db, all = FailedDB()
 	if db then db[key] = nil end
 	if all and all.testFail == key then all.testFail = nil end
+	if was and not quiet then
+		ns.retryPending[key] = true
+		if all then
+			if type(all.retried) ~= "table" then all.retried = {} end
+			all.retried[key] = true
+		end
+	end
 	if was then StatusChanged() end
 	return was ~= nil
 end
@@ -444,7 +490,12 @@ svWatch:SetScript("OnEvent", function(self, _, name)
 	if name ~= ADDON then return end
 	self:UnregisterEvent("ADDON_LOADED")
 	svLoaded = true
-	local db = FailedDB()
+	local db, all = FailedDB()
+	-- (The packs tried again by hand before this reload: read once, then forgotten.)
+	if type(all.retried) == "table" then
+		for key in pairs(all.retried) do ns.retriedBefore[key] = true end
+	end
+	all.retried = nil
 	local again = {}
 	local ours = ns.OurVersion()
 	for key, rec in pairs(db) do

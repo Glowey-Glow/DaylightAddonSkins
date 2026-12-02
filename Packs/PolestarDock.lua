@@ -1,5 +1,5 @@
 -- Polestar (GPL-3): its guide window docked to the quest tracker, the way RestedXP's guide is
--- (Packs/RXPGuides.lua), a choice on the All Windows page (Polestar, Guide Window):
+-- (Packs/RXPGuides.lua), a choice on the Guide Docks page (Polestar, Guide Window):
 --   * Off: the window stays where you put it (the default).
 --   * Under Tracker: it hangs under the quest list at the list's width (the minimap panel's under
 --     the minimap), and follows it as the list grows, shrinks or moves.

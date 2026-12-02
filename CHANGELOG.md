@@ -1,5 +1,13 @@
 # Addon Skins (DaylightUI Plugin)
 
+## Pilot (not released)
+- Options split into four pages: All Windows (the switch grids only, one Reload Interface on the Addons card), Guide Docks (RestedXP Guides, OpenXP, Polestar; the page is hidden while none of them is loaded), Look and Feel (unchanged) and Help (Status first, then Overlaps With Other Addons, Updates and Daylight UI Override with Show the Choices Again). No setting moved or reset.
+- Game window names are plain: Alerts, Battleground Map, Calendar, Character, Game Master Chat, Gossip, Help, Loot, Mail, Vendor, Other Windows, Player vs. Player, Quests, Raid, Reporting, Popups, Trainer.
+- The Auto Skinner note says it in one plain sentence; its card is hidden while it has found nothing.
+- Broken skins: a card whose skin hit an error keeps your switch (drawn at half strength) and shows an Error tag and a Try Again link the controller can reach (right-click still works). After Try Again the card says Reload Needed. A line at the top of All Windows names the broken skins with Try Again for all of them, then turns into Reload Interface while they wait for a reload. When the game windows' skin breaks, the Blizzard card says so with its own line and Try Again. A skin that breaks again after a Try Again says "again" in chat and points to Copy Report.
+- The choice window: one sentence at the top, each row picks between two named sides ("Daylight UI" or the addon), "Needs a reload." ends the line that needs one, long names put the picker under the name and the line wraps, the correct way back (Look and Feel > Extras, with the addon picked under Applies To; "Glowey's" first when Glowey's plugins are folded) sits above the buttons, and Daylight UI's scroll bar (drag, track click, wheel, right stick). On a controller the D-pad steps between the sides and A says Pick.
+- Chat lines start with a capital letter.
+
 ## 1.21.0
 - Spoken: Daylight UI 2.5.3 dresses Spoken itself (Window Skins, Spoken). While that's on, its windows are left to Daylight UI instead of being dressed twice: the narrator windows, the Small one's menu, the subtitles, the welcome, narrator and contribute windows, the profile window, its questions, the minimap menu, the Compendium and the Places panel. Spoken's buttons on the game's quest, gossip, book and map windows, the Places side tab and the Compendium's controller filter menu are still dressed here. Switch Daylight UI's Spoken skin off to have Addon Skins dress all of it again.
 - Windows that keep a look of their own (Look and Feel, not following Daylight UI) now take Daylight UI 2.4.5's General Border color (Accent, Class or one color) instead of always the dark outline.

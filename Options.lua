@@ -167,10 +167,13 @@ local function addonPage(addon)
 		groups = groups }
 end
 
+-- All Windows: the switches only. The line at the top shows only while a skin is off after an
+-- error or waits for a reload (Grid.lua, ns.BrokenLine); one Reload Interface, on the Addons card.
 local pages = {
 	{ id = "addons", label = L["All Windows"],
 	  desc = L["Pick which windows get the Daylight UI look. Reload to apply changes."],
 	  groups = {
+		{ label = "", bare = true, items = { ns.BrokenLine() } },
 		-- The switches: one grid per section (Grid.lua), each card the page's full width.
 		{ label = L["Addons"], wide = true,
 		  desc = L["Your addons this plugin can dress. One you don't have shows a link to get it."],
@@ -178,32 +181,15 @@ local pages = {
 		{ label = L["Blizzard"], wide = true,
 		  desc = L["The game's own windows, each with a switch of its own."],
 		  items = { ns.SkinGrid("blizzard") } },
-		-- Addons with no pack, found on their own (Auto.lua): off until turned on.
+		-- Addons with no pack, found on their own (Auto.lua): off until turned on. (Hidden while it
+		-- found nothing: the grid row's own hidden, Grid.lua.)
 		{ label = ns.AutoTitle(), wide = true,
-		  desc = L["Addons without a skin of their own: a basic Daylight UI look, off until you turn one on."] .. " "
-			.. L["Auto Skinning is in beta and may not skin your addon that is not yet supported properly. These are not bugs, it's a beta test."],
-		  hidden = function() return not (ns.AutoAddons and #ns.AutoAddons() > 0) end,
+		  desc = L["Addons without a skin of their own get a basic Daylight UI look, off until you turn one on."] .. " "
+			.. L["It's still being tested, so some windows may not look right yet."],
 		  items = { ns.SkinGrid("auto") } },
-		{ label = L["Daylight UI Override"],
-		  desc = L["When your addons do something Daylight UI already does, Daylight UI handles it unless you picked the addon. On Look and Feel, each addon's settings have a switch per feature and a button to give everything back."],
-		  items = {
-			-- The button alone, centered under the text: no name of its own (it would only say the
-			-- button's words again); the button's words are its text.
-			{ type = "button", label = "", text = L["Show the Choices Again"],
-			  desc = L["Opens the window from your first login, with every feature and your current picks."],
-			  func = function() if ns.ShowChoices then ns.ShowChoices(true) end end,
-			  built = function(b, row)
-				local function centre()
-					b:ClearAllPoints()
-					b:SetPoint("CENTER", row, "CENTER", 0, 0)
-				end
-				-- (After the row has put its control on the right.)
-				C_Timer.After(0, centre)
-				row:HookScript("OnShow", function() C_Timer.After(0, centre) end)
-			  end },
-		} },
 	  } },
 }
+
 -- Look and Feel: every addon's look on one page, in DaylightUI's page tabs (only the open tab's
 -- cards are drawn, under the tab row). General: the switch for all windows and DaylightUI's own
 -- look (its font, accent and window rows, on its own settings: Grid.lua, ns.DaylightLookGroups).
@@ -271,17 +257,57 @@ pages[#pages + 1] = { id = "look", label = L["Look and Feel"],
 	desc = L["Fonts, text, accent and window looks for each addon you dress."],
 	groups = looks }
 
--- RestedXP's guide dock (Packs/RXPGuides.lua), on the first page while RestedXP Guides is loaded.
-if ns.RXPGroup and pages[1] then table.insert(pages[1].groups, ns.RXPGroup()) end
--- OpenXP's guide card dock (Packs/OpenXP.lua), there too while OpenXP is loaded.
-if ns.OpenXPGroup and pages[1] then table.insert(pages[1].groups, ns.OpenXPGroup()) end
--- Polestar's guide window dock (Packs/PolestarDock.lua), there too while Polestar is loaded.
-if ns.PolestarGroup and pages[1] then table.insert(pages[1].groups, ns.PolestarGroup()) end
--- The "Tell me when a newer version is out" switch (Update.lua), on the first page.
-if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup()) end
--- The "Overlaps With Other Addons" window of every Glowey addon (GloweyLib Clash.lua; rows: Clashes.lua).
-if ns.ClashGroup and pages[1] then table.insert(pages[1].groups, ns.ClashGroup()) end
--- Where each addon stands, the report to copy and the way to retry broken skins (Status.lua).
-if ns.StatusGroup and pages[1] then table.insert(pages[1].groups, ns.StatusGroup()) end
+-- Guide Docks: RestedXP's guide (Packs/RXPGuides.lua), OpenXP's guide card (Packs/OpenXP.lua) and
+-- Polestar's guide window (Packs/PolestarDock.lua), each card shown while its addon is loaded (its
+-- rows' own hidden); the page itself is hidden while none of the three is (a page's hidden: Daylight
+-- UI's Options/Registry.lua pageShown, passed on by RegisterModule and by GloweyLib's Hub.lua).
+local GUIDES = { "RXPGuides", "OpenXP", "Polestar" }
+local function NoGuide()
+	local A = C_AddOns
+	if not (A and A.IsAddOnLoaded) then return true end
+	for _, folder in ipairs(GUIDES) do
+		if A.IsAddOnLoaded(folder) then return false end
+	end
+	return true
+end
+local docks = {}
+if ns.RXPGroup then docks[#docks + 1] = ns.RXPGroup() end
+if ns.OpenXPGroup then docks[#docks + 1] = ns.OpenXPGroup() end
+if ns.PolestarGroup then docks[#docks + 1] = ns.PolestarGroup() end
+if #docks > 0 then
+	table.insert(pages, 2, { id = "docks", label = L["Guide Docks"],
+		desc = L["Dock a guide window to the quest tracker, under it or in its place."],
+		hidden = NoGuide, groups = docks })
+end
+
+-- Help: where each addon stands, the report to copy and the way to retry broken skins (Status.lua)
+-- first, then the "Overlaps With Other Addons" window of every Glowey addon (GloweyLib Clash.lua;
+-- rows: Clashes.lua), the "Tell me when a newer version is out" switch (Update.lua) and the choice
+-- window again (Choices.lua).
+local help = {}
+if ns.StatusGroup then help[#help + 1] = ns.StatusGroup() end
+if ns.ClashGroup then help[#help + 1] = ns.ClashGroup() end
+if ns.UpdateGroup then help[#help + 1] = ns.UpdateGroup() end
+help[#help + 1] = { label = L["Daylight UI Override"],
+	desc = L["When your addons do something Daylight UI already does, Daylight UI handles it unless you picked the addon. On Look and Feel, each addon's settings have a switch per feature and a button to give everything back."],
+	items = {
+		-- The button alone, centered under the text: no name of its own (it would only say the
+		-- button's words again); the button's words are its text.
+		{ type = "button", label = "", text = L["Show the Choices Again"],
+		  desc = L["Opens the window from your first login, with every feature and your current picks."],
+		  func = function() if ns.ShowChoices then ns.ShowChoices(true) end end,
+		  built = function(b, row)
+			local function centre()
+				b:ClearAllPoints()
+				b:SetPoint("CENTER", row, "CENTER", 0, 0)
+			end
+			-- (After the row has put its control on the right.)
+			C_Timer.After(0, centre)
+			row:HookScript("OnShow", function() C_Timer.After(0, centre) end)
+		  end },
+	} }
+pages[#pages + 1] = { id = "help", label = L["Help"],
+	desc = L["Fix a skin that broke, copy a report, and pick which addon does what."],
+	groups = help }
 
 ns.RegisterSettings(pages)

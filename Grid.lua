@@ -234,32 +234,175 @@ end
 -- The grid: an options "custom" row
 -- ---------------------------------------------------------------------------------------------
 
+-- What Try Again does, and when the skin is tried again without it.
+local function TryAgainWhen(key)
+	if ns.IsGameTarget(key) then
+		return L["Try Again starts it at your next reload. If you don't, it tries again when the game or Addon Skins updates."]
+	end
+	return string.format(L["Try Again starts it at your next reload. If you don't, it tries again when %s or Addon Skins updates."],
+		ns.targets[key] or key)
+end
+
+-- "Dungeon Journal's skin will try again after a reload." (the game's windows: their own line)
+local function WillTryAgain(key)
+	if key == "Blizzard" then return L["The game windows' skin will try again after a reload."] end
+	return string.format(L["%s's skin will try again after a reload."], ns.targets[key] or key)
+end
+
+-- Try Again on a card (or its right-click): the record goes, the skin runs at the next reload.
+local function RetryKey(key)
+	if ns.Failed(key) and ns.Retry(key) then
+		ns.Say(WillTryAgain(key))
+		return true
+	end
+	return false
+end
+ns.RetryCard = RetryKey
+
+-- The options window laid out again (a broken skin's tag, the line at the top of All Windows):
+-- Daylight UI's own refresh (DaylightUI\Options\Panel.lua Panel.Refresh), once on the next frame,
+-- only while the window is open and out of a fight.
+local refreshing = false
+local function RefreshOptions()
+	if refreshing then return end
+	refreshing = true
+	C_Timer.After(0, function()
+		refreshing = false
+		if InCombatLockdown() then return end
+		local P = type(DUI) == "table" and rawget(DUI, "OptionsPanel")
+		if type(P) ~= "table" or type(P.IsShown) ~= "function" or type(P.Refresh) ~= "function" then return end
+		local ok, shown = pcall(P.IsShown)
+		if ok and shown then pcall(P.Refresh) end
+	end)
+end
+
+-- A warning band: a faint fill and a 1 px edge in the warning ink (the Error and Reload Needed
+-- tags, the line at the top of All Windows, the Blizzard card's line).
+local function WarnBand(f, fill, edge)
+	local bg = f:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	ns.Tint(bg, "WARN", fill or 0.15)
+	local function side(a1, a2, w, h)
+		local t = f:CreateTexture(nil, "BORDER")
+		t:SetPoint(a1)
+		t:SetPoint(a2)
+		if w then t:SetWidth(w) else t:SetHeight(h) end
+		ns.Tint(t, "WARN", edge or 0.6)
+	end
+	side("TOPLEFT", "TOPRIGHT", nil, 1)
+	side("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1)
+	side("TOPLEFT", "BOTTOMLEFT", 1, nil)
+	side("TOPRIGHT", "BOTTOMRIGHT", 1, nil)
+end
+
+-- A small tag ("Error", "Reload Needed") in the warning ink.
+local TAG_H = 18
+local function MakeTag(parent)
+	local t = CreateFrame("Frame", nil, parent)
+	t:SetHeight(TAG_H)
+	WarnBand(t, 0.18, 0.6)
+	t.text = API.Text(t, "small", "CENTER")
+	t.text:SetPoint("CENTER", 0, 0)
+	t.text:SetWordWrap(false)
+	Ink(t.text, "WARN")
+	function t.Set(text)
+		t.text:SetText(text)
+		t.need = Width(t.text, text) + 12
+		t.text:SetWidth(t.need)
+		t:SetWidth(t.need)
+	end
+	t:Hide()
+	return t
+end
+
+-- "Try Again" as a link in the accent, as "Get Addon" is (a button: the D-pad stops on it).
+local function MakeAgain(parent, onClick, tipTitle, tipText)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetHeight(CELL_H)
+	b.text = API.Text(b, "body", "LEFT")
+	b.text:SetPoint("LEFT", 0, 0)
+	b.text:SetWordWrap(false)
+	b.text:SetText(L["Try Again"])
+	b.need = Width(b.text, L["Try Again"])
+	b.text:SetWidth(b.need + 2)
+	b:SetWidth(b.need + 2)
+	b.line = b:CreateTexture(nil, "ARTWORK")
+	b.line:SetHeight(1)
+	b.line:SetPoint("TOPLEFT", b.text, "BOTTOMLEFT", 0, -2)
+	b.line:SetPoint("TOPRIGHT", b.text, "BOTTOMRIGHT", 0, -2)
+	b.line:Hide()
+	ns.Tint(b.line, "pop", 0.8)
+	Ink(b.text, "pop")
+	b:SetScript("OnEnter", function(self)
+		self.line:Show()
+		ns.Untrack(self.text)
+		self.text:SetTextColor(1, 1, 1)
+		ns.Tip(self, tipTitle(), tipText())
+	end)
+	b:SetScript("OnLeave", function(self)
+		self.line:Hide()
+		Ink(self.text, "pop")
+		GameTooltip:Hide()
+	end)
+	b:SetScript("OnClick", onClick)
+	b:Hide()
+	return b
+end
+
 local function Tip(owner, item)
 	ns.TipLines(owner, function(t)
 		t.Line(item.label, "TITLE")
 		if item.tip then t.Line(item.tip, "TEXT", true) end
-		-- A pack off after an error: what it was, and when it's tried again.
+		-- A pack off after an error: what it was, and what Try Again does.
 		local rec = ns.Failed(item.key)
 		if rec then
-			t.Line(L["This skin hit an error and is off for now:"], "WARN", true)
+			t.Line(L["Stopped by an error, so its windows are left as they are:"], "WARN", true)
 			t.Line(rec.err, "VALUE", true)
-			t.Line(ns.RetryWhen(item.key), "TEXT", true)
-			t.Line(L["Right-click to try it again after a reload."], "pop", true)
-		elseif item.notHere then
-			t.Line(L["Not enabled on this character."], "OFF", true)
+			t.Line(TryAgainWhen(item.key), "TEXT", true)
+			return
 		end
+		if ns.Pending(item.key) then
+			t.Line(WillTryAgain(item.key), "WARN", true)
+			return
+		end
+		if item.notHere then t.Line(L["Not enabled on this character."], "OFF", true) end
 		t.Line(L["Takes hold after a reload."], "LABEL", true)
 	end)
 end
 
-local function PaintCell(c)
-	local on = Get(c.item.key)
-	c.switch.SetOn(on)
-	if ns.Failed(c.item.key) then
-		Ink(c.name, "WARN")
-	else
-		Ink(c.name, c.item.missing and "TEXT" or "VALUE", c.item.missing and 0.55 or 1)
+-- The game windows' own switches while the game windows' skin is off after an error.
+-- A card's switch set. Turned off while its skin is off after an error (or waits for a reload):
+-- nothing is left to try again, so the record and the wait go too.
+local function SetSwitch(key, on)
+	Set(key, on)
+	if on then return end
+	if ns.Failed(key) then ns.Retry(key, true) end
+	if ns.retryPending[key] then
+		ns.retryPending[key] = nil
+		RefreshOptions()
 	end
+end
+
+local function GameDown(key)
+	return type(key) == "string" and key:sub(1, 6) == "blizz." and ns.Failed("Blizzard") ~= nil
+end
+
+local function PaintCell(c)
+	local key = c.item.key
+	local on = Get(key)
+	c.switch.SetOn(on)
+	-- A skin off after an error keeps the player's choice, drawn at half strength; the tag says why.
+	local failed = ns.Failed(key) ~= nil
+	local pending = not failed and on and ns.Pending(key)
+	c.switch:SetAlpha(((failed or GameDown(key)) and on) and 0.45 or 1)
+	Ink(c.name, c.item.missing and "TEXT" or "VALUE", c.item.missing and 0.55 or 1)
+	if failed then
+		c.tag.Set(L["Error"])
+	elseif pending then
+		c.tag.Set(L["Reload Needed"])
+	end
+	c.tag:SetShown(failed or pending)
+	c.again:SetShown(failed)
 	if c.link then
 		if c.link.hot then
 			ns.Untrack(c.link.text)
@@ -278,21 +421,21 @@ local function MakeCell(row, item)
 	c.switch = API.Switch(c)
 	c.switch:SetPoint("LEFT", 0, 0)
 	local function flip()
-		Set(item.key, not Get(item.key))
+		SetSwitch(item.key, not Get(item.key))
 		PaintCell(c)
 	end
 	c.switch:SetScript("OnClick", flip)
-	-- Right-click on a card whose pack is off after an error: tried again (after a reload).
-	c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	c:SetScript("OnClick", function(self, button)
-		if button == "RightButton" then
-			if ns.Failed(item.key) and ns.Retry(item.key) then
-				print("|cffa335eeAddon Skins|r: " .. string.format(L["%s will be dressed again after a reload."], item.label))
-				PaintCell(c)
-				if self:IsMouseOver() then Tip(self, item) end
-			end
-			return
+	-- Try Again (or a right-click) on a card whose pack is off after an error: tried again after a
+	-- reload; the card says Reload Needed until then.
+	local function again()
+		if RetryKey(item.key) then
+			PaintCell(c)
+			if c:IsMouseOver() then Tip(c, item) end
 		end
+	end
+	c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	c:SetScript("OnClick", function(_, button)
+		if button == "RightButton" then return again() end
 		c.switch:Click()
 	end)
 	c.name = API.Text(c, "body", "LEFT")
@@ -330,6 +473,11 @@ local function MakeCell(row, item)
 		link:SetScript("OnClick", function() ns.ShowLink(item.label, item.url) end)
 		c.link = link
 	end
+	-- The Error / Reload Needed tag and Try Again, after the name (and its link).
+	c.tag = MakeTag(c)
+	c.tag:SetPoint("LEFT", c.link and c.link.text or c.name, "RIGHT", GAP, 0)
+	c.again = MakeAgain(c, again, function() return L["Try Again"] end, function() return TryAgainWhen(item.key) end)
+	c.again:SetPoint("LEFT", c.tag, "RIGHT", GAP, 0)
 	return c
 end
 
@@ -342,6 +490,8 @@ local function Need(c)
 		c.link:SetWidth(lw)
 		w = w + GAP + 2 + lw
 	end
+	if c.tag:IsShown() then w = w + GAP + (c.tag.need or 0) end
+	if c.again:IsShown() then w = w + GAP + (c.again.need or 0) + 2 end
 	return w + 18
 end
 
@@ -354,16 +504,74 @@ local function HeadButton(row, text, func)
 	return b
 end
 
--- The grids built so far: repainted when a pack fails or is tried again (its card's error look).
+-- The grids built so far: repainted when a pack fails or is tried again (its card's error look),
+-- and the options window laid out again (the tags' room, the line at the top of All Windows).
 local gridRows = setmetatable({}, { __mode = "k" })
+local PaintBand
 ns.OnStatusChange(function()
 	for row in pairs(gridRows) do
 		for _, c in ipairs(row.skinCells or {}) do PaintCell(c) end
+		if row.band then PaintBand(row) end
 	end
+	RefreshOptions()
 end)
 
--- kind: "addons" or "blizzard". The options item: one row holding the whole grid.
+-- The Blizzard card's line while the game windows' skin is off after an error (or waits for a
+-- reload): every game window skin is under one target, "Blizzard", which has no card of its own.
+local BAND_H = 32
+local function GameState()
+	if ns.Failed("Blizzard") then return "failed" end
+	if ns.Pending("Blizzard") then return "pending" end
+	return nil
+end
+
+local function MakeBand(row)
+	local band = CreateFrame("Frame", nil, row)
+	band:SetHeight(BAND_H)
+	band:SetPoint("TOPLEFT", PAD, -6)
+	band:SetPoint("TOPRIGHT", -PAD, -6)
+	WarnBand(band)
+	band.tag = MakeTag(band)
+	band.tag:SetPoint("LEFT", 8, 0)
+	band.tag:Show()
+	band.again = MakeAgain(band, function()
+		if RetryKey("Blizzard") then PaintBand(row) end
+	end, function() return L["Try Again"] end, function() return TryAgainWhen("Blizzard") end)
+	band.again:SetPoint("RIGHT", -8, 0)
+	band.text = API.Text(band, "body", "LEFT")
+	band.text:SetWordWrap(false)
+	Ink(band.text, "VALUE")
+	band:Hide()
+	row.band = band
+end
+
+PaintBand = function(row)
+	local band = row.band
+	local state = GameState()
+	if state == "failed" then
+		band.tag.Set(L["Error"])
+		band.text:SetText(L["Stopped by an error, so these windows are left as the game draws them."])
+	elseif state == "pending" then
+		band.tag.Set(L["Reload Needed"])
+		band.text:SetText(WillTryAgain("Blizzard"))
+	end
+	band.again:SetShown(state == "failed")
+	band.text:ClearAllPoints()
+	band.text:SetPoint("LEFT", band.tag, "RIGHT", GAP, 0)
+	if state == "failed" then
+		band.text:SetPoint("RIGHT", band.again, "LEFT", -GAP, 0)
+	else
+		band.text:SetPoint("RIGHT", band, "RIGHT", -8, 0)
+	end
+	band:SetShown(state ~= nil)
+end
+
+-- kind: "addons", "blizzard" or "auto". The options item: one row holding the whole grid.
 function ns.SkinGrid(kind)
+	-- (Below the Blizzard card's error line while it shows.)
+	local function Top(row)
+		return (row.band and row.band:IsShown()) and (BAND_H + 8) or 0
+	end
 	local function build(row)
 		local list = (kind == "addons" and AddonList()) or (kind == "auto" and AutoList()) or BlizzardList()
 		local cells = {}
@@ -371,20 +579,31 @@ function ns.SkinGrid(kind)
 		gridRows[row] = true
 		for i, item in ipairs(list) do cells[i] = MakeCell(row, item) end
 		local function all(on)
-			for _, c in ipairs(cells) do Set(c.item.key, on) end
+			for _, c in ipairs(cells) do SetSwitch(c.item.key, on) end
 			for _, c in ipairs(cells) do PaintCell(c) end
 		end
+		if kind == "blizzard" then MakeBand(row) end
 		local on = HeadButton(row, L["Turn All On"], function() all(true) end)
 		on:SetPoint("TOPLEFT", PAD, -6)
 		local off = HeadButton(row, L["Turn All Off"], function() all(false) end)
 		off:SetPoint("LEFT", on, "RIGHT", GAP, 0)
-		local reload = HeadButton(row, L["Reload Interface"], function() ReloadUI() end)
-		reload:SetPoint("TOPRIGHT", -PAD, -6)
+		row.headOn = on
+		-- One Reload Interface on the page: the first card's (the page's line says to reload).
+		if kind == "addons" then
+			local reload = HeadButton(row, L["Reload Interface"], function() ReloadUI() end)
+			reload:SetPoint("TOPRIGHT", -PAD, -6)
+		end
+		if row.band then PaintBand(row) end
 		for _, c in ipairs(cells) do PaintCell(c) end
 	end
 	local function height(row)
 		local cells = row.skinCells
 		if not cells then return TOP_H end
+		local top = Top(row)
+		if row.headOn then
+			row.headOn:ClearAllPoints()
+			row.headOn:SetPoint("TOPLEFT", PAD, -(6 + top))
+		end
 		local avail = (row:GetWidth() or 0) - PAD * 2
 		if avail <= 0 then avail = 640 end
 		local need = 1
@@ -394,10 +613,10 @@ function ns.SkinGrid(kind)
 		for i, c in ipairs(cells) do
 			local col, line = (i - 1) % cols, math.floor((i - 1) / cols)
 			c:ClearAllPoints()
-			c:SetPoint("TOPLEFT", row, "TOPLEFT", PAD + col * w, -(TOP_H + line * CELL_H))
+			c:SetPoint("TOPLEFT", row, "TOPLEFT", PAD + col * w, -(top + TOP_H + line * CELL_H))
 			c:SetWidth(w)
 		end
-		return TOP_H + math.ceil(#cells / cols) * CELL_H + 6
+		return top + TOP_H + math.ceil(#cells / cols) * CELL_H + 6
 	end
 	local function update(row)
 		local cells = row.skinCells
@@ -419,11 +638,89 @@ function ns.SkinGrid(kind)
 				for i, item in ipairs(list) do cells[i] = have[item.key] end
 			end
 		end
+		if row.band then PaintBand(row) end
 		for _, c in ipairs(cells) do PaintCell(c) end
 	end
 	local labels = { addons = L["Addons"], auto = ns.AutoTitle and ns.AutoTitle() or "", blizzard = L["Blizzard"] }
+	-- (The Auto Skinner's card only while it found something: Daylight UI hides a card whose rows
+	-- are all hidden; a group's own hidden isn't read.)
+	local hidden
+	if kind == "auto" then hidden = function() return not (ns.AutoAddons and #ns.AutoAddons() > 0) end end
 	return { type = "custom", label = labels[kind] or L["Blizzard"],
-		build = build, height = height, update = update }
+		build = build, height = height, update = update, hidden = hidden }
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The line at the top of All Windows: shown only while a skin is off after an error ("1 skin hit
+-- an error: Dungeon Journal." and Try Again, for all of them), or while skins tried again wait for
+-- a reload ("1 skin will try again after a reload." and Reload Interface).
+-- ---------------------------------------------------------------------------------------------
+
+local LINE_PAD = 10
+
+-- The line's words, and which state it is in ("failed" or "pending"), or nil.
+local function BrokenText()
+	local names = ns.FailedNames()
+	local n = #names
+	if n > 0 then
+		local list = names[1]
+		for i = 2, math.min(3, n) do list = string.format(L["%s, %s"], list, names[i]) end
+		if n > 3 then list = string.format(L["%s and %d more"], list, n - 3) end
+		local form = ns.Plural(n, L["%d skin hit an error: %s."], L["%d skins hit an error: %s."],
+			rawget(L, "%d skins hit an error: %s.|few"))
+		return string.format(form, n, list), "failed"
+	end
+	local p = ns.PendingCount()
+	if p > 0 then
+		local form = ns.Plural(p, L["%d skin will try again after a reload."], L["%d skins will try again after a reload."],
+			rawget(L, "%d skins will try again after a reload.|few"))
+		return string.format(form, p), "pending"
+	end
+	return nil
+end
+ns.BrokenText = BrokenText
+
+function ns.BrokenLine()
+	local function build(row)
+		local band = CreateFrame("Frame", nil, row)
+		band:SetPoint("TOPLEFT", 0, -4)
+		band:SetPoint("BOTTOMRIGHT", 0, 4)
+		WarnBand(band)
+		row.lineBand = band
+		row.again = HeadButton(band, L["Try Again"], function()
+			if ns.RetryAll() then ns.Say(L["Every skin that hit an error will be tried again after a reload."]) end
+		end)
+		row.again:HookScript("OnEnter", function(self)
+			ns.Tip(self, L["Try Again"], L["Skins that hit an error are tried again after a reload."])
+		end)
+		row.again:HookScript("OnLeave", function() GameTooltip:Hide() end)
+		row.reload = HeadButton(band, L["Reload Interface"], function() ReloadUI() end)
+		row.again:SetPoint("RIGHT", -LINE_PAD, 0)
+		row.reload:SetPoint("RIGHT", -LINE_PAD, 0)
+		row.text = API.Text(band, "body", "LEFT")
+		row.text:SetPoint("LEFT", LINE_PAD, 0)
+		row.text:SetWordWrap(true)
+		Ink(row.text, "WARN")
+	end
+	local function paint(row)
+		local text, state = BrokenText()
+		row.text:SetText(text or "")
+		row.again:SetShown(state == "failed")
+		row.reload:SetShown(state == "pending")
+		return state
+	end
+	local function height(row)
+		if not row.text then return 44 end
+		local state = paint(row)
+		local button = state == "pending" and row.reload or row.again
+		local w = row:GetWidth() or 0
+		if w <= 0 then w = 680 end
+		row.text:SetWidth(math.max(80, w - (button:GetWidth() or 96) - LINE_PAD * 3))
+		local h = math.ceil(row.text:GetStringHeight() or 14)
+		return math.max(44, h + 22)
+	end
+	return { type = "custom", label = "", build = build, height = height, update = function(row) paint(row) end,
+		hidden = function() return not (ns.AnyFailed() or ns.PendingCount() > 0) end }
 end
 
 -- ---------------------------------------------------------------------------------------------

@@ -1,9 +1,10 @@
 -- The choice window: on first load (and whenever a new conflict turns up), the features your other
--- addons do that DaylightUI already does, each with a switch: on = the addon keeps its own, off =
--- DaylightUI handles it (the default; the addon's own is switched off). Apply sets them (Core.lua, ns.Choose); Ask me later closes it
--- and it comes back at the next login. Every choice can be changed again on Look and Feel (the addon picked),
--- and "Show the choices again" on the All windows page opens it with all of them.
--- Built from DaylightUI's own widgets (API.Skin, API.Text, API.Switch, API.Button, API.Close).
+-- addons do that DaylightUI already does, each row a picker with two named sides, "Daylight UI" and
+-- the addon (Daylight UI picked to start with: the addon's own is switched off). Apply sets them
+-- (Core.lua, ns.Choose); Ask Me Later closes it and it comes back at the next login. Every choice
+-- can be changed again on Look and Feel's Extras tab (the addon picked under Applies To), and "Show
+-- the Choices Again" on the Help page opens it with all of them.
+-- Built from DaylightUI's own widgets (API.Skin, API.Text, API.Chip, API.Scroll, API.Button, API.Close).
 local _, ns = ...
 if not ns.ok then return end
 
@@ -11,9 +12,12 @@ local API = ns.API
 local L = ns.L
 local W, PAD, ROW, HEAD = 560, 18, 42, 30
 local MAX_H = 520
+local SIDE_H, SIDE_GAP = 24, 4   -- a picker side (Daylight UI's chip height), the gap between the two
+local BUTTON_H = 26              -- Apply and Ask Me Later
+local BAR_ROOM = 12              -- right of the list: Daylight UI's scroll bar (6 px gap, 4 px wide)
 
 local frame, content, scroll
-local rows = {}       -- the rows on show: { addon, key, switch }
+local rows = {}       -- the rows on show: { addon, key, piece, reload }
 local pool = {}       -- made rows and headings, reused
 
 -- ---------------------------------------------------------------------------------------------
@@ -70,6 +74,61 @@ end
 -- (Core.lua: painted again whenever the look changes.)
 local Ink = ns.Ink
 
+local function Width(fs)
+	local w = ns.Text.Width(fs)
+	if type(w) ~= "number" or w <= 0 then w = #(fs:GetText() or "") * 7 end
+	return math.ceil(w)
+end
+
+-- Daylight UI's controller handling (DaylightUI/Pad.lua: Pad.On, Pad.Rescan). Not in API.md: read
+-- with type checks, every call pcall'd; without it the window works with the mouse as before.
+local function PadOn()
+	local D = _G.DaylightUI
+	local P = type(D) == "table" and rawget(D, "Pad")
+	if type(P) ~= "table" or type(P.On) ~= "function" then return false end
+	local ok, on = pcall(P.On)
+	return ok and on == true
+end
+
+local function PadRescan()
+	local D = _G.DaylightUI
+	local P = type(D) == "table" and rawget(D, "Pad")
+	if type(P) == "table" and type(P.Rescan) == "function" then pcall(P.Rescan, frame) end
+end
+
+-- Where the switches can be changed later: Look and Feel's Extras tab (the "Daylight UI or <addon>"
+-- cards aren't Text, Window or Controls cards: Options.lua TAB_OF), with the addon picked under
+-- Applies To. The rail's word for this plugin is its short name; with another of Glowey's plugins
+-- on, its pages are folded under "Glowey's" (GloweyLib Hub.lua, ns.Hub.Active).
+local function PathText()
+	local parts = {}
+	local hub = ns.Hub
+	local ok, folded = pcall(function() return hub and hub.Active and hub.Active(_G.DaylightUI) end)
+	if ok and folded then parts[#parts + 1] = "Glowey's" end
+	parts[#parts + 1] = L["Addons"]
+	parts[#parts + 1] = L["Look and Feel"]
+	parts[#parts + 1] = L["Extras"]
+	return string.format(L["Change these later in %s, with the addon picked under %s."],
+		table.concat(parts, " > "), L["Applies To"])
+end
+
+-- The list scrolled so a row shows whole (the controller's D-pad: the focus moves off screen).
+local function Reveal(p)
+	if not (scroll and p and p.y) or not PadOn() then return end
+	local at, view = scroll:GetVerticalScroll() or 0, scroll:GetHeight() or 0
+	local top, bottom = p.y, p.y + (p:GetHeight() or 0)
+	local to
+	if top < at then
+		to = top
+	elseif bottom > at + view then
+		to = bottom - view
+	end
+	if not to then return end
+	local max = math.max(0, (content:GetHeight() or 0) - view)
+	scroll:SetVerticalScroll(math.max(0, math.min(max, to)))
+	if scroll.bar and scroll.bar.Update then pcall(scroll.bar.Update) end
+end
+
 local function Build()
 	frame = CreateFrame("Frame", "DaylightAddonSkinsChoices", UIParent)
 	frame:SetSize(W, 300)
@@ -101,50 +160,105 @@ local function Build()
 	local sub = API.Text(frame, "body", "LEFT")
 	sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
 	sub:SetWidth(W - PAD * 2)
-	sub:SetText(string.format(L["Some of your addons do things Daylight UI already does. Pick who handles each one: on = the addon keeps its own, off = Daylight UI handles it (the addon's own is switched off). You can change any of these later in Daylight UI options: %s > %s > %s, with the addon picked."],
-		ns.Module("Plugins"), L["Addons"], L["Look and Feel"]))
+	sub:SetText(L["These addons do things Daylight UI also does. Pick which one does each."])
 	Ink(sub, "TEXT")
 	frame.sub = sub
 
 	local close = API.Close(frame, function() ns.CloseWindow(frame) end)
 	close:SetPoint("TOPRIGHT", -10, -10)
 
+	-- Where to change them later: above the buttons, under the list.
+	local path = API.Text(frame, "small", "LEFT")
+	path:SetPoint("BOTTOMLEFT", PAD, PAD + BUTTON_H + 10)
+	path:SetWidth(W - PAD * 2)
+	path:SetWordWrap(true)
+	Ink(path, "LABEL")
+	frame.path = path
+
+	-- The list, with Daylight UI's scroll bar beside it (API.Scroll, API 1.18: drag the thumb, click
+	-- the track, the wheel); an older Daylight UI: the wheel alone, a row a notch.
 	scroll = CreateFrame("ScrollFrame", nil, frame)
 	scroll:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -14)
-	scroll:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-	scroll:SetPoint("BOTTOM", frame, "BOTTOM", 0, 58)
-	scroll:EnableMouseWheel(true)
-	scroll:SetScript("OnMouseWheel", function(self, delta)
-		local max = math.max(0, (content:GetHeight() or 0) - (self:GetHeight() or 0))
-		self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * ROW)))
-	end)
+	scroll:SetPoint("RIGHT", frame, "RIGHT", -(PAD + BAR_ROOM), 0)
+	scroll:SetPoint("BOTTOM", path, "TOP", 0, 10)
 	content = CreateFrame("Frame", nil, scroll)
-	content:SetSize(W - PAD * 2, 10)
+	content:SetSize(W - PAD * 2 - BAR_ROOM, 10)
 	scroll:SetScrollChild(content)
+	local bar
+	if type(API.Scroll) == "function" then
+		local ok, b = pcall(API.Scroll, scroll, { step = ROW })
+		if ok and type(b) == "table" then bar = b end
+	end
+	scroll.bar = bar
+	if not bar then
+		scroll:EnableMouseWheel(true)
+		scroll:SetScript("OnMouseWheel", function(self, delta)
+			local max = math.max(0, (content:GetHeight() or 0) - (self:GetHeight() or 0))
+			self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * ROW)))
+		end)
+	end
+	-- The controller: the right stick scrolls the list, A on a side says Pick (DaylightUI/Pad.lua
+	-- frame.padScroll, frame.padSelect).
+	frame.padScroll = scroll
+	frame.padSelect = function(stop)
+		if type(stop) == "table" and stop.isSide then return L["Pick"] end
+		return nil
+	end
 
 	-- Apply is the window's main action, as DaylightUI lays out its own (Accept, Send...): in the
 	-- left corner with its main-button look (DaylightUI 1.8), Ask me later in the right corner.
-	local apply = API.Button(frame, L["Apply"], 26)
-	apply:SetSize(150, 26)
+	local apply = API.Button(frame, L["Apply"], BUTTON_H)
+	apply:SetSize(150, BUTTON_H)
 	apply:SetPoint("BOTTOMLEFT", PAD, PAD)
 	if type(API.MainButton) == "function" then pcall(API.MainButton, apply, true) end
 	apply:SetScript("OnClick", function()
 		local reload = false
 		for _, r in ipairs(rows) do
-			-- (The switch shows the addon's own: on = the addon keeps it, off = Daylight UI's.)
-			ns.Choose(r.addon, r.key, r.switch.on ~= true)
+			-- (The side picked: true = Daylight UI.)
+			ns.Choose(r.addon, r.key, r.piece.pick == true)
 			if r.reload then reload = true end
 		end
 		ns.CloseWindow(frame)
-		if reload then
-			print("|cffa335eeAddon Skins|r: " .. L["some of these take a /reload to finish (the ones marked so). Type /reload when it suits you."])
-		end
+		if reload then ns.Say(L["Some of these finish after a reload. Type /reload when it suits you."]) end
 	end)
 
-	local later = API.Button(frame, L["Ask Me Later"], 26)
-	later:SetSize(150, 26)
+	local later = API.Button(frame, L["Ask Me Later"], BUTTON_H)
+	later:SetSize(150, BUTTON_H)
 	later:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 	later:SetScript("OnClick", function() ns.CloseWindow(frame) end)
+end
+
+-- One side of a row's picker: Daylight UI's chip (API.Chip, API 1.18: filled with the accent while
+-- picked), or on an older Daylight UI a plain button whose words light in the accent.
+local function Side(parent)
+	local b
+	if type(API.Chip) == "function" then
+		local ok, chip = pcall(API.Chip, parent, "")
+		if ok and type(chip) == "table" and type(chip.SetOn) == "function" then b = chip end
+	end
+	if not b then
+		b = API.Button(parent, "", SIDE_H)
+		b:SetHeight(SIDE_H)
+		local fs = b.text or (b.GetFontString and b:GetFontString())
+		b.text = fs
+		function b.SetOn(on)
+			b.on = on and true or nil
+			if fs then Ink(fs, on and "pop" or "TEXT", on and 1 or 0.7) end
+		end
+		function b.FitWidth() b:SetWidth((fs and Width(fs) or 60) + 24) end
+	end
+	b.isSide = true
+	function b.SetLabel(text)
+		if b.text then b.text:SetText(text) end
+		b.FitWidth()
+	end
+	return b
+end
+
+local function Pick(p, daylight)
+	p.pick = daylight and true or false
+	p.daylight.SetOn(p.pick)
+	p.mine.SetOn(not p.pick)
 end
 
 local function Piece(kind)
@@ -165,20 +279,56 @@ local function Piece(kind)
 		p.line:SetPoint("BOTTOMLEFT", 0, 0)
 		p.line:SetPoint("BOTTOMRIGHT", 0, 0)
 	else
-		p:SetHeight(ROW)
-		p:EnableMouse(true)
 		p.name = API.Text(p, "body", "LEFT")
-		p.name:SetPoint("TOPLEFT", 4, -6)
+		p.name:SetWordWrap(true)
 		p.what = API.Text(p, "small", "LEFT")
-		p.what:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -3)
-		p.switch = API.Switch(p)
-		p.switch:SetPoint("RIGHT", -4, 0)
-		p.switch:SetScript("OnClick", function(self) self.SetOn(not self.on) end)
-		-- The whole row flips it.
-		p:SetScript("OnMouseUp", function(self, button) if button == "LeftButton" then self.switch:Click() end end)
+		p.what:SetWordWrap(true)
+		-- The two sides: each a button (the D-pad steps between them, A picks), the picked one lit.
+		p.daylight = Side(p)
+		p.daylight.SetLabel("Daylight UI")
+		p.mine = Side(p)
+		p.daylight:SetScript("OnClick", function() Pick(p, true) end)
+		p.mine:SetScript("OnClick", function() Pick(p, false) end)
+		p.daylight:HookScript("OnEnter", function() Reveal(p) end)
+		p.mine:HookScript("OnEnter", function() Reveal(p) end)
 	end
 	pool[#pool + 1] = p
 	return p
+end
+
+-- A row laid out at the list's width: the picker right of the name when both fit on one line, else
+-- under the name; the Daylight UI line under them, wrapped. Returns its height.
+local function Lay(p, width)
+	local inner = width - 8
+	local dw, mw = p.daylight:GetWidth() or 0, p.mine:GetWidth() or 0
+	local pickW = dw + SIDE_GAP + mw
+	local sideH = p.daylight:GetHeight() or SIDE_H
+	local nameW = Width(p.name)
+	p.daylight:ClearAllPoints()
+	p.mine:ClearAllPoints()
+	p.name:ClearAllPoints()
+	p.name:SetPoint("TOPLEFT", 4, -8)
+	local y
+	if nameW + 12 + pickW <= inner then
+		p.name:SetWidth(inner - pickW - 12)
+		p.mine:SetPoint("TOPRIGHT", p, "TOPRIGHT", -4, -4)
+		p.daylight:SetPoint("RIGHT", p.mine, "LEFT", -SIDE_GAP, 0)
+		y = math.max(4 + sideH, 8 + math.ceil(p.name:GetStringHeight() or 14))
+	else
+		p.name:SetWidth(inner)
+		local nameH = math.ceil(p.name:GetStringHeight() or 14)
+		p.daylight:SetPoint("TOPLEFT", p, "TOPLEFT", 4, -(8 + nameH + 6))
+		p.mine:SetPoint("LEFT", p.daylight, "RIGHT", SIDE_GAP, 0)
+		y = 8 + nameH + 6 + sideH
+	end
+	local h = y + 6
+	if (p.what:GetText() or "") ~= "" then
+		p.what:ClearAllPoints()
+		p.what:SetPoint("TOPLEFT", p, "TOPLEFT", 4, -(y + 4))
+		p.what:SetWidth(inner)
+		h = y + 4 + math.ceil(p.what:GetStringHeight() or 12) + 8
+	end
+	return math.max(ROW, h)
 end
 
 -- `all`: every conflict (as picked now); otherwise the new ones. Nothing to ask: nothing shown
@@ -187,15 +337,17 @@ function ns.ShowChoices(all)
 	if InCombatLockdown() then return end
 	local list = ns.Conflicts(all)
 	if #list == 0 then
-		if all then print("|cffa335eeAddon Skins|r: " .. L["none of your addons does anything Daylight UI is doing now."]) end
+		if all then ns.Say(L["None of your addons does anything Daylight UI does right now."]) end
 		return
 	end
 	if not frame then Build() end
+	local was = frame:IsShown()
 	for _, p in ipairs(pool) do
 		p.used = false
 		p:Hide()
 	end
 	wipe(rows)
+	local width = content:GetWidth() or (W - PAD * 2 - BAR_ROOM)
 	local y, last = 0, nil
 	for _, c in ipairs(list) do
 		if c.addon ~= last then
@@ -216,26 +368,37 @@ function ns.ShowChoices(all)
 		row:SetPoint("RIGHT", content, "RIGHT", 0, 0)
 		row.name:SetText(c.item.label or c.item.key)
 		Ink(row.name, "VALUE")
+		row.mine.SetLabel(ns.targets[c.addon] or c.addon)
 		local what = ""
 		if c.item.daylight and c.item.reload then
-			what = string.format(L["Daylight UI: %s  (takes a /reload)"], c.item.daylight)
+			what = string.format(L["Daylight UI: %s. Needs a reload."], c.item.daylight)
 		elseif c.item.daylight then
-			what = string.format(L["Daylight UI: %s"], c.item.daylight)
+			what = string.format(L["Daylight UI: %s."], c.item.daylight)
 		elseif c.item.reload then
-			what = "  " .. L["(takes a /reload)"]
+			what = L["Needs a reload."]
 		end
 		row.what:SetText(what)
 		Ink(row.what, "TEXT")
-		row.switch.SetOn(not c.daylight)
+		row.what:SetShown(what ~= "")
+		-- (The current pick: Daylight UI unless the player gave it to the addon.)
+		Pick(row, c.daylight and true or false)
+		local h = Lay(row, width)
+		row:SetHeight(h)
+		row.y = y
 		row:Show()
-		rows[#rows + 1] = { addon = c.addon, key = c.item.key, switch = row.switch, was = c.daylight, reload = c.item.reload }
-		y = y + ROW
+		rows[#rows + 1] = { addon = c.addon, key = c.item.key, piece = row, reload = c.item.reload }
+		y = y + h
 	end
 	content:SetHeight(math.max(10, y))
 	scroll:SetVerticalScroll(0)
-	local top = PAD + (frame.title:GetStringHeight() or 20) + 8 + (frame.sub:GetStringHeight() or 30) + 14
-	frame:SetHeight(math.min(MAX_H, top + y + 58 + 4))
+	frame.path:SetText(PathText())
+	local top = PAD + (frame.title:GetStringHeight() or 20) + 8 + (frame.sub:GetStringHeight() or 16) + 14
+	local bottom = 10 + (frame.path:GetStringHeight() or 14) + 10 + BUTTON_H + PAD
+	frame:SetHeight(math.min(MAX_H, math.ceil(top + y + bottom + 4)))
 	frame:Show()
+	if scroll.bar and scroll.bar.Update then pcall(scroll.bar.Update) end
+	-- (Open already: the controller finds the new rows' sides.)
+	if was then PadRescan() end
 end
 
 -- First load, and any login with a conflict not answered yet: a moment after the world shows (the

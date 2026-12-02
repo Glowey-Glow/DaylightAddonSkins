@@ -42,7 +42,7 @@ local MIN_SCALE = 0.4
 
 ns.Target(KEY, "RestedXP Guides", { defaults = { dock = "off", fade = true } })
 
--- The dock's setting, on the All Windows page in a section of its own (Options.lua), shown while
+-- The dock's setting, on the Guide Docks page in a section of its own (Options.lua), shown while
 -- RestedXP Guides is loaded: a setting of what the guide does, not of its look, so not buried in
 -- Look and Feel.
 function ns.RXPGroup()
@@ -56,7 +56,7 @@ function ns.RXPGroup()
 			  end,
 			  values = { off = L["Off"], under = L["Under Tracker"], replace = L["Replace Tracker"] },
 			  order = { "off", "under", "replace" },
-			  desc = L["Docks RestedXP's guide to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the guide stays where you put it. Needs RestedXP Guides switched on under Addons."] },
+			  desc = L["Docks RestedXP's guide to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the guide stays where you put it. Needs RestedXP Guides switched on in All Windows."] },
 			{ type = "toggle", key = FADE_PATH, label = L["Fade with the Quest Tracker"],
 			  hidden = function()
 				local A = C_AddOns

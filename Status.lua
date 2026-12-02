@@ -6,7 +6,7 @@
 --   /skins report          a plain-text report in the copy box (Grid.lua's ns.ShowCopy): the
 --                          game's build, this plugin's and Daylight UI's versions, each addon's
 --                          version and state, and any error's first line
---   All Windows > Status   a card with the same list, Copy Report and Retry Broken Skins
+--   Help > Status          a card with the same list, Copy Report and Retry Broken Skins
 -- And /skins retry [addon] (a pack off after an error, tried again after a reload), /skins test
 -- <addon> (its pack fails once on purpose at the next reload: to see the error path work).
 -- Read only when asked: nothing runs while idle.
@@ -219,9 +219,12 @@ SlashCmdList.DAYLIGHTSKINS = function(msg)
 		local key = Find(rest)
 		if not key then
 			Say(string.format(L["No addon called %s here. /skins status lists them."], rest))
-		elseif ns.Retry(key) then
-			Say(string.format(L["%s will be dressed again after a reload."], ns.targets[key]))
+		elseif ns.Failed(key) then
+			-- (Grid.lua: the record goes, Reload Needed on its card, one line in chat.)
+			ns.RetryCard(key)
 		else
+			-- (A /skins test not run yet is undone all the same.)
+			ns.Retry(key)
 			Say(string.format(L["%s isn't off after an error."], ns.targets[key]))
 		end
 	elseif cmd == "test" then
@@ -238,7 +241,7 @@ SlashCmdList.DAYLIGHTSKINS = function(msg)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- The card on All Windows: Copy Report, Retry Broken Skins, Reload Interface, then the list
+-- The card on Help: Copy Report, Retry Broken Skins, Reload Interface, then the list
 -- (name, version, state; an error's line under it).
 -- ---------------------------------------------------------------------------------------------
 
@@ -364,7 +367,7 @@ function ns.StatusList()
 	return { type = "custom", label = L["Status"], build = build, height = height, update = update }
 end
 
--- The card, for the first options page (Options.lua).
+-- The card, first on the Help page (Options.lua).
 function ns.StatusGroup()
 	return { label = L["Status"], wide = true,
 		desc = L["Where each addon stands, and why one isn't dressed. Copy the report when you ask for help."],
