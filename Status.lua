@@ -103,6 +103,9 @@ local function Daylight2Lines(lines)
 		local ok, general = pcall(API.GetSetting, "general", "borderPx")
 		if own then
 			lines[#lines + 1] = string.format(L["Tooltip Border: %s"], string.format(L["%d px (the Tooltips' Own)"], own))
+		elseif ns.DaylightAtLeast(2, 5, 6) and type(ns.TipFlatPx(nil)) == "number" then
+			-- (From 2.5.6 the look sets it, not General: 1 px in Very Simple, else 3 px. ns.TipFlatPx.)
+			lines[#lines + 1] = string.format(L["Tooltip Border: %s"], string.format(L["%d px (the Tooltip Look's)"], ns.TipFlatPx(nil)))
 		elseif ok and type(general) == "number" then
 			lines[#lines + 1] = string.format(L["Tooltip Border: %s"], string.format(L["%d px (General's)"], general))
 		end
