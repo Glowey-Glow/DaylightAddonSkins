@@ -1176,8 +1176,9 @@ ns.Pack(KEY, nil, function(Kit)
 		end
 	end
 	-- The tracker's own openers: a right-click on it or its top opens its menu, its X the "tracker
-	-- closed" notice. (A right-click on a rare's portrait opens the menu too; those are left to the
-	-- look-out below.)
+	-- closed" notice. (A right-click on a rare's portrait or a row opens the menu too; those are left
+	-- to the look-out below, which a click sets off. The menu is made once and kept, so dressed once
+	-- it stays dressed. FDJ.ShowTrackerMenu isn't hooked: every caller uses its local, RunLogUI.lua.)
 	local function TrackerOpeners(t)
 		local menu = Global("ForeverDungeonJournalTrackerMenu")
 		AfterClick(t, "OnMouseUp", menu, Menu)
@@ -1189,7 +1190,6 @@ ns.Pack(KEY, nil, function(Kit)
 		return type(t) == "table" and t.lootRow or nil
 	end
 	After("TrackerLootToggle", TrackerLoot, Window)
-	After("ShowTrackerMenu", Global("ForeverDungeonJournalTrackerMenu"), Menu)
 	After("ShowLFGMenu", Field("lfgMenu"), Menu)
 	After("ShowItemFavouriteMenu", Field("favouriteContextMenu"), Menu)
 	After("ShowBrowseHint", Field("browseHint"), Window)

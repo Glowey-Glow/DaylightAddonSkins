@@ -506,7 +506,7 @@ local function BackOf(btn, ...)
 	end
 end
 
-ns.Watch(KEY, "PolestarMinimapButton", function(btn)
+local function MinimapButton(btn)
 	if not ns.Usable(btn) or not ns.Once(btn) then return end
 	local back = BackOf(btn, btn:GetRegions())
 	if not back then return end
@@ -516,11 +516,22 @@ ns.Watch(KEY, "PolestarMinimapButton", function(btn)
 	end
 	ns.HookOnce(btn, "SetParent", Fit, KEY)
 	Fit()
-end)
+end
+ns.Watch(KEY, "PolestarMinimapButton", MinimapButton)
 
 -- The button is made at login, or later when the player first turns it on in Polestar's settings
--- (Maps.RefreshMinimapButton): looked for right after that call, in the frame it is made.
+-- (Maps.RefreshMinimapButton). Polestar's login call holds the function from before any hook
+-- (Maps/MinimapButton.lua: ns.OnLogin(Maps.RefreshMinimapButton)), so the fast path is the face
+-- it builds the button with, called through the table (Maps.MinimapButtonFace, its back already
+-- made): dressed there, the live button only (its mark is PolestarMinimapButtonIcon; the settings
+-- preview's isn't). A later turn-on is looked for after RefreshMinimapButton too; the watch above
+-- stays the fallback.
 local Maps = P.Maps
+if type(Maps) == "table" and type(Maps.MinimapButtonFace) == "function" then
+	ns.HookOnce(Maps, "MinimapButtonFace", function(b, icon)
+		if icon == "PolestarMinimapButtonIcon" then MinimapButton(b) end
+	end, KEY)
+end
 if type(Maps) == "table" and type(Maps.RefreshMinimapButton) == "function" then
 	ns.HookOnce(Maps, "RefreshMinimapButton", function() ns.WatchNow() end, KEY)
 end
