@@ -255,7 +255,7 @@ local function Dock(f, t, mode)
 	local xl, xr, yt = padL / px, padR / px, padT / px
 	local want
 	if mode == "replace" then
-		want = { { "TOPLEFT", anchor, "TOPLEFT", xl, yt - drop }, { "TOPRIGHT", anchor, "TOPRIGHT", xr, yt - drop } }
+		want = D.OnHolder({ { "TOPLEFT", anchor, "TOPLEFT", xl, yt - drop }, { "TOPRIGHT", anchor, "TOPRIGHT", xr, yt - drop } }, t, px)
 	else
 		want = { { "TOPLEFT", anchor, "BOTTOMLEFT", xl, -gap - drop }, { "TOPRIGHT", anchor, "BOTTOMRIGHT", xr, -gap - drop } }
 	end

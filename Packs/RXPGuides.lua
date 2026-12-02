@@ -507,10 +507,40 @@ local function Release(key)
 	end
 end
 
+-- A guide taking the tracker's place hangs from Daylight UI's tracker holder, never from the list
+-- or box it covers: those are put away into Addon Skins' stash (PutAway), and an addon that asks
+-- what hangs off the tracker (Glowey's Essentials' XP Bar: its first point on the holder, the list,
+-- or a frame inside the holder) no longer finds a frame in the stash there, and put its box under
+-- the empty holder, over the guide. The same spot, measured from the holder: each point's offset
+-- grows by how far the anchor's corner is from the holder's top-left, in the guide's units (px:
+-- the guide's effective scale). The game's tracker (no holder of Daylight UI's): left as it is.
+local function OnHolder(want, t, px)
+	local holder = t and t.own and t.holder
+	if not (ns.Usable(holder) and px and px > 0) then return want end
+	local N = ns.SafeNumber
+	local hl, ht, hs = N(holder:GetLeft()), N(holder:GetTop()), N(holder:GetEffectiveScale())
+	if not (hl and ht and hs) then return want end
+	local out = {}
+	for i, w in ipairs(want) do
+		local a = w[2]
+		if a == holder then
+			out[i] = w
+		else
+			local al, ar, at, ab, as = N(a:GetLeft()), N(a:GetRight()), N(a:GetTop()), N(a:GetBottom()), N(a:GetEffectiveScale())
+			if not (al and ar and at and ab and as) then return want end
+			local rp = w[3]
+			local x = (rp:find("RIGHT") and ar or al) * as
+			local y = (rp:find("BOTTOM") and ab or at) * as
+			out[i] = { w[1], holder, "TOPLEFT", w[4] + (x - hl * hs) / px, w[5] + (y - ht * hs) / px }
+		end
+	end
+	return out
+end
+
 -- The tracker helpers above, for the other guide docks (Packs/OpenXP.lua, Packs/PolestarDock.lua):
 -- none of them keeps state of RestedXP's.
 ns.TrackerDock = { Tracker = Tracker, TrackerWanted = TrackerWanted, PutAway = PutAway, GiveBack = GiveBack, Kids = Kids,
-	PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored,
+	PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored, OnHolder = OnHolder,
 	FadeSource = FadeSource, Inside = Inside, Claim = Claim, Release = Release }
 
 -- The guide on the tracker. Returns false when it doesn't fit, worked out before anything moves:
@@ -596,7 +626,7 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	local want
 	local xl, xr, yt = padL / px, padR / px, padT / px
 	if mode == "replace" then
-		want = { { "TOPLEFT", anchor, "TOPLEFT", xl, yt - drop }, { "TOPRIGHT", anchor, "TOPRIGHT", xr, yt - drop } }
+		want = OnHolder({ { "TOPLEFT", anchor, "TOPLEFT", xl, yt - drop }, { "TOPRIGHT", anchor, "TOPRIGHT", xr, yt - drop } }, t, px)
 	else
 		want = { { "TOPLEFT", anchor, "BOTTOMLEFT", xl, -gap - drop }, { "TOPRIGHT", anchor, "BOTTOMRIGHT", xr, -gap - drop } }
 	end

@@ -551,7 +551,7 @@ local function Dock(f, t, mode)
 	if math.abs(fScale - scale) > 0.001 then f:SetScale(scale) end
 	local want
 	if mode == "replace" then
-		want = { { "TOPLEFT", anchor, "TOPLEFT", padL / px, padT / px } }
+		want = D.OnHolder({ { "TOPLEFT", anchor, "TOPLEFT", padL / px, padT / px } }, t, px)
 	else
 		want = { { "TOPLEFT", anchor, "BOTTOMLEFT", padL / px, -gap } }
 	end
