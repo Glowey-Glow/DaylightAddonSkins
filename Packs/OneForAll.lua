@@ -30,7 +30,7 @@ ns.Target(KEY, "OneForAll", { window = true, controls = true, text = true, shado
 			ns.HandoverGroup(KEY),
 			{ label = L["World Map"], items = {
 				{ type = "toggle", key = at .. "hideMapButton", label = L["Hide OneForAll's World Map Button"],
-				  desc = L["The \"1\" logo at the top left of the world map (its quick list of map switches). Switched off in OneForAll's own settings; turn this off again and it comes back. The same switches stay in OneForAll's Quality of Life tab, under World Map."] },
+				  desc = L["The \"1\" logo at the world map's top left (quick map switches), turned off in OneForAll's settings. Off here: it comes back. Same switches: OneForAll's Quality of Life tab, World Map."] },
 			} },
 		}
 	end })

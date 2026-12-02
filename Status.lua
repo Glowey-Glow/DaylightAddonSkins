@@ -148,7 +148,7 @@ function ns.StatusReport()
 end
 
 function ns.ShowReport()
-	ns.ShowCopy(L["Addon Skins Report"], L["Press Ctrl+C to copy the report, then paste it where you ask for help."],
+	ns.ShowCopy(L["Addon Skins Report"], L["Ctrl+C copies the report; paste it where you ask for help."],
 		ns.StatusReport(), true)
 end
 
@@ -173,7 +173,7 @@ local function ChatStatus()
 		end
 	end
 	if missing > 0 then print("  " .. string.format(L["%d more not installed."], missing)) end
-	print("  " .. L["/skins report opens the full report to copy."])
+	ns.Line(string.format(L["%s: the full report to copy."], ns.Pop("/skins report")))
 end
 
 -- The target a word names: its key or its name, any case.
@@ -187,17 +187,17 @@ local function Find(word)
 end
 
 local function Help()
-	Say(L["/skins status: what's dressed, and why not."])
-	print("  " .. L["/skins report: a report to copy when you ask for help."])
-	print("  " .. L["/skins retry [addon]: try skins that hit an error again (after a reload)."])
-	print("  " .. L["/skins test <addon>: make a skin fail once at the next reload, to test this."])
+	Say(string.format(L["%s: what's dressed, and why not."], ns.Pop("/skins status")))
+	ns.Line(string.format(L["%s: a report to copy for help."], ns.Pop("/skins report")))
+	ns.Line(string.format(L["%s [addon]: retry failed skins (after a reload)."], ns.Pop("/skins retry")))
+	ns.Line(string.format(L["%s <addon>: a skin fails once at the next reload (for testing)."], ns.Pop("/skins test")))
 end
 
 local repaint                                      -- (the status card's, once built)
 
 local function RetryAll()
 	if ns.RetryAll() then
-		Say(L["Every skin that hit an error will be tried again after a reload."])
+		Say(L["Every failed skin retries after a reload."])
 	else
 		Say(L["No skin is off after an error."])
 	end
@@ -219,7 +219,7 @@ SlashCmdList.DAYLIGHTSKINS = function(msg)
 		end
 		local key = Find(rest)
 		if not key then
-			Say(string.format(L["No addon called %s here. /skins status lists them."], rest))
+			Say(string.format(L["No addon called %s. %s lists them."], rest, ns.Pop("/skins status")))
 		elseif ns.Failed(key) then
 			-- (Grid.lua: the record goes, Reload Needed on its card, one line in chat.)
 			ns.RetryCard(key)
@@ -231,11 +231,11 @@ SlashCmdList.DAYLIGHTSKINS = function(msg)
 	elseif cmd == "test" then
 		local key = Find(rest)
 		if not key then
-			if rest == "" then Help() else Say(string.format(L["No addon called %s here. /skins status lists them."], rest)) end
+			if rest == "" then Help() else Say(string.format(L["No addon called %s. %s lists them."], rest, ns.Pop("/skins status"))) end
 			return
 		end
 		ns.TestFail(key)
-		Say(string.format(L["After a reload, %s's skin will fail once on purpose. /skins retry %s undoes it."], ns.targets[key], key))
+		Say(string.format(L["%s's skin fails once on purpose after a reload. Undo: %s."], ns.targets[key], ns.Pop("/skins retry " .. key)))
 	else
 		Help()
 	end
@@ -301,10 +301,10 @@ function ns.StatusList()
 	local function build(row)
 		statusRows[row] = true
 		local copy = HeadButton(row, L["Copy Report"], function() ns.ShowReport() end,
-			L["A plain-text report of every addon's version and state, to paste when you ask for help."])
+			L["Every addon's version and state as plain text, to paste when asking for help."])
 		copy:SetPoint("TOPLEFT", PAD, -6)
 		local retry = HeadButton(row, L["Retry Broken Skins"], RetryAll,
-			L["Skins that hit an error are tried again after a reload."])
+			L["Failed skins retry after a reload."])
 		retry:SetPoint("LEFT", copy, "RIGHT", GAP - 4, 0)
 		local reload = HeadButton(row, L["Reload Interface"], function() ReloadUI() end)
 		reload:SetPoint("TOPRIGHT", -PAD, -6)
@@ -371,6 +371,6 @@ end
 -- The card, first on the Help page (Options.lua).
 function ns.StatusGroup()
 	return { label = L["Status"], wide = true,
-		desc = L["Where each addon stands, and why one isn't dressed. Copy the report when you ask for help."],
+		desc = L["Each addon's state, and why one isn't dressed."],
 		items = { ns.StatusList() } }
 end

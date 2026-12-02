@@ -84,7 +84,7 @@ local late = ns.AddonLoaded(FOLDER)
 local function HandoverGroups()
 	local group = ns.HandoverGroup(KEY)
 	if late then
-		local why = L["Another addon loaded Leatrix Plus before this plugin, so it had already read its settings: nothing can be handed over to Daylight UI this session. Leatrix Plus keeps its own."]
+		local why = L["Another addon loaded Leatrix Plus first: nothing can go to Daylight UI this session. Leatrix Plus keeps its own settings."]
 		for _, item in ipairs(group.items) do
 			item.desc = why
 			item.disabled = function() return true end

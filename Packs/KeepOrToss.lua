@@ -44,7 +44,7 @@ ns.Target(KEY, "Keep or Toss", { window = true, text = true, font = "daylight",
 		return {
 			{ label = L["Journal Look"], items = {
 				{ type = "toggle", key = at .. "minimal", label = L["Use Its Minimal Dark Look"],
-				  desc = L["Keep or Toss's journal in its own Minimal look, in dark mode: the one look of its that Daylight UI's window can go behind. Off: its look and dark mode as they were before. A look you pick in Keep or Toss itself stays as you picked it."] },
+				  desc = L["Keep or Toss's Minimal look in dark mode: the only one Daylight UI's window fits behind. Off: its earlier look and mode. A look picked in Keep or Toss itself stays."] },
 			} },
 		}
 	end })

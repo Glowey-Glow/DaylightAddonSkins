@@ -50,6 +50,12 @@ local GAME = {
 
 local L = ns.Locale.New(ADDON, ns, GAME, { daylight = true, plural = "pick" })
 
+-- A keyword inside a sentence (a setting, button or command name), in the game's gold, as the
+-- tour key-point band shows it. Passed as a %s argument: never a color code inside a line.
+function ns.Pop(text)
+	return "|cffffd100" .. tostring(text) .. "|r"
+end
+
 -- A DaylightUI module's name as its options list shows it in this language. The text here names
 -- four of them a little differently from their sidebar label (the English stays as it was).
 local MODULE = { ["Window Skins"] = "Game window skins", Tooltip = "Tooltips", Quests = "Quest Tracker", Buffs = "Buffs & Debuffs" }

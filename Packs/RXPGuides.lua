@@ -58,13 +58,14 @@ function ns.RXPGroup()
 			  end,
 			  values = { off = L["Off"], under = L["Under Tracker"], replace = L["Replace Tracker"] },
 			  order = { "off", "under", "replace" },
-			  desc = L["Docks RestedXP's guide to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the guide stays where you put it. Needs RestedXP Guides switched on in All Windows."] },
+			  desc = string.format(L["%s: same width as the quest tracker. %s: tracker hidden. Off: stays where placed."], ns.Pop(L["Under Tracker"]), ns.Pop(L["Replace Tracker"]))
+				.. " " .. string.format(L["Needs RestedXP Guides switched on in %s."], ns.Pop(L["All Windows"])) },
 			{ type = "toggle", key = FADE_PATH, label = L["Fade with the Quest Tracker"],
 			  hidden = function()
 				local A = C_AddOns
 				return not (A and A.IsAddOnLoaded and A.IsAddOnLoaded("RXPGuides"))
 			  end,
-			  desc = L["RestedXP's guide and its current-step panel fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] },
+			  desc = L["RestedXP's guide and current-step panel fade with Daylight UI's quest tracker, docked or not."] },
 		} }
 end
 

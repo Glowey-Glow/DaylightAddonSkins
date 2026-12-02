@@ -108,8 +108,8 @@ local function PathText()
 	parts[#parts + 1] = L["Addons"]
 	parts[#parts + 1] = L["Look and Feel"]
 	parts[#parts + 1] = L["Extras"]
-	return string.format(L["Change these later in %s, with the addon picked under %s."],
-		table.concat(parts, " > "), L["Applies To"])
+	return string.format(L["Change later in %s (pick the addon under %s)."],
+		ns.Pop(table.concat(parts, " > ")), L["Applies To"])
 end
 
 -- The list scrolled so a row shows whole (the controller's D-pad: the focus moves off screen).
@@ -160,7 +160,7 @@ local function Build()
 	local sub = API.Text(frame, "body", "LEFT")
 	sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
 	sub:SetWidth(W - PAD * 2)
-	sub:SetText(L["These addons do things Daylight UI also does. Pick which one does each."])
+	sub:SetText(L["These addons overlap Daylight UI. Pick which does each."])
 	Ink(sub, "TEXT")
 	frame.sub = sub
 
@@ -219,7 +219,7 @@ local function Build()
 			if r.reload then reload = true end
 		end
 		ns.CloseWindow(frame)
-		if reload then ns.Say(L["Some of these finish after a reload. Type /reload when it suits you."]) end
+		if reload then ns.Say(string.format(L["Some finish after a reload: type %s when ready."], ns.Pop("/reload"))) end
 	end)
 
 	local later = API.Button(frame, L["Ask Me Later"], BUTTON_H)
@@ -337,7 +337,7 @@ function ns.ShowChoices(all)
 	if InCombatLockdown() then return end
 	local list = ns.Conflicts(all)
 	if #list == 0 then
-		if all then ns.Say(L["None of your addons does anything Daylight UI does right now."]) end
+		if all then ns.Say(L["No addon overlaps Daylight UI right now."]) end
 		return
 	end
 	if not frame then Build() end

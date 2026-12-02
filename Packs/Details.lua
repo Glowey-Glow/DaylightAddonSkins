@@ -66,7 +66,7 @@ local L = ns.L
 
 local KEY = "Details"
 local CAPS = { window = true, controls = true, colors = true,
-	note = L["Its meter windows take the look of Daylight UI's damage meter through its own settings, which go back as they were when this is switched off (after a reload)."] }
+	note = L["Its meters take Daylight UI's damage meter look via its own settings; switched off, they go back (after a reload)."] }
 ns.Target(KEY, "Details!", CAPS)
 
 local Usable, Guard = ns.Usable, ns.Guard

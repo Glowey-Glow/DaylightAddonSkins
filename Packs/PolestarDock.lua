@@ -51,7 +51,7 @@ function ns.PolestarGroup()
 			{ type = "dropdown", key = PATH, label = L["Guide Window"], hidden = function() return not Loaded() end,
 			  values = { off = L["Off"], under = L["Under Tracker"], replace = L["Replace Tracker"] },
 			  order = { "off", "under", "replace" },
-			  desc = L["Docks Polestar's guide window to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the window stays where you put it."] },
+			  desc = string.format(L["%s: same width as the quest tracker. %s: tracker hidden. Off: stays where placed."], ns.Pop(L["Under Tracker"]), ns.Pop(L["Replace Tracker"])) },
 		} }
 end
 

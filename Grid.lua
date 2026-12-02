@@ -162,7 +162,7 @@ function ns.ShowCopy(title, sub, value, multi)
 end
 
 function ns.ShowLink(name, url)
-	ns.ShowCopy(string.format(L["Get %s"], name), L["Press Ctrl+C to copy the link, then paste it in your browser."], url)
+	ns.ShowCopy(string.format(L["Get %s"], name), L["Ctrl+C copies the link; paste it in a browser."], url)
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -211,7 +211,7 @@ local function AutoList()
 	local list = {}
 	for _, a in ipairs(ns.AutoAddons and ns.AutoAddons() or {}) do
 		list[#list + 1] = { key = ns.AutoKey(a.folder), label = a.label,
-			tip = string.format(L["A basic Daylight UI look on %s's windows, found on their own. Its own art and colors stay as they are."], a.label) }
+			tip = string.format(L["Basic Daylight UI look on %s's windows, found automatically. Its art and colors stay."], a.label) }
 	end
 	return list
 end
@@ -223,7 +223,7 @@ local function BlizzardList()
 		-- on every client.)
 		if w.id or ns.targets[w.key] then
 			list[#list + 1] = { key = w.key, label = w.label,
-				tip = L["Dress this game window in the Daylight UI look."] }
+				tip = L["Daylight UI look on this game window."] }
 		end
 	end
 	table.sort(list, ByLabel)
@@ -237,16 +237,16 @@ end
 -- What Try Again does, and when the skin is tried again without it.
 local function TryAgainWhen(key)
 	if ns.IsGameTarget(key) then
-		return L["Try Again starts it at your next reload. If you don't, it tries again when the game or Addon Skins updates."]
+		return string.format(L["%s: retried at the next reload. Otherwise: when the game or Addon Skins updates."], ns.Pop(L["Try Again"]))
 	end
-	return string.format(L["Try Again starts it at your next reload. If you don't, it tries again when %s or Addon Skins updates."],
+	return string.format(L["%s: retried at the next reload. Otherwise: when %s or Addon Skins updates."], ns.Pop(L["Try Again"]),
 		ns.targets[key] or key)
 end
 
 -- "Dungeon Journal's skin will try again after a reload." (the game's windows: their own line)
 local function WillTryAgain(key)
-	if key == "Blizzard" then return L["The game windows' skin will try again after a reload."] end
-	return string.format(L["%s's skin will try again after a reload."], ns.targets[key] or key)
+	if key == "Blizzard" then return L["Game windows' skin retries after a reload."] end
+	return string.format(L["%s's skin retries after a reload."], ns.targets[key] or key)
 end
 
 -- Try Again on a card (or its right-click): the record goes, the skin runs at the next reload.
@@ -356,7 +356,7 @@ local function Tip(owner, item)
 		-- A pack off after an error: what it was, and what Try Again does.
 		local rec = ns.Failed(item.key)
 		if rec then
-			t.Line(L["Stopped by an error, so its windows are left as they are:"], "WARN", true)
+			t.Line(L["Stopped by an error; windows left as they are:"], "WARN", true)
 			t.Line(rec.err, "VALUE", true)
 			t.Line(TryAgainWhen(item.key), "TEXT", true)
 			return
@@ -366,7 +366,7 @@ local function Tip(owner, item)
 			return
 		end
 		if item.notHere then t.Line(L["Not enabled on this character."], "OFF", true) end
-		t.Line(L["Takes hold after a reload."], "LABEL", true)
+		t.Line(L["Applies after a reload."], "LABEL", true)
 	end)
 end
 
@@ -462,7 +462,7 @@ local function MakeCell(row, item)
 			self.hot = true
 			self.line:Show()
 			PaintCell(c)
-			ns.Tip(self, item.label, L["Not installed. Click to copy its CurseForge link."])
+			ns.Tip(self, item.label, L["Not installed. Click for its CurseForge link."])
 		end)
 		link:SetScript("OnLeave", function(self)
 			self.hot = false
@@ -550,7 +550,7 @@ PaintBand = function(row)
 	local state = GameState()
 	if state == "failed" then
 		band.tag.Set(L["Error"])
-		band.text:SetText(L["Stopped by an error, so these windows are left as the game draws them."])
+		band.text:SetText(L["Stopped by an error; the game draws these windows."])
 	elseif state == "pending" then
 		band.tag.Set(L["Reload Needed"])
 		band.text:SetText(WillTryAgain("Blizzard"))
@@ -688,10 +688,10 @@ function ns.BrokenLine()
 		WarnBand(band)
 		row.lineBand = band
 		row.again = HeadButton(band, L["Try Again"], function()
-			if ns.RetryAll() then ns.Say(L["Every skin that hit an error will be tried again after a reload."]) end
+			if ns.RetryAll() then ns.Say(L["Every failed skin retries after a reload."]) end
 		end)
 		row.again:HookScript("OnEnter", function(self)
-			ns.Tip(self, L["Try Again"], L["Skins that hit an error are tried again after a reload."])
+			ns.Tip(self, L["Try Again"], L["Failed skins retry after a reload."])
 		end)
 		row.again:HookScript("OnLeave", function() GameTooltip:Hide() end)
 		row.reload = HeadButton(band, L["Reload Interface"], function() ReloadUI() end)
@@ -782,7 +782,7 @@ function ns.LookList(addons)
 			end)
 			c.switch:HookScript("OnEnter", function(self)
 				ns.Tip(self, string.format(L["Custom Settings for %s"], e.label),
-					L["On: this addon uses the settings on this page. Off: it follows Daylight UI."])
+					L["On: this page's settings. Off: follows Daylight UI."])
 			end)
 			c.switch:HookScript("OnLeave", function() GameTooltip:Hide() end)
 			local pick = CreateFrame("Button", nil, c)
@@ -897,7 +897,7 @@ function ns.DaylightLookGroups(tab)
 		end
 		if #items > 0 then
 			groups[#groups + 1] = { label = L[spec[1]], tab = tab,
-				desc = L["Daylight UI's own settings (General > Appearance): a change here changes them there too."],
+				desc = L["Daylight UI's own settings (General > Appearance); changes apply there too."],
 				items = items }
 		end
 	end

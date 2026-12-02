@@ -86,9 +86,9 @@ function ns.OpenXPGroup()
 			{ type = "dropdown", key = PATH, label = L["Guide Card"], hidden = function() return not Loaded() end,
 			  values = { off = L["Off"], under = L["Under Tracker"], replace = L["Replace Tracker"] },
 			  order = { "off", "under", "replace" },
-			  desc = L["Docks OpenXP's guide card to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the card stays where you put it."] },
+			  desc = string.format(L["%s: same width as the quest tracker. %s: tracker hidden. Off: stays where placed."], ns.Pop(L["Under Tracker"]), ns.Pop(L["Replace Tracker"])) },
 			{ type = "toggle", key = FADE_PATH, label = L["Fade with the Quest Tracker"], hidden = function() return not Loaded() end,
-			  desc = L["OpenXP's guide card and its step list fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] },
+			  desc = L["OpenXP's guide card and step list fade with Daylight UI's quest tracker, docked or not."] },
 		} }
 end
 

@@ -31,7 +31,7 @@ if not ns.ok then return end
 local L = ns.L
 
 ns.Target("Polestar", "Polestar", { window = true, text = true, colors = true, font = "daylight",
-	note = L["The Daylight UI look goes on Polestar's own \"Polestar\" skin only. Its other looks (Vellum, Beacon and the rest) are yours to use and stay as Polestar draws them."],
+	note = L["Daylight UI look on Polestar's \"Polestar\" skin only. Its other looks (Vellum, Beacon and more) stay as Polestar draws them."],
 	extraTab = "DaylightUI", extra = function() return { ns.HandoverGroup("Polestar") } end,
 	-- (Its guide window's dock: Packs/PolestarDock.lua.)
 	defaults = { dock = "off" } })

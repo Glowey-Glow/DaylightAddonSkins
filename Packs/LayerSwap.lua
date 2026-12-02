@@ -71,10 +71,10 @@ ns.Target(KEY, "LayerSwap", { window = true, controls = true, text = true, shado
 			{ label = L["Minimap Button"], items = {
 				{ type = "dropdown", key = at .. "dock", label = L["Layer Button on the Minimap"],
 				  values = { always = L["Always"], hover = L["On Hover"], off = L["Off"] },
-				  desc = L["A \"Layer: B\" button in the bottom-left corner of Daylight UI's minimap: always shown, only with the mouse over the map (On Hover), or off. Left-click opens LayerSwap's panel, right-click its layer menu, shift + right-click its settings. LayerSwap's own mini bar can be turned off in its options (Mini bar)."] },
+				  desc = L["A \"Layer: B\" button at the bottom left of Daylight UI's minimap. Left-click: LayerSwap's panel. Right-click: layer menu. Shift + right-click: settings."] },
 				{ type = "dropdown", key = at .. "miniFade", label = L["LayerSwap's Mini Bar"],
 				  values = { always = L["Always"], hover = L["On Hover"] },
-				  desc = L["LayerSwap's own mini bar (its layer and hosting line): always shown, or only while the mouse is over the minimap or the bar (On Hover), fading in and out like Daylight UI's minimap buttons."] },
+				  desc = L["LayerSwap's mini bar (layer and hosting line): always, or on hover over the minimap or bar, fading like Daylight UI's minimap buttons. Off: in LayerSwap's options (Mini bar)."] },
 			} },
 		}
 	end })
@@ -855,7 +855,7 @@ end
 local function DockRowEnter(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:SetText(L["Shift + click to switch"], 1, 1, 1)
-	GameTooltip:AddLine(L["The Layer button on Daylight UI's minimap: always shown, or only with the mouse over the map. Off is on this addon's page in Addon Skins."], 0.7, 0.7, 0.7, true)
+	GameTooltip:AddLine(L["Layer button on Daylight UI's minimap: always or on hover. Off: LayerSwap's page in Addon Skins."], 0.7, 0.7, 0.7, true)
 	GameTooltip:Show()
 end
 

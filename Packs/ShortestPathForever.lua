@@ -36,7 +36,7 @@ ns.Target(KEY, "Shortest Path Forever", { window = true, controls = true, text =
 		return {
 			{ label = L["Quest Tracker"], items = {
 				{ type = "toggle", key = at .. "dock", label = L["Put the Forever Sections Under Daylight UI's Quest Tracker"],
-				  desc = L["Shortest Path's lifts, boats and journey steps (and any other Forever addon's tracker sections) sit right under your quest list and look like it. Off: ForeverCore places them as it does without Daylight UI."] },
+				  desc = L["Shortest Path's lifts, boats and journey steps (and other Forever addons' tracker sections) sit under the quest list, in its look. Off: ForeverCore's own placement."] },
 			} },
 			ns.HandoverGroup(KEY),
 		}
@@ -1390,7 +1390,7 @@ ns.Handover(KEY, {
 		  ours = function() return ns.DaylightHas("Quests", "nav.arrow") end },
 		-- (Gone from ForeverCore 1.15: never asked about there, only given back if it was handed over.)
 		{ key = QUEST_LIST, label = L["Forever Quest List"],
-		  daylight = ns.In(L["your quest list"], "Quests"), gone = ForeverQuests() == nil,
+		  daylight = ns.In(L["the quest list"], "Quests"), gone = ForeverQuests() == nil,
 		  ours = function() return ForeverQuests() ~= nil and ns.ModuleOn("Quests") end },
 	},
 })

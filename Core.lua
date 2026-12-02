@@ -257,6 +257,12 @@ function ns.Say(text)
 	if type(f) == "table" and type(f.AddMessage) == "function" then f:AddMessage(CHAT .. tostring(text)) end
 end
 
+-- An indented line under one of those (the /skins lists).
+function ns.Line(text)
+	local f = _G.DEFAULT_CHAT_FRAME
+	if type(f) == "table" and type(f.AddMessage) == "function" then f:AddMessage("  " .. tostring(text)) end
+end
+
 -- Tried again by hand this session, waiting for a reload (key -> true); and the ones tried again by
 -- hand before this reload (from the saved variables: a new error from one of them says "again").
 ns.retryPending = {}
@@ -403,11 +409,11 @@ function ns.Fail(key, err)
 	local again = ns.retriedBefore[key]
 	ns.retriedBefore[key] = nil
 	if again then
-		ns.Say(string.format(L["Couldn't dress %s: it hit an error again, so its windows are left as they are. Use Copy Report on the Status card when you ask for help."], label))
+		ns.Say(string.format(L["Couldn't dress %s again (error); its windows stay as they are. For help: %s on the Status card."], label, ns.Pop(L["Copy Report"])))
 	elseif IsGame(key) then
-		print(CHAT .. string.format(L["Couldn't dress %s: it hit an error, so it's left as it is until the game or Addon Skins updates. /skins status has the details."], label))
+		ns.Say(string.format(L["Couldn't dress %s (error); left as it is until the game or Addon Skins updates. Details: %s."], label, ns.Pop("/skins status")))
 	else
-		print(CHAT .. string.format(L["Couldn't dress %s: it hit an error, so it's left as it is until %s or Addon Skins updates. /skins status has the details."], label, label))
+		ns.Say(string.format(L["Couldn't dress %s (error); left as it is until %s or Addon Skins updates. Details: %s."], label, label, ns.Pop("/skins status")))
 	end
 	if Dev() then xpcall(function() geterrorhandler()(err) end, function() end) end
 	StatusChanged()
@@ -3298,13 +3304,13 @@ function ns.HandoverGroup(addon)
 				-- (the stored setting stays true = Daylight UI).
 				invert = true,
 				desc = item.daylight
-					and string.format(L["On: %s's own, as it was. Off: Daylight UI does this (%s) and %s's own is switched off."], label, item.daylight, label)
-					or string.format(L["On: %s's own, as it was. Off: Daylight UI does this and %s's own is switched off."], label, label),
+					and string.format(L["On: %s's own. Off: Daylight UI does it (%s); %s's is switched off."], label, item.daylight, label)
+					or string.format(L["On: %s's own. Off: Daylight UI does it; %s's is switched off."], label, label),
 				reload = item.reload or nil }
 		end
 	end
 	items[#items + 1] = { type = "button", label = string.format(L["Give Everything Back to %s"], label),
-		desc = string.format(L["Puts back every one of %s's settings this plugin switched off, as they were."], label),
+		desc = string.format(L["Restores every %s setting Addon Skins switched off."], label),
 		func = function() ns.GiveBack(addon) end }
 	return { label = string.format(L["Daylight UI or %s"], label), items = items }
 end
@@ -3366,7 +3372,7 @@ function ns.RegisterSettings(pages)
 				-- API.TooltipStyle 1.12 and API.MainButton 1.8, is checked where it's used.)
 				needs = { 1, 7 },
 				short = L["Addons"],
-				blurb = L["Your other addons' windows in the Daylight UI look."],
+				blurb = L["Other addons' windows in the Daylight UI look."],
 			},
 			module = { plugin = ADDON, label = L["Addon Skins"], defaults = defaults,
 				options = pages and { pages = pages } or nil },
