@@ -450,6 +450,7 @@ L["Replace Tracker"] = "替换追踪"
 L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "丰富"
 L["Simple"] = "简洁"
+L["Very Simple"] = "极简"
 L["Under Tracker"] = "追踪下方"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -459,3 +460,5 @@ L["Guide Card"] = "指南卡片"
 L["Docks OpenXP's guide card to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the card stays where you put it."] = "把 OpenXP 的指南卡片停靠到任务追踪器：以追踪器的宽度放在其下方，或收起追踪器并占据它的位置。关闭时卡片留在你放的位置。"
 L["OpenXP's guide card and its step list fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] = "OpenXP 的指南卡片及其步骤列表随 Daylight UI 的任务追踪器一起淡出和恢复，按追踪器的淡出设置，无论是否停靠。"
 L["Docks Polestar's guide window to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the window stays where you put it."] = "把 Polestar 的指南窗口停靠到任务追踪器：以追踪器的宽度放在其下方，或收起追踪器并占据它的位置。关闭时窗口留在你放的位置。"
+L["Vendor Price in Item Tooltips"] = "物品提示中的商店售价"
+L["the game's sell price, one item's with Shift"] = "游戏自带的售价，按住 Shift 显示单个物品的价格"

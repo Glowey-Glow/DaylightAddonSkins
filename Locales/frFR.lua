@@ -450,6 +450,7 @@ L["Replace Tracker"] = "Remplacer le suivi"
 L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "Riche"
 L["Simple"] = "Simple"
+L["Very Simple"] = "Très simple"
 L["Under Tracker"] = "Sous le suivi"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -459,3 +460,5 @@ L["Guide Card"] = "Carte du guide"
 L["Docks OpenXP's guide card to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the card stays where you put it."] = "Accroche la carte du guide d'OpenXP au suivi des quêtes : dessous, à sa largeur, ou à sa place, le suivi étant rangé. Désactivé, la carte reste où vous l'avez mise."
 L["OpenXP's guide card and its step list fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] = "La carte du guide d'OpenXP et sa liste d'étapes s'estompent et reviennent avec le suivi des quêtes de Daylight UI, selon ses choix de fondu, accrochée ou non."
 L["Docks Polestar's guide window to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the window stays where you put it."] = "Accroche la fenêtre du guide de Polestar au suivi des quêtes : dessous, à sa largeur, ou à sa place, le suivi étant rangé. Désactivé, la fenêtre reste où vous l'avez mise."
+L["Vendor Price in Item Tooltips"] = "Prix de vente au marchand dans les infobulles d'objets"
+L["the game's sell price, one item's with Shift"] = "le prix de vente du jeu, celui d'un seul objet avec Maj"

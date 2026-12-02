@@ -24,8 +24,10 @@
 -- had it. A drag of the docked guide puts it back on the tracker.
 -- Only RestedXP's public objects are read (its AceAddon, its settings, its windows); none of its
 -- code or art is copied. Daylight UI's tracker is read through its API's GetFrame and its two named
--- frames (DaylightUIQuestTracker, DaylightUIQuestItems); nothing of it is changed but whether it's
--- shown, out of combat (its item buttons are secure).
+-- frames (DaylightUIQuestTracker, DaylightUIQuestItems); nothing of it is changed but whether its
+-- parts are shown, out of combat (its item buttons are secure). Put away (Replace Tracker), its
+-- holder stays shown where it is, as Daylight UI 2.5.6's watchdog checks: only what's inside it
+-- goes (Stash below).
 local _, ns = ...
 if not ns.ok then return end
 local L = ns.L
@@ -137,12 +139,13 @@ end
 -- frames to watch. Otherwise a holder Daylight UI hid itself (its tracker turned off for Questie's,
 -- put away in an instance by its Hide in Instances) is nothing to dock to: the guide goes back to
 -- its own spot rather than hang from a frame that isn't there.
+local Kids
 local function Tracker(keptAway)
 	local ok, holder = pcall(API.GetFrame, "questtracker")
 	if ok and ns.Usable(holder) then
 		if not keptAway and not ns.SafeBool(holder:IsShown(), true) then return nil end
 		local list, view, up, boxed
-		local kids = { holder:GetChildren() }
+		local kids = Kids(holder)
 		for _, kid in ipairs(kids) do
 			if kid:IsObjectType("ScrollFrame") then
 				view, list = kid, kid
@@ -209,28 +212,122 @@ local function Points(f)
 	return ns.SafePoints(f)
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Putting Daylight UI's tracker away (Replace Tracker), shared by every guide dock
+-- ---------------------------------------------------------------------------------------------
+-- Daylight UI 2.5.6 checks its tracker at calm moments (DaylightUI/Watchdog.lua, the check in
+-- DaylightUI_Quests/Blizzard.lua): a hidden holder is shown again, and the third time in a session
+-- it tells the player another addon is in the way. So the holder is never hidden here: what's
+-- inside it (the list, its box, the filter buttons, the row glow) moves into a hidden frame of
+-- Addon Skins' own, the stash, and comes back as it was, each part keeping its own shown or hidden
+-- state (Daylight UI's own choices hold meanwhile). Under a hidden parent nothing draws or takes
+-- a click, whatever its alpha or mouse; a part Daylight UI adds while it's put away goes the next
+-- time a dock looks. The item column (DaylightUIQuestItems, secure buttons) is hidden as before:
+-- the check doesn't ask for it. All of it out of combat only.
+local stash
+local stashed = { holder = nil, kids = {} }   -- kids: { frame, its frame level }
+
+local function Unstash()
+	local h = stashed.holder
+	-- (In the order they were taken, so the holder lists its parts as before.)
+	for _, k in ipairs(stashed.kids) do
+		local f, level = k[1], k[2]
+		if ns.Usable(f) and ns.Usable(h) and f:GetParent() == stash then
+			f:SetParent(h)
+			if level then pcall(f.SetFrameLevel, f, level) end
+		end
+	end
+	wipe(stashed.kids)
+	stashed.holder = nil
+end
+
+local function Stash(h)
+	if stashed.holder ~= h then Unstash() end
+	if not stash then
+		stash = CreateFrame("Frame", nil, UIParent)
+		stash:Hide()
+	end
+	-- (The holder's strata and level: its parts keep theirs while in the stash.)
+	pcall(stash.SetFrameStrata, stash, h:GetFrameStrata())
+	pcall(stash.SetFrameLevel, stash, h:GetFrameLevel())
+	stashed.holder = h
+	for _, f in ipairs({ h:GetChildren() }) do
+		if not ns.Locked(f) then
+			local level = ns.SafeNumber(f:GetFrameLevel())
+			stashed.kids[#stashed.kids + 1] = { f, level }
+			f:SetParent(stash)
+			if level then pcall(f.SetFrameLevel, f, level) end
+		end
+	end
+end
+
+-- The holder's parts, also while they're in the stash.
+function Kids(holder)
+	local out = { holder:GetChildren() }
+	if stashed.holder == holder then
+		for _, k in ipairs(stashed.kids) do
+			if k[1]:GetParent() == stash then out[#out + 1] = k[1] end
+		end
+	end
+	return out
+end
+
+-- The tracker put away. Returns what GiveBack needs, or nil during a fight (ask after it).
+-- prev: what an earlier call returned, while still put away.
+local function PutAway(t, prev)
+	if InCombatLockdown() then return nil end
+	if t.own then
+		Stash(t.holder)
+	elseif ns.SafeBool(t.holder:IsShown(), true) then
+		-- (The game's own tracker, Daylight UI's being off: hidden, as before.)
+		t.holder:Hide()
+	end
+	local hid = false
+	if ns.Usable(t.items) and ns.SafeBool(t.items:IsShown(), true) then
+		t.items:Hide()
+		hid = true
+	end
+	if prev and prev.hidItems and prev.items == t.items then hid = true end
+	return { holder = t.holder, items = t.items, own = t.own, hidItems = hid }
+end
+
+-- The tracker given back. Returns false during a fight (ask after it).
+local function GiveBack(a)
+	if not a then return true end
+	if InCombatLockdown() then return false end
+	if not a.own then
+		if ns.Usable(a.holder) then a.holder:Show() end
+		if ns.Usable(a.items) then a.items:Show() end
+		return true
+	end
+	Unstash()
+	-- (The item column only if it was hidden here and Daylight UI still shows its tracker: put
+	-- away by Daylight UI itself meanwhile, in an instance or turned off for Questie's, it stays as
+	-- Daylight UI left it.)
+	if a.hidItems and ns.Usable(a.items) and ns.Usable(a.holder) and ns.SafeBool(a.holder:IsShown(), false)
+		and TrackerWanted() then
+		a.items:Show()
+	end
+	return true
+end
+
 -- The tracker back, out of combat (its item buttons are secure).
 local function TrackerBack()
-	local a = state.away
-	if not a then return end
-	if InCombatLockdown() then
+	if not state.away then return end
+	if not GiveBack(state.away) then
 		state.pending = true
 		return
 	end
 	state.away = nil
-	if a.own and not TrackerWanted() then return end
-	if ns.Usable(a.holder) then a.holder:Show() end
-	if ns.Usable(a.items) then a.items:Show() end
 end
 
 local function TrackerAway(t)
-	if InCombatLockdown() then
+	local a = PutAway(t, state.away)
+	if not a then
 		state.pending = true
 		return
 	end
-	state.away = { holder = t.holder, items = t.items, own = t.own }
-	if ns.SafeBool(t.holder:IsShown(), true) then t.holder:Hide() end
-	if ns.Usable(t.items) and ns.SafeBool(t.items:IsShown(), true) then t.items:Hide() end
+	state.away = a
 end
 
 local function Undock()
@@ -412,7 +509,8 @@ end
 
 -- The tracker helpers above, for the other guide docks (Packs/OpenXP.lua, Packs/PolestarDock.lua):
 -- none of them keeps state of RestedXP's.
-ns.TrackerDock = { Tracker = Tracker, TrackerWanted = TrackerWanted, PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored,
+ns.TrackerDock = { Tracker = Tracker, TrackerWanted = TrackerWanted, PutAway = PutAway, GiveBack = GiveBack, Kids = Kids,
+	PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored,
 	FadeSource = FadeSource, Inside = Inside, Claim = Claim, Release = Release }
 
 -- The guide on the tracker. Returns false when it doesn't fit, worked out before anything moves:
@@ -604,7 +702,7 @@ local function WatchTracker()
 	end
 	if t.own then
 		-- (Its box showing or hiding moves the list's bottom.)
-		for _, kid in ipairs({ t.holder:GetChildren() }) do Watch(kid) end
+		for _, kid in ipairs(Kids(t.holder)) do Watch(kid) end
 	end
 	-- (The minimap's panel resized: the guide takes its new width.)
 	local okP, panel = pcall(API.GetFrame, "infopanel")

@@ -50,8 +50,13 @@
 -- its right-click and dropdown menus (DaylightUI's menus), its confirm popups (the game's
 -- StaticPopups, DaylightUI's), tooltips (DaylightUI's). The auction house's own insets keep the
 -- auction house's backgrounds, as DaylightUI leaves the game's own panels there.
--- Nothing of Auctionator's is handed over: it does nothing DaylightUI does (no junk selling or
--- repairs; its tooltip lines are its own price data).
+-- Handed over (asked once in the first-load choices, Daylight UI by default; switch it back on
+-- Auctionator's page, Daylight UI tab): its vendor price line in item tooltips (its option
+-- "vendor_tooltips", Source/Config/Main.lua, read through Auctionator.Config.Get / Set). Daylight
+-- UI 2.5.6's tooltips rewrite the game's own Sell Price line, Shift showing one item's price of a
+-- stack (DaylightUI_Tooltip/Tooltip.lua Tip.EachPrice), while Auctionator's added Vendor line
+-- shows one with Shift up, the stack with it down: two vendor prices that answer Shift the
+-- opposite way. Its auction price lines are its own data and stay.
 -- DaylightMogul (the user's auction house addon) may own the auction house window: this pack then
 -- leaves the tab row alone and dresses only Auctionator's own frames.
 -- Daylight UI 2.0 has an Auction House window of its own, shown in place of the game's (which
@@ -66,8 +71,37 @@ if not ns.ok then return end
 
 local KEY = "Auctionator"
 -- (Its words are the game's font objects: the player's font goes on all.)
-local CAPS = { window = true, controls = true, text = true, shadow = true, font = "daylight" }
+local CAPS = { window = true, controls = true, text = true, shadow = true, font = "daylight",
+	extraTab = "DaylightUI", extra = function() return { ns.HandoverGroup(KEY) } end }
 ns.Target(KEY, "Auctionator", CAPS)
+
+-- What Auctionator does that Daylight UI does too (see the top of this file).
+local function Config()
+	local A = _G.Auctionator
+	local C = type(A) == "table" and A.Config
+	if type(C) == "table" and type(C.Get) == "function" and type(C.Set) == "function" then return C end
+	return nil
+end
+local VENDOR = "vendor_tooltips"
+ns.Handover(KEY, {
+	ready = function() return Config() ~= nil and type(_G.AUCTIONATOR_CONFIG) == "table" end,
+	get = function(key)
+		local C = Config()
+		if not C then return nil end
+		local ok, v = pcall(C.Get, key)
+		if not ok then return nil end
+		return v and true or false
+	end,
+	set = function(key, value)
+		local C = Config()
+		if C then pcall(C.Set, key, value) end
+	end,
+	list = {
+		{ key = VENDOR, label = ns.L["Vendor Price in Item Tooltips"],
+		  daylight = ns.In(ns.L["the game's sell price, one item's with Shift"], "Tooltip"),
+		  ours = function() return ns.DaylightAtLeast(2, 5, 6) and ns.TipStyle() ~= nil end },
+	},
+})
 
 local Usable, Guard = ns.Usable, ns.Guard
 local ipairs, pairs, type, pcall = ipairs, pairs, type, pcall

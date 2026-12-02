@@ -450,6 +450,7 @@ L["Replace Tracker"] = "추적기 대신"
 L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "풍부하게"
 L["Simple"] = "간단하게"
+L["Very Simple"] = "아주 간단하게"
 L["Under Tracker"] = "추적기 아래"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -459,3 +460,5 @@ L["Guide Card"] = "가이드 카드"
 L["Docks OpenXP's guide card to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the card stays where you put it."] = "OpenXP의 가이드 카드를 퀘스트 추적기에 붙입니다: 추적기 너비로 그 아래에, 또는 추적기를 치우고 그 자리에. 끄면 카드는 놓아 둔 곳에 그대로 있습니다."
 L["OpenXP's guide card and its step list fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] = "OpenXP의 가이드 카드와 단계 목록이 Daylight UI 퀘스트 추적기의 사라짐 설정에 따라 함께 사라졌다 돌아옵니다. 붙어 있든 아니든 같습니다."
 L["Docks Polestar's guide window to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the window stays where you put it."] = "Polestar의 가이드 창을 퀘스트 추적기에 붙입니다: 추적기 너비로 그 아래에, 또는 추적기를 치우고 그 자리에. 끄면 창은 놓아 둔 곳에 그대로 있습니다."
+L["Vendor Price in Item Tooltips"] = "아이템 툴팁의 상점 판매 가격"
+L["the game's sell price, one item's with Shift"] = "게임의 판매 가격, Shift를 누르면 아이템 하나의 가격"

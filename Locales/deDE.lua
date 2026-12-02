@@ -450,6 +450,7 @@ L["Replace Tracker"] = "Questverfolgung ersetzen"
 L["RestedXP Guides"] = "RestedXP Guides"
 L["Rich"] = "Reichhaltig"
 L["Simple"] = "Einfach"
+L["Very Simple"] = "Sehr einfach"
 L["Under Tracker"] = "Unter der Questverfolgung"
 
 -- 1.20.3: OneForAll's buff reminder
@@ -459,3 +460,5 @@ L["Guide Card"] = "Guide-Karte"
 L["Docks OpenXP's guide card to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the card stays where you put it."] = "Dockt OpenXPs Guide-Karte an die Questverfolgung: darunter in ihrer Breite oder an ihrer Stelle, wobei die Questverfolgung weggeräumt wird. Aus: Die Karte bleibt, wo Ihr sie hingestellt habt."
 L["OpenXP's guide card and its step list fade out and back with Daylight UI's quest tracker, by the tracker's fade choices, docked or not."] = "OpenXPs Guide-Karte und ihre Schrittliste blenden mit Daylight UIs Questverfolgung aus und wieder ein, nach deren Ausblend-Einstellungen, angedockt oder nicht."
 L["Docks Polestar's guide window to the quest tracker: under it at its width, or in its place with the tracker put away. Off, the window stays where you put it."] = "Dockt Polestars Guide-Fenster an die Questverfolgung: darunter in ihrer Breite oder an ihrer Stelle, wobei die Questverfolgung weggeräumt wird. Aus: Das Fenster bleibt, wo Ihr es hingestellt habt."
+L["Vendor Price in Item Tooltips"] = "Verkaufspreis beim Händler in Gegenstands-Tooltips"
+L["the game's sell price, one item's with Shift"] = "den Verkaufspreis des Spiels, mit Umschalt den eines Gegenstands"

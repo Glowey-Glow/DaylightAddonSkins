@@ -20,7 +20,11 @@
 -- accent, instead of a whole window shell each; a toast or tracker border set in Polestar's own
 -- settings stays off under the shell (it was put back after every paint); and Polestar Arcade's
 -- Tetris window (PolestarTetrisFrame) wears the shell, its buttons and words dressed, from its
--- first opening (PolestarTetrisAPI.Open). Its board and blocks keep their own colors.
+-- first opening (PolestarTetrisAPI.Open). Its board and blocks keep their own colors. The same
+-- goes for its Freedoom window (Polestar_ArcadeFrame, dressed as it's made, through Freedoom
+-- Arcade's own FreedoomArcadeAPI.OnWindow) and the Freedoom minimap button's menu
+-- (FreedoomArcadeMinimapMenu, after each FreedoomArcade.Minimap.ShowMenu); the game picture
+-- itself is left as it is.
 local _, ns = ...
 if not ns.ok then return end
 
@@ -61,6 +65,11 @@ local function Set(p, name, r, g, b, a)
 	local old = p[name]
 	p[name] = { r, g, b, a or (type(old) == "table" and old[4]) or 1 }
 end
+
+-- From DaylightUI's own window dark (0.078, 0.078, 0.090) these give the darks this pack had:
+-- the scrim (0.035, 0.035, 0.04), the panels (0.075, 0.075, 0.085) and the controls (0.13, 0.13,
+-- 0.145), each within a hundredth.
+local SCRIM, PANEL, PANEL_LIFT = 0.45, 0.96, 0.057
 
 local function Overlay(p)
 	local colors = ns.Colors()
@@ -117,14 +126,22 @@ local function Overlay(p)
 	-- The window ground (DaylightUI's own, #141417) and the darker one under text on zone art,
 	-- in place of Polestar's navy: the header fades of its alerts, toasts, Guide End, Route
 	-- Choice, Welcome and What's New, the zone-art fades and the world map's info bar.
-	Set(p, "bg", 0.078, 0.078, 0.090)
-	Set(p, "scrim", 0.035, 0.035, 0.04)
+	-- All of them from DaylightUI's window color (ns.BackColor: General's Background color,
+	-- Daylight, a class tint or the player's own, and a theme's), so a tint recolors Polestar with
+	-- the shells; with DaylightUI's own dark they come out as the fixed darks they were (#141417,
+	-- the scrim under it, the panels a shade under it, the controls a lift over it). Painted again
+	-- on every look change (StyleChanged, below: a new palette each refresh).
+	local c = ns.BackColor()
+	local r, g, b = c[1], c[2], c[3]
+	local function Lift(v) return v + (1 - v) * PANEL_LIFT end
+	Set(p, "bg", r, g, b)
+	Set(p, "scrim", r * SCRIM, g * SCRIM, b * SCRIM)
 	Set(p, "shade", 0, 0, 0)
-	-- Raised panels, menus and controls: neutral darks that sit on any dark ground.
-	Set(p, "panel", 0.075, 0.075, 0.085, 0.98)
-	Set(p, "menuBg", 0.075, 0.075, 0.085, 0.98)
-	Set(p, "panelAlt", 0.13, 0.13, 0.145, 1)
-	Set(p, "control", 0.13, 0.13, 0.145, 1)
+	-- Raised panels, menus and controls: a shade under and a lift over the ground.
+	Set(p, "panel", r * PANEL, g * PANEL, b * PANEL, 0.98)
+	Set(p, "menuBg", r * PANEL, g * PANEL, b * PANEL, 0.98)
+	Set(p, "panelAlt", Lift(r), Lift(g), Lift(b), 1)
+	Set(p, "control", Lift(r), Lift(g), Lift(b), 1)
 end
 
 local origPalette, lastPalette = T.Palette, nil
@@ -542,12 +559,78 @@ local function Tetris()
 	ns.DressOnShow(f, { fonts = true }, nil, KEY)
 end
 
+-- Polestar Arcade's Freedoom (src/main.lua createFrame): a plain frame with a dark red ground
+-- (frame.bg), a drag bar with a gold title (frame.title, GameFontNormal) and an fps readout, the
+-- game's close X (frame.close, UIPanelCloseButton) and the game picture (frame.view, its own black
+-- ground and drawing: left alone). Made on its first opening, by every way in (Polestar's flight
+-- card and guide menu, /doom), and handed to FreedoomArcadeAPI.OnWindow, its documented hook for
+-- an addon to frame it in its look: dressed there, before it's drawn. Its ground off and DaylightUI's
+-- shell on, the X in DaylightUI's close look, the title in the title ink, its words in your font.
+local function Freedoom(f)
+	if not ns.Usable(f) or not ns.Kit or not ns.Enabled(KEY) or not ns.Once(f) then return end
+	if ns.Usable(f.bg) then ns.Kill(f.bg) end
+	ns.Shell(f, { window = true }, KEY)
+	if ns.Look(KEY, "daylightColors") ~= false and ns.Usable(f.title) then ns.Ink(f.title, "TITLE") end
+	if ns.Controls(KEY) and ns.Usable(f.close) and ns.Once(f.close) then ns.Guard(ns.Kit.Close, f.close) end
+	ns.DressOnShow(f, { fonts = true, skip = ns.Usable(f.view) and { [f.view] = true } or nil }, nil, KEY)
+end
+
+-- Its minimap button's menu (src/minimap.lua: off in Polestar until /doom minimap): a red edge and
+-- ground (two textures of the menu), rows with a red hover and gold titles, set again at each
+-- opening (MM.ShowMenu, its only opener). DaylightUI's shell for the menu, the hover in the
+-- accent, the gold in DaylightUI's inks, after each opening.
+local function FreedoomMenu()
+	local menu = _G.FreedoomArcadeMinimapMenu
+	if not ns.Usable(menu) or not ns.Enabled(KEY) then return end
+	if ns.Once(menu) then
+		for _, r in ipairs({ menu:GetRegions() }) do
+			if r.GetObjectType and r:GetObjectType() == "Texture" then ns.Kill(r) end
+		end
+		ns.Shell(menu, { noBevel = true, borderPx = 2, bgAlpha = 0.95 }, KEY)
+	end
+	local inks = ns.Look(KEY, "daylightColors") ~= false
+	local ar, ag, ab = ns.AccentOf(KEY)
+	for _, row in ipairs(type(menu.rows) == "table" and menu.rows or {}) do
+		if ns.Usable(row) and ar then
+			for _, r in ipairs({ row:GetRegions() }) do
+				if r.GetObjectType and r:GetObjectType() == "Texture" and r:GetDrawLayer() == "HIGHLIGHT" then
+					r:SetColorTexture(ar, ag, ab, 0.18)
+				end
+			end
+		end
+		local fs = ns.Usable(row) and row.text
+		if ns.Usable(fs) then
+			ns.Guard(ns.FontsIn, row, KEY)
+			-- (Gold is its title and headers; white its rows; gray the ones that can't be clicked.)
+			local cr, cg, cb = fs:GetTextColor()
+			if inks and type(cr) == "number" and math.abs(cr - 1) < 0.02 and math.abs(cg - 0.82) < 0.02 and cb < 0.03 then
+				ns.Ink(fs, "TITLE")
+			end
+		end
+	end
+end
+
 ns.OnLoad("Polestar_Arcade", function()
 	local api = _G.PolestarTetrisAPI
-	if type(api) ~= "table" or type(api.Open) ~= "function" then return end
-	ns.HookOnce(api, "Open", Tetris, KEY)
-	-- (Opened already before this pack's hook, after a reload with the Arcade loaded.)
-	if ns.Enabled(KEY) then ns.Guard(Tetris) end
+	if type(api) == "table" and type(api.Open) == "function" then
+		ns.HookOnce(api, "Open", Tetris, KEY)
+		-- (Opened already before this pack's hook, after a reload with the Arcade loaded.)
+		if ns.Enabled(KEY) then ns.Guard(Tetris) end
+	end
+	local doom = _G.FreedoomArcadeAPI
+	if type(doom) == "table" and type(doom.OnWindow) == "function" then
+		-- (Run now when the window's already made; else once, as it is.)
+		pcall(doom.OnWindow, function(f) ns.Guard(Freedoom, f) end)
+	end
+	-- (Turned on after it was made, the window is dressed at its next opening.)
+	if type(doom) == "table" and type(doom.Open) == "function" then
+		ns.HookOnce(doom, "Open", function() Freedoom(_G.Polestar_ArcadeFrame) end, KEY)
+	end
+	local fa = _G.FreedoomArcade
+	local mm = type(fa) == "table" and fa.Minimap
+	if type(mm) == "table" and type(mm.ShowMenu) == "function" then
+		ns.HookOnce(mm, "ShowMenu", FreedoomMenu, KEY)
+	end
 end)
 
 -- Windows made before this file ran (the guide window) are repainted at login, and everything
