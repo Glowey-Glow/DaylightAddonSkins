@@ -757,6 +757,7 @@ ns.Pack(KEY, nil, function()
 		end
 	end)
 	ns.me.On("StyleChanged", function() ns.Queue("openxp:refont", Refont, KEY) end)
+	if D.FollowMap then D.FollowMap(Soon) end
 	WatchTracker()
 	Soon()
 end)

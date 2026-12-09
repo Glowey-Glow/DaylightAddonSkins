@@ -2,9 +2,10 @@
 -- the title row (the error's date, sender and session, the "3/12" count, and the filter box a
 -- double-click opens), the error text and its scroll bar, the Previous / Send bugs / Next buttons,
 -- the four tabs under the window (All bugs, Current session, Previous session, Options), and the
--- Options page (its checkboxes, the font size and sound dropdowns, and Wipe saved bugs).
--- Left to DaylightUI: the minimap button (LibDBIcon, gathered by DaylightUI's drawer), the "Send
--- bugs" popup (the game's StaticPopup), tooltips and the dropdowns' menus. Left as it is: the
+-- Options page (its checkboxes, the font size and sound dropdowns, and Wipe saved bugs), and
+-- (v12.1.10) the "Send bugs" window of its own (its words, name box, Send and Close).
+-- Left to DaylightUI: the minimap button (LibDBIcon, gathered by DaylightUI's drawer), tooltips and
+-- the dropdowns' menus. Left as it is: the
 -- speaker icon beside the sound dropdown that plays the picked sound (an icon, not chrome).
 local _, ns = ...
 if not ns.ok then return end
@@ -276,6 +277,31 @@ local function Now()
 	ns.WithKit(function(Kit) Dress(frame, Kit) end)
 end
 
+-- (v12.1.10) "Send bugs" opens a window of its own in place of the game's popup (sack.lua:214-311,
+-- showSendPopup, a local): a PortraitFrameTexturedBaseTemplate frame with no name, its words, a name
+-- box, Send and Close (SharedButtonTemplate). Made on the first click and kept; every show ends with
+-- the name box taking the keyboard (sack.lua:309), which is how it's found right after the click:
+-- the box's parent, a window on UIParent.
+local sendPopup
+local function SendPopup()
+	if not ns.Enabled(KEY) then return end
+	local popup = sendPopup
+	if not popup then
+		local focus = _G.GetCurrentKeyBoardFocus
+		local box = type(focus) == "function" and focus()
+		local parent = ns.Usable(box) and box:GetObjectType() == "EditBox" and box:GetParent()
+		if not (ns.Usable(parent) and parent ~= _G.BugSackFrame and parent:GetParent() == UIParent) then return end
+		popup = parent
+		sendPopup = popup
+	end
+	if not ns.Once(popup) then return end
+	ns.WithKit(function(Kit)
+		ns.Guard(Kit.Window, popup)
+		if ns.Controls(KEY) then ns.Guard(Kit.Auto, popup, { rows = false }) end
+		ns.Dress(popup, { checks = false, scrollBars = false })
+	end)
+end
+
 ns.Pack("BugSack", "BugSack", function()
 	-- The window is made on its first opening, and every opening goes through BugSack:OpenSack
 	-- (the minimap button's left click, /bugsack, and the sack popping up by itself on an error)
@@ -288,5 +314,14 @@ ns.Pack("BugSack", "BugSack", function()
 		if type(addon[method]) == "function" then
 			ns.HookOnce(addon, method, function() ns.Guard(Now) end, KEY)
 		end
+	end
+	-- (The Send bugs button is made with the window: hooked once it's there, after its own click.)
+	local function HookSend()
+		local send = _G.BugSackSendButton
+		if ns.Usable(send) then ns.ScriptOnce(send, "OnClick", function() ns.Guard(SendPopup) end, KEY) end
+	end
+	HookSend()
+	for _, method in ipairs({ "OpenSack", "OpenConfig" }) do
+		if type(addon[method]) == "function" then ns.HookOnce(addon, method, HookSend, KEY, nil, "send") end
 	end
 end, { window = true, controls = true, text = true })

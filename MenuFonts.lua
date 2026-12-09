@@ -293,18 +293,13 @@ end
 local BURST = 0.25         -- seconds of a look every frame after one of those
 local burstLeft = 0
 local lastFocus
+-- (GetMouseFoci only: this client has no GetMouseFocus; InputDocumentation.lua lists GetMouseFoci.)
 local Foci = _G.GetMouseFoci
-local Focus = _G.GetMouseFocus
 
 local function MouseOn()
-	if Foci then
-		local ok, f = pcall(Foci)
-		return ok and type(f) == "table" and f[1] or nil
-	end
-	if Focus then
-		local ok, f = pcall(Focus)
-		return ok and f or nil
-	end
+	if not Foci then return nil end
+	local ok, f = pcall(Foci)
+	return ok and type(f) == "table" and f[1] or nil
 end
 
 local function Burst() burstLeft = BURST end

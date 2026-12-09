@@ -31,9 +31,9 @@
 --     the icon. The card and pallet previews it puts beside the tooltip: DaylightUI's panel.
 --   * The side tab Curator adds to the Auction House (AuctionHouseFrame) and to ClassTrainerFrame
 --     (an alchemy master's): DaylightUI's icon tiles, in the accent while their window is open.
---     The "Curator" AuctionFrameTab<n> on the game's older AuctionFrame (Classic clients only; never
---     made on this client): a DaylightUI text tab. Neither Auction House piece while Daylight UI's
---     own Auction House window stands in for the game's (ns.DaylightCoversAH, as Packs\Auctionator
+--     (Curator's "Curator" tab on the older AuctionFrame is left out: that window is Classic\ only,
+--     and Blizzard_AuctionHouseUI.toc loads Mainline\ and Camelot\ on this client.) Not while
+--     Daylight UI's own Auction House window stands in for the game's (ns.DaylightCoversAH, as Packs\Auctionator
 --     does); dressed once the player picks the game's window.
 --   * CuratorCrate (the case opening, also in souvenir-package mode) and CuratorPalletScene: only
 --     their plain chrome. The buttons (Open, Key, Close, Open another case, Inspect, Second
@@ -683,32 +683,11 @@ C.Area(function(Kit)
 		BourseTab()
 	end)
 
-	-- The "Curator" tab on the game's older AuctionFrame (Classic clients only).
-	local classicTab
-	local function ClassicTab()
-		if classicTab and Controls() and not ns.DaylightCoversAH() and not tiled[classicTab] then
-			tiled[classicTab] = true
-			Kit.Tab(classicTab, function() return false end)
-		end
-	end
-	ns.Watch(KEY, function()
-		local af = _G.AuctionFrame
-		local n = Widget(af) and Own(af, "numTabs")
-		local tab = type(n) == "number" and _G["AuctionFrameTab" .. n]
-		if Widget(tab) and tab.GetText and tab:GetText() == "Curator" then return tab end
-	end, function(tab)
-		classicTab = tab
-		ClassicTab()
-	end)
-
 	-- Daylight UI's Auction House settings changed (the pick between its window and the game's):
 	-- the game's window may be the one in use now.
 	ns.me.On("SettingChanged", function(scope)
 		if scope == "AuctionHouse" and C.On() then
-			ns.Queue("Curator:ahTabs", function()
-				BourseTab()
-				ClassicTab()
-			end, KEY)
+			ns.Queue("Curator:ahTabs", BourseTab, KEY)
 		end
 	end)
 

@@ -2,8 +2,18 @@
 
 ## Unreleased
 - Removed: the Dungeon Ready switch on All Windows. This game never loads that dialog, so its skin never ran.
-- Under the hood: windows the game opens through its panel manager (Character, Spellbook and the like) are noticed from the game's own announcement instead of a hook on its function.
+- Dungeon Journal 3.0.3: the small dungeon map window (Minimize on the world map in a dungeon) and its Minimize button, the "Live position is back" note and the Undermine Reals icon's Hide menu are dressed; the Undermine Reals page's Compact view button lights with a faint wash instead of gold. With OpenMap loaded, the Minimize button is hidden with the journal's "World Map" toggle.
+- BugSack v12.1.10: its new Send Bugs window (it replaced the game's popup) is dressed like the sack.
+- Guildy 1.28: the "Since your last visit" window, the bank ledger's Copy window and the My Note, Set Main and Set Join Date boxes are dressed like its other windows.
+- LFG Forever 2.12: the Raid manager tab's section headings, Reset Raid and Save New Template links and My Templates take the Filters tab's look.
+- Kerzo Quest Expansion 2.2.1: the Wowhead link window (from a quest in the summary) is dressed like the summary.
+- Guide docks (RestedXP Guides, OpenXP, Polestar) follow the minimap up when Daylight UI hides its experience bar at the level cap, and back down when it returns.
+- Curator, OpenXP and RestedXP Guides get a Get Addon link while not installed.
+- Battleground ready popup: its status box (ready check and role counts) is now dressed. The game names it ReadyStatus with no key on the popup, so it was skipped before.
+- Checked against this client's own interface files: lookups for Classic-only windows and calls this client doesn't have are gone (Curator's tab on the old Auction House window, the old quest watch frame, IsPlayerAtEffectiveMaxLevel, GetMouseFocus). Nothing changes on screen.
+- Reload Interface (All Windows, Help's Status card, Journey's Guide tab, the broken-skins line): reloads again with a click (the game lets no addon reload by itself; the click is now the game's own /reload). Without the mouse it says to type /reload.
 - Polestar on Replace Tracker: while Polestar or its guide is hidden (Hide Polestar, closed, a fight, a dungeon, a flight), the quest tracker is back; shown again, the guide takes its place again. Hidden in a fight, the tracker returns as the fight ends.
+- Under the hood: windows the game opens through its panel manager (Character, Spellbook and the like) are noticed from the game's own announcement instead of a hook on its function.
 - Under the hood: the world map's corner buttons, the game's popups and dropdown menus, the Character window's pages, the spell search preview, the chat settings' channel boxes, a quest reward picked and the guild window now follow the game's own signals instead of hooks on its functions. Nothing changes on screen.
 - Curator, Forever Leveling BiS, Guildy, LFG Forever, LayerSwap and TrueshotLodge: their windows are found as they're made and dressed on every opening, without hooking their slash commands.
 - LootTriage: its settings window is found as it's made, however it's opened (/lt or its options page), without hooking /lt.

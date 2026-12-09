@@ -108,7 +108,16 @@ local function Extra(at, following, hint)
 			{ type = "toggle", key = at .. "squareItems", label = L["Square Item Buttons"],
 			  desc = L["Item and target buttons beside the guide: square, thin border. Applies after a reload."],
 			  disabled = off },
-			{ type = "button", label = L["Reload Interface"], func = function() ReloadUI() end },
+			-- (Addon code can't reload on this client: Daylight UI's button row hands its button to
+			-- `built` (DaylightUI Options/Widgets.lua:4553-4555, W.button), and GloweyLib's secure
+			-- "/reload" key lies over it while the mouse is on it (Handover.Reload). The row's own
+			-- func, without that key, says how.)
+			{ type = "button", label = L["Reload Interface"],
+			  func = function() ns.Say(string.format(L["Some finish after a reload: type %s when ready."], ns.Pop("/reload"))) end,
+			  built = function(b)
+				local HO = ns.Handovers   -- (GloweyLib's Handover: Core.lua's ns.Handover is the packs' own.)
+				if type(HO) == "table" and type(HO.Reload) == "function" then HO.Reload(b, true) end
+			  end },
 		} },
 		{ label = L["Menus, Tooltip and Arrow"], items = {
 			{ type = "toggle", key = at .. "menuAccent", label = L["Menus in the Accent"],

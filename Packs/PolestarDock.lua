@@ -434,6 +434,7 @@ ns.Pack(KEY, nil, function()
 			Soon()
 		end
 	end)
+	if D.FollowMap then D.FollowMap(Soon) end
 	WatchTracker()
 	Soon()
 end)

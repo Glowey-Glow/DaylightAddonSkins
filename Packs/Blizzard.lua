@@ -1343,8 +1343,10 @@ QuietEntry("LFGInvitePopup")
 QuietEntry("PVPReadyDialog", { "background" })
 QuietEntry("PVPRoleCheckPopup")
 QuietEntry("PVPFramePopup", { "ringIcon", "Ring" })
+-- (Its status box is the global ReadyStatus, a child with no parentKey: LFGUtil Mainline\PVPPopup.xml.)
 Entry("PVPReadyPopup", function(f, Kit)
-	if Usable(f.ReadyStatus) then Quiet(Kit, f.ReadyStatus) end
+	local status = f.ReadyStatus or _G.ReadyStatus
+	if Usable(status) and status:GetParent() == f then Quiet(Kit, status) end
 end)
 QuietEntry("GuildInviteFrame", { "TabardBackground", "TabardEmblem", "TabardBorder" })
 QuietEntry("BasicMessageDialog")
