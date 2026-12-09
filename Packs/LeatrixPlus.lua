@@ -2,7 +2,10 @@
 -- DaylightUI look, and its switches DaylightUI also has handed over. Built against Leatrix Plus
 -- 1.60.35 (Forever build: Leatrix_Plus.toc, Leatrix_Plus.lua, Leatrix_Plus.xml); checked against
 -- 1.60.38, whose redesigned Sell Junk exceptions and Mute Game Sounds custom panels are dressed too
--- (see "1.60.38" below).
+-- (see "1.60.38" below). 1.60.41: its Import and Export button on those lists (and the new Remove
+-- Transforms list) in DaylightUI's inks (MenuBars); its import / export panel and Enhance XP Bar /
+-- Hide Bag Bar panels are configuration panels like the rest. Its new XP bar itself (an unnamed
+-- frame over the objective tracker, its own themes) is left as it draws it, and handed over.
 -- How its windows are found: Leatrix Plus keeps everything in file locals (LeaPlusLC, LeaPlusCB),
 -- so nothing of it can be hooked, and its windows are frames on UIParent with a new random name
 -- every session. It puts every window of its own in UISpecialFrames (so Escape closes it), and
@@ -33,13 +36,15 @@
 --     sheen off and the tab look put back after Leatrix Plus recolors them (on show, enter and
 --     leave); the blue list boxes (scrolling panels, junk and mute lists) as insets, a gold-edged
 --     bar frame as a plain outline.
---   * 1.60.38's Sell Junk exceptions and Mute Game Sounds custom panels: the search, item ID,
+--   * 1.60.38's Sell Junk exceptions and Mute Game Sounds custom panels, and 1.60.41's Remove
+--     Transforms custom panel (its spell list, the same kind): the search, item ID, spell ID,
 --     sound ID and description boxes (plain boxes with a faint fill) as DaylightUI's input box,
 --     their hints in the off ink, their round clear crosses as DaylightUI's X; the sort column
 --     headings in the label ink (light on hover, the sorted column and its arrow in the accent);
 --     list rows in the player's font, a picked row's gold fill and the gold flash on a new row in
 --     the accent, the playing note in the accent; the gold plus, play and stop marks on the Add,
---     Play and Stop buttons in the text ink; the gold drag-target outlines (MakeDropGlow) kept as
+--     Play and Stop buttons in the text ink (an Add button widened to its plus and words in the
+--     player's font, the pair centered again: CenterPlus); the gold drag-target outlines (MakeDropGlow) kept as
 --     the drop cue, in the accent (never an inset); the help plates (CreateHelpPlate): the help
 --     button in the label ink, its ring and the plate's boxes (hover too) in the accent. Its item
 --     tooltip (LeaPlusSellJunkListTooltip, GameTooltipTemplate) is filled by SetItemByID, so
@@ -546,9 +551,39 @@ end
 -- A text button (CreateButton): sized by Leatrix Plus to its words in the game's font, so widened
 -- to fit them in the player's (never narrowed); the words beside it (the Reload button's "Your UI
 -- needs to be reloaded.", its own .f) in the player's font and DaylightUI's inks.
+-- Its Add buttons (Sell Junk, Mute Game Sounds, 1.60.41's Remove Transforms custom list,
+-- Leatrix_Plus.lua:21035-21057): a plus (two bars on an empty 10 x 10 .icon) and the words after it
+-- (anchored to the .icon's right), the pair centered once by hand from the words' width in the
+-- game's font. In the player's font: the button widened to the pair plus its 20 px of edge (never
+-- narrowed), and the pair centered again. Again when the look changes (Repaint).
+local plusButtons = setmetatable({}, { __mode = "k" })
+local function CenterPlus(b)
+	local fs, icon = b:GetFontString(), b.icon
+	if Kind(fs) ~= "FontString" or not IsTexture(icon) then return end
+	local w, have = ns.SafeNumber(fs:GetStringWidth()), ns.SafeNumber(b:GetWidth())
+	local iw = ns.SafeNumber(icon:GetWidth()) or 10
+	if not w or not have or w <= 0 then return end
+	local pair = iw + 5 + w
+	if have < pair + 20 then
+		have = math.ceil(pair + 20)
+		b:SetWidth(have)
+	end
+	icon:ClearAllPoints()
+	icon:SetPoint("LEFT", b, "LEFT", math.floor((have - pair) / 2 + 0.5), 0)
+end
+
+local function IsPlusButton(b, fs)
+	if not IsTexture(b.icon) or Kind(fs) ~= "FontString" then return false end
+	local _, rel = fs:GetPoint(1)
+	return rel == b.icon
+end
+
 local function TextButton(b)
 	local fs = b.GetFontString and b:GetFontString()
-	if Kind(fs) == "FontString" then
+	if IsPlusButton(b, fs) then
+		plusButtons[b] = true
+		CenterPlus(b)
+	elseif Kind(fs) == "FontString" then
 		-- (A width the game hides: left as it is.)
 		local w, have = ns.SafeNumber(fs:GetStringWidth()), ns.SafeNumber(b:GetWidth())
 		if w and have and w > 0 and have < w + 20 then b:SetWidth(w + 20) end
@@ -625,6 +660,36 @@ local function ListParts(child)
 	end, child:GetChildren())
 end
 
+-- (1.60.41) The Import and Export button on a list box's top right (CreateImportExport: a bare
+-- button of three 12 x 2 gold bars, recolored gold / white by its OnEnter, OnLeave and OnHide):
+-- the bars in the label ink, the value ink under the mouse, painted after its own scripts. Its
+-- faint hover wash stays.
+local menuBars = setmetatable({}, { __mode = "k" })
+local function PaintBars(btn, over)
+	local c = ns.Colors()[over and "VALUE" or "LABEL"]
+	if not c or not On() then return end
+	for _, bar in ipairs(menuBars[btn]) do bar:SetColorTexture(c[1], c[2], c[3]) end
+end
+
+local function MenuBars(btn)
+	if Kind(btn) ~= "Button" or looked[btn] then return end
+	if btn.GetFontString and btn:GetFontString() then return end
+	local bars = {}
+	Each_(function(r)
+		if IsTexture(r) and r:GetDrawLayer() == "ARTWORK" then
+			local w, h = ns.SafeNumber(r:GetWidth()), ns.SafeNumber(r:GetHeight())
+			if w and h and math.abs(w - 12) < 0.5 and math.abs(h - 2) < 0.5 then bars[#bars + 1] = r end
+		end
+	end, btn:GetRegions())
+	if #bars ~= 3 then return end
+	looked[btn] = true
+	menuBars[btn] = bars
+	ns.ScriptOnce(btn, "OnEnter", function(b) PaintBars(b, true) end, KEY)
+	ns.ScriptOnce(btn, "OnLeave", function(b) PaintBars(b, false) end, KEY)
+	ns.ScriptOnce(btn, "OnHide", function(b) PaintBars(b, false) end, KEY)
+	PaintBars(btn, btn:IsMouseOver() == true)
+end
+
 -- A list box of 1.60.38's panels (the panel's .tabAnchor): its scroll child is left out of the
 -- window's walk (skip) and dressed here, again whenever the list grows (a new row makes the scroll
 -- child taller); its sort headings and drop outline at once.
@@ -642,6 +707,8 @@ local function ListBox(eb, skip)
 			Heading(c)
 		elseif IsDropGlow(c) then
 			DropGlow(c)
+		else
+			MenuBars(c)
 		end
 	end, eb:GetChildren())
 end
@@ -653,6 +720,8 @@ local function Repaint()
 	for glow, a in pairs(glows) do PaintGlow(glow, a) end
 	for box in pairs(helpBoxes) do PaintHelpBox(box) end
 	for h in pairs(heads) do PaintHeading(h) end
+	for b in pairs(menuBars) do PaintBars(b, b:IsMouseOver() == true) end
+	for b in pairs(plusButtons) do CenterPlus(b) end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -943,6 +1012,15 @@ ns.Handover(KEY, {
 			moduleOn("Tooltip")),
 		C("ClassColFrames", L["Class Colors on the Game's Unit Frames"], ns.In(L["its own unit frames"], "Unit Frames"),
 			moduleOn("UnitFrames")),
+		-- (1.60.41) Its own XP bar (a second bar over the objective tracker, the game's bars faded)
+		-- beside DaylightUI's, and its bag bar buttons, which DaylightUI's action bars show or hide.
+		C("EnhanceXPBar", L["Enhanced XP Bar"], ns.In(L["its experience bar with banked quest XP"], "Info Panel"),
+			function() return has("InfoPanel", "xp.enabled") end),
+		-- (Daylight UI's only while its own Bag bar choice isn't "shown": DaylightUI_ActionBars
+		-- Defaults.lua:53 bagBar = "hidden" | "shown", Options.lua:447. Shown there, the bag bar is
+		-- the player's to hide in Leatrix Plus.)
+		C("HideBagBar", L["Hide the Bag Bar"], ns.In(L["its bag bar"], "Action Bars"),
+			function() return has("ActionBars", "bagBar", function(v) return v ~= "shown" end) end),
 		-- Chat: DaylightUI_Chat draws its own panel over the game's chat windows.
 		C("NoChatButtons", L["Hide the Chat Buttons"], ns.In(L["its hidden chat buttons"], "Chat"),
 			function() return has("Chat", "hideButtons") end),

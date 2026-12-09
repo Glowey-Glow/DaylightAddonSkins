@@ -1,5 +1,12 @@
 # Addon Skins (DaylightUI Plugin)
 
+## 1.23.1
+- Leatrix Plus 1.60.41: its new Enhanced XP Bar and Hide the Bag Bar, when on, are in the first-load choices and Overlaps With Other Addons, Daylight UI's by default (its experience bar and its action bars' bag bar). Needs a reload. Hide the Bag Bar counts only while Daylight UI's Bag bar is Hidden: set to Shown, Leatrix Plus keeps it.
+- Leatrix Plus 1.60.41: the Import and Export button on the Sell Junk, Mute Game Sounds and Remove Transforms lists is in Daylight UI's colors instead of gold.
+- Leatrix Plus: the Add button on the Sell Junk, Mute Game Sounds and Remove Transforms lists widens to fit its plus and word in Daylight UI's font, both centered. The Stop and Play buttons on Mute Game Sounds too.
+- LFG Forever 3.5: the Player Class dropdown widens to fit its longest choice in Daylight UI's font, so long class lists aren't cut off.
+- Under the hood: LFG Forever 3.5 no longer has the Select All and Unselect All class links (its classes are a dropdown now); the pack stops looking for them. Nothing changes on screen.
+
 ## 1.23.0
 - Polestar on Replace Tracker: while Polestar or its guide is hidden (Hide Polestar, closed, a fight, a dungeon, a flight), the quest tracker comes back. Shown again, the guide takes its place. Hidden in a fight, the tracker returns when the fight ends.
 - Guide docks (RestedXP Guides, OpenXP, Polestar): move up with the minimap when Daylight UI hides its experience bar at the level cap, and back down when it returns.

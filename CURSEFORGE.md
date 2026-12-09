@@ -6,13 +6,9 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.23.0
-- **Polestar on Replace Tracker:** the quest tracker comes back while Polestar or its guide is hidden.
-- **Guide Docks:** move with the minimap when Daylight UI hides its experience bar at the level cap.
-- **Reload Interface:** reloads with a click again.
-- **New Windows Dressed:** Dungeon Journal's small dungeon map, BugSack's Send Bugs, Guildy's "Since your last visit" and boxes, LFG Forever's Raid manager, Kerzo Quest Expansion's Wowhead link, the battleground ready status.
-- **Fewer Hooks:** windows are found through the game's own signals. Nothing changes on screen.
-- **Removed:** the Dungeon Ready switch (this game never loads that dialog).
+## New in 1.23.1
+- **Leatrix Plus 1.60.41:** its Enhanced XP Bar and Hide the Bag Bar join the overlap choices, Daylight UI's by default; its Import and Export button and wider Add buttons match Daylight UI.
+- **LFG Forever 3.5:** the Player Class dropdown widens so long class lists aren't cut off.
 
 ---
 

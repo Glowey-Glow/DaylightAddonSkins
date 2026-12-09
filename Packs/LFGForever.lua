@@ -8,11 +8,13 @@
 --     always picked) as DaylightUI's side tabs.
 --   * The two wells (results, filters) as DaylightUI's insets; the filters' two top tabs (Filters,
 --     Whispers) as DaylightUI's tabs; its dropdowns, buttons, level boxes and scroll bars
---     DaylightUI's (by its walk); every role, class and group filter checkbox as a switch (their
---     role and class icons kept).
+--     DaylightUI's (by its walk); every role and group filter checkbox as a switch (their role
+--     icons kept). Its class filters are dropdowns since 3.4.0 (Player class, Has class, No groups
+--     with...); Player class, sized once to its longest choice in the game's font, is widened
+--     (never narrowed) to that choice in the player's font after the walk (FitClassDropdown).
 --   * Section headings: gold titles in the label ink (value ink under the mouse), their plus /
 --     minus in the text ink, the 4 px gold divider a faint 1 px line. The warning icon stays.
---   * Its text links (Reset, Save filter, Clear, Select all..., and each whisper's Remove /
+--   * Its text links (Reset, Save filter, Clear, and each whisper's Remove /
 --     Location / Invite) in the label ink, white under the mouse, gray when off; "My filters" (a
 --     plain caret and label, left as it is drawn) and the report-a-bug link the same.
 --   * Result rows (the game's Group Finder row templates in its own list): the blue bars (ground,
@@ -233,7 +235,9 @@ local function FilterPanel(fp, Kit)
 	for _, s in ipairs(fp.FilterSections or {}) do Section(s, Kit) end
 	Section(fp.WhispersSection, Kit)
 	Section(fp.RatingsSection, Kit)
-	for _, k in ipairs({ "ResetFiltersLink", "SaveNewFilterLink", "ClearChatLink", "UnselectAllClasses", "SelectAllClasses" }) do
+	-- (3.4.0 made the nine player class boxes one "Player class" dropdown, WowStyle1DropdownTemplate,
+	-- core/filterpanel_playerclass.lua: the walk's; its Select all / Unselect all links are gone.)
+	for _, k in ipairs({ "ResetFiltersLink", "SaveNewFilterLink", "ClearChatLink" }) do
 		LinkFonts(fp[k])
 	end
 	SavedNames(fp.MyFiltersDropdown)
@@ -302,9 +306,65 @@ local function FitTabs(fp)
 	if tabs.Layout then pcall(tabs.Layout, tabs) elseif tabs.MarkDirty then pcall(tabs.MarkDirty, tabs) end
 end
 
+-- (3.4.0) The Player class dropdown (core/filterpanel_playerclass.lua:214-217): its width is set
+-- once, from its longest choice measured in the game's GameFontHighlight (MeasureLayout,
+-- core/filterpanel.lua:1108-1111: the choice + its text insets, 34, + 8 more), never again. In the
+-- player's font a long choice ("Only Warrior, Paladin or Warlock", longer in German or Russian)
+-- can be cut off. Measured again in the font its words have now, and widened to fit (never
+-- narrowed). Its longest choice names the three widest class names ("Only A, B or C", its
+-- English-only words, core/locale.lua:526-530); the words it shows now are measured too.
+local CLASS_ROOM = 42   -- (Shared.DROPDOWN_TEXT_INSETS 34 + the nudges' 8, filterpanel_playerclass.lua:35-36)
+local function FitClassDropdown(fp)
+	local dd = Usable(fp) and fp.PlayerClassDropdown
+	local text = Usable(dd) and dd.Text
+	if Kind(text) ~= "FontString" then return end
+	local path, size, flags = text:GetFont()
+	if not path or not size then return end
+	local probe = dd.__dasProbe
+	if not probe then
+		probe = dd:CreateFontString(nil, "ARTWORK")
+		probe:Hide()
+		dd.__dasProbe = probe
+	end
+	if not probe:SetFont(path, size, flags or "") then return end
+	local function Width(s)
+		probe:SetText(s)
+		return ns.SafeNumber(probe:GetStringWidth()) or 0
+	end
+	-- The three widest class names, in the game's class order.
+	local names, order = {}, _G.CLASS_SORT_ORDER
+	local loc = _G.LOCALIZED_CLASS_NAMES_MALE
+	if type(order) == "table" and type(loc) == "table" then
+		for i, token in ipairs(order) do
+			local n = loc[token]
+			if type(n) == "string" and n ~= "" then names[#names + 1] = { n = n, w = Width(n), i = i } end
+		end
+	end
+	table.sort(names, function(a, b) return a.w > b.w end)
+	local widest = {}
+	for i = 1, math.min(3, #names) do widest[i] = names[i] end
+	table.sort(widest, function(a, b) return a.i < b.i end)
+	local list = {}
+	for i, e in ipairs(widest) do list[i] = e.n end
+	local joined = #list > 1 and (table.concat(list, ", ", 1, #list - 1) .. " or " .. list[#list]) or (list[1] or "")
+	local need = math.max(Width("Only " .. joined), Width(text:GetText() or ""))
+	-- (Its text room as the dropdown's skin left it, when it can be read: at least LFG Forever's.)
+	local have, inner = ns.SafeNumber(dd:GetWidth()), ns.SafeNumber(text:GetWidth())
+	if not have or have <= 0 then return end
+	local room = CLASS_ROOM
+	if inner and inner > 0 and inner < have then room = math.max(room, have - inner + 8) end
+	need = math.ceil(need + room)
+	if need > have then dd:SetWidth(need) end
+end
+
 local function FitTabsSoon(fp)
 	C_Timer.After(0, function()
-		C_Timer.After(0, function() if On() then FitTabs(fp) end end)
+		C_Timer.After(0, function()
+			if On() then
+				FitTabs(fp)
+				FitClassDropdown(fp)
+			end
+		end)
 	end)
 end
 
