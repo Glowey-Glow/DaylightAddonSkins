@@ -6,16 +6,13 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.22.0
-- **Options in Four Pages:** All Windows, Guide Docks, Look and Feel, Help.
-- **Broken Skins** stay on their card with an Error tag and **Try Again**.
-- **Status** first on Help: each addon's state, with **Copy Report**.
-- **Plainer Choice Window:** each row names both sides; **Show the Choices Again** on Help.
-- **Very Simple Tooltips:** dressed addon tooltips follow Daylight UI's Very simple style.
-- **Polestar:** Freedoom in one frame, the minimap menu dressed, Daylight UI's window color.
-- **Auctionator's Vendor Price Line:** Daylight UI's by default (Overlaps With Other Addons).
-- **Guide Docks Fix:** they keep the minimap's width; Replace Tracker no longer brings Daylight UI's tracker back.
-- **What's New Tour:** after the update, **Start Tour** shows what's new; a first launch gets a welcome page.
+## New in 1.23.0
+- **Polestar on Replace Tracker:** the quest tracker comes back while Polestar or its guide is hidden.
+- **Guide Docks:** move with the minimap when Daylight UI hides its experience bar at the level cap.
+- **Reload Interface:** reloads with a click again.
+- **New Windows Dressed:** Dungeon Journal's small dungeon map, BugSack's Send Bugs, Guildy's "Since your last visit" and boxes, LFG Forever's Raid manager, Kerzo Quest Expansion's Wowhead link, the battleground ready status.
+- **Fewer Hooks:** windows are found through the game's own signals. Nothing changes on screen.
+- **Removed:** the Dungeon Ready switch (this game never loads that dialog).
 
 ---
 
