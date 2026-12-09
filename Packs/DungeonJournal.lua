@@ -81,6 +81,12 @@
 --     the PvP icon's Hide, Edit Mode's Reorder and View menus): the window shell, a faint white
 --     hover. Edit Mode's Reset UI question: the window shell. Its one-time Edit Mode note: the shell
 --     and OK like the Export note. The Honor & Ranks page's class list: the shell and a white wash.
+--   * 3.0.3: the small dungeon map window (Minimize on the world map in a dungeon): the window shell,
+--     its title bar a faint line, its X DaylightUI's, its grip without the gold; the Minimize button
+--     a quiet flat box with a white hover. The "Live position is back" note: the shell, its OK
+--     DaylightUI's. The Undermine Reals page's Compact view glow a wash (the rest of the page is
+--     DaylightUI's journal skin's), its icon's Hide menu the window shell. With OpenMap loaded the
+--     Minimize button goes with the "World Map" toggle.
 -- Left as it is in 2.1.1: the Export button beside Report and the Options' Export tab and search
 -- box (the journal and its settings window are DaylightUI's skin's), the teal tint of a dungeon
 -- chain step's page and its chain icon (they say where the step is done), the controller hints
@@ -916,7 +922,66 @@ local MENU_NAMES = { "ForeverDungeonJournalRunLogMenu", "ForeverDungeonJournalTr
 	"ForeverDungeonJournalFavouriteContextMenu", "ForeverDungeonJournalTierMenu",
 	-- (2.1.6)
 	"ForeverDungeonJournalQuestRowMenu", "ForeverDungeonJournalPvPMenu", "ForeverDungeonJournalOrderMenu",
-	"ForeverDungeonJournalViewMenu" }
+	"ForeverDungeonJournalViewMenu",
+	-- (3.0.3, Systems/UndermineReals.lua:824-858: the Undermine Reals icon's Hide menu)
+	"ForeverDungeonJournalRealsMenu" }
+
+-- (3.0.3) The Undermine Reals page (Systems/UndermineReals.lua:592-720), a page on the journal's
+-- home like Tier Sets, which DaylightUI's journal skin walks (its rows, check and scroll bar are
+-- DaylightUI's skin's): its Compact view button's gold glow a white wash, as on Tier Sets.
+local function RealsPage(panel)
+	if not ns.Enabled(KEY) or not ns.Usable(panel) then return end
+	WhiteGlow(panel.compact)
+end
+
+-- (3.0.3) The small dungeon map window (ForeverDungeonJournalSmallMap, Systems/WorldMapOverlay.lua:
+-- 775-875, out on the screen, made the first time the world map's Minimize button is clicked in a
+-- dungeon): the window shell in place of its tooltip-border backdrop, its brown title bar a faint
+-- line, its title in the value ink, its X DaylightUI's, its size grip without the gold. The map
+-- inside it is the journal's own map panel, lent to it. The map icon on the bar stays.
+local function SmallMap(f, Kit)
+	if not Window(f, Kit, function(self)
+		local bar = self.bar
+		if type(bar) == "table" then Ink(bar.title, "VALUE") end
+	end) then return end
+	local bar = f.bar
+	if not ns.Usable(bar) then return end
+	if ns.Usable(bar.bg) then bar.bg:SetColorTexture(1, 1, 1, 0.04) end
+	Ink(bar.title, "VALUE")
+	Grip(f.grip)
+	-- Its X: the UIPanelCloseButton on the bar (the other button, the map icon, has .icon).
+	if ns.Controls(KEY) then
+		for _, child in ipairs({ bar:GetChildren() }) do
+			if ns.Usable(child) and child:GetObjectType() == "Button" and not child.icon and ns.Once(child) then
+				ns.Guard(Kit.Close, child)
+			end
+		end
+	end
+end
+
+-- (3.0.3) The Minimize button left of "World Map" on the world map in a dungeon
+-- (ForeverDungeonJournalSmallMapButton, WorldMapOverlay.lua:597-645): a black box in a gold
+-- tooltip edge that its own hover lights brighter gold. A quiet flat box; its hover a faint white
+-- edge (the hooks run after its own). Its map icon stays.
+local function SmallMapButton(b)
+	if not ns.Usable(b) or not First(b) then return end
+	Flat(b, 0.6)
+	ns.ScriptOnce(b, "OnEnter", function(self) if ns.Enabled(KEY) then self:SetBackdropBorderColor(1, 1, 1, 0.3) end end, KEY)
+	ns.ScriptOnce(b, "OnLeave", function(self) if ns.Enabled(KEY) then self:SetBackdropBorderColor(1, 1, 1, 0.07) end end, KEY)
+end
+
+-- (3.0.3) The one-time "Live position is back" note over a dungeon map
+-- (ForeverDungeonJournalLivePosPopup, Systems/DungeonPosition.lua:2705-2790, made by a local from its
+-- position dot's OnUpdate, so found by name): the window shell, its OK DaylightUI's (wider when the
+-- font needs it). Its red arrow and white words stay.
+local function LivePosNote(p, Kit)
+	if not Window(p, Kit) then return end
+	local ok = p.ok
+	if ns.Controls(KEY) and ns.Usable(ok) and ns.Once(ok) then
+		ns.Guard(Kit.Button, ok)
+		FitButton(ok)
+	end
+end
 
 -- ---------------------------------------------------------------------------------------------
 -- Its own fonts: since 2.0.8 the journal draws its words with copies of the game's font objects
@@ -1111,6 +1176,9 @@ ns.Pack(KEY, nil, function(Kit)
 			pcall(FDJ.DetachWorldMapOverlay)
 			local toggle = _G.ForeverDungeonJournalWorldMapToggle
 			if ns.Usable(toggle) then toggle:Hide() end
+			-- (3.0.3) Its Minimize button beside the toggle (shown while its overlay was up).
+			local small = _G.ForeverDungeonJournalSmallMapButton
+			if ns.Usable(small) then small:Hide() end
 			local map = _G.WorldMapFrame
 			if ns.Usable(map) then hideWings(map:GetChildren()) end
 		end)
@@ -1153,6 +1221,8 @@ ns.Pack(KEY, nil, function(Kit)
 		AfterClick(frame.tierButton, "OnClick", Global("ForeverDungeonJournalTierMenu"), Menu)
 		-- (2.1.6: the PvP icon, made the first time the home page places it, and its Hide menu.)
 		AfterClick(frame.pvpButton, "OnClick", Global("ForeverDungeonJournalPvPMenu"), Menu)
+		-- (3.0.3: the Undermine Reals icon, made as the home page places its icons, and its Hide menu.)
+		AfterClick(frame.realsButton, "OnClick", Global("ForeverDungeonJournalRealsMenu"), Menu)
 	end
 	-- (2.1.6) Edit Mode on the home page (Systems/HomeEdit.lua): its tool buttons are children of
 	-- the home panel with .fdjKey; Reorder's right-click menu, View's menu and Reset's question are
@@ -1232,6 +1302,13 @@ ns.Pack(KEY, nil, function(Kit)
 		local f = _G.ForeverDungeonJournalFrame
 		return ns.Usable(f) and f.questItemLocationHint or nil
 	end, Popup)
+	-- (3.0.3) The Undermine Reals page: made and shown inside this call.
+	After("OpenRealsPage", Global("ForeverDungeonJournalRealsPanel"), RealsPage)
+	-- (3.0.3) The small map window: shown, then its map drawn through this call (SmallTake,
+	-- WorldMapOverlay.lua:956). (The journal's own map page draws through it too: one lookup.)
+	After("RenderCustomDungeonMap", Global("ForeverDungeonJournalSmallMap"), SmallMap)
+	-- (3.0.3) Its Minimize button on the world map: made and shown inside this call.
+	After("RefreshWorldMapOverlay", Global("ForeverDungeonJournalSmallMapButton"), SmallMapButton)
 	After("FollowWaypoint", Global("ForeverDungeonJournalArrow"), Arrow)
 	After("SetWaypointArrow", Global("ForeverDungeonJournalArrow"), Arrow)
 	After("ToggleBugReportWindow", function(frame) return type(frame) == "table" and frame.bugReportWindow or nil end, Popup)
@@ -1310,6 +1387,10 @@ ns.Pack(KEY, nil, function(Kit)
 	ns.Watch(KEY, "ForeverDungeonJournalResetUIAsk", Window)
 	ns.Watch(KEY, function() return FDJ.foreverHint end, Window)
 	ns.Watch(KEY, "ForeverDungeonJournalTierPanel", TierPage)
+	ns.Watch(KEY, "ForeverDungeonJournalRealsPanel", RealsPage)
+	ns.Watch(KEY, "ForeverDungeonJournalSmallMap", SmallMap)
+	ns.Watch(KEY, "ForeverDungeonJournalSmallMapButton", SmallMapButton)
+	ns.Watch(KEY, "ForeverDungeonJournalLivePosPopup", LivePosNote)
 	ns.Watch(KEY, "ForeverDungeonJournalArrow", Arrow)
 	ns.Watch(KEY, "ForeverDungeonJournalRPGIntro", function()
 		JournalPopups(_G.ForeverDungeonJournalFrame)

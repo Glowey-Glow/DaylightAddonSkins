@@ -179,7 +179,7 @@ local function Tracker(keptAway)
 	-- The game's tracker, unless it's left empty and see-through: Daylight UI keeps it at alpha 0
 	-- once it took its place (DaylightUI_Quests/Blizzard.lua Mute), also after a reload with its
 	-- own tracker turned off for Questie's, when its holder is never made.
-	local f = _G.ObjectiveTrackerFrame or _G.QuestWatchFrame
+	local f = _G.ObjectiveTrackerFrame
 	if ns.Usable(f) and (keptAway or (ns.SafeBool(f:IsVisible(), true) and (ns.SafeNumber(f:GetAlpha(), 1) or 1) > 0)) then
 		return { holder = f, list = f, top = f }
 	end
@@ -547,11 +547,57 @@ local function OnHolder(want, t, px)
 	return out
 end
 
+-- Daylight UI 2.8's experience bar steps aside at the level cap with no reputation watched
+-- (InfoPanel xp.hideEmpty, on by default), and the minimap glides up into its room
+-- (DaylightUI_InfoPanel Panel.lua:950-993; back down when the bar returns). A docked guide hangs
+-- from frames that move with the map, but the room under it was weighed where it stood: weighed
+-- again when the bar comes or goes, at once and when the glide is over. Events only: the check
+-- (XPBar.lua XP.Read's own rule) acts only when its answer flips.
+local function XPEmpty()
+	-- (GetMaxPlayerLevel: this client has no IsPlayerAtEffectiveMaxLevel, in its API docs or code.)
+	local max = type(GetMaxPlayerLevel) == "function" and GetMaxPlayerLevel()
+	local capped = type(max) == "number" and (UnitLevel("player") or 0) >= max
+	if not capped then return false end
+	local get = C_Reputation and C_Reputation.GetWatchedFactionData
+	local rep = type(get) == "function" and get()
+	return not (type(rep) == "table" and rep.name)
+end
+local mapFollowers, mapWatch, lastEmpty = {}, nil, nil
+local function MapMoved()
+	for _, fn in ipairs(mapFollowers) do fn() end
+	local D = rawget(_G, "DaylightUI")
+	local speed = type(D) == "table" and type(D.API) == "table" and type(D.API.Speed) == "table" and D.API.Speed.NORMAL
+	C_Timer.After((type(speed) == "number" and speed or 0.4) + 0.15, function()
+		for _, fn in ipairs(mapFollowers) do fn() end
+	end)
+end
+-- fn: a dock's Soon, run when the minimap moves for the experience bar.
+local function FollowMap(fn)
+	mapFollowers[#mapFollowers + 1] = fn
+	if mapWatch then return end
+	mapWatch = CreateFrame("Frame")
+	for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PLAYER_XP_UPDATE", "UPDATE_FACTION" }) do
+		mapWatch:RegisterEvent(e)
+	end
+	mapWatch:SetScript("OnEvent", function()
+		local ok, empty = pcall(XPEmpty)
+		if not ok or empty == lastEmpty then return end
+		local first = lastEmpty == nil
+		lastEmpty = empty
+		if not first then MapMoved() end
+	end)
+	if ns.me and type(ns.me.On) == "function" then
+		ns.me.On("SettingChanged", function(scope, path)
+			if scope == "InfoPanel" and type(path) == "string" and path:sub(1, 3) == "xp." then MapMoved() end
+		end)
+	end
+end
+
 -- The tracker helpers above, for the other guide docks (Packs/OpenXP.lua, Packs/PolestarDock.lua):
 -- none of them keeps state of RestedXP's.
 ns.TrackerDock = { Tracker = Tracker, TrackerWanted = TrackerWanted, PutAway = PutAway, GiveBack = GiveBack, Kids = Kids,
 	PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored, OnHolder = OnHolder,
-	FadeSource = FadeSource, Inside = Inside, Claim = Claim, Release = Release }
+	FadeSource = FadeSource, Inside = Inside, Claim = Claim, Release = Release, FollowMap = FollowMap }
 
 -- The guide on the tracker. Returns false when it doesn't fit, worked out before anything moves:
 -- the guide is never put there to be measured and taken back (that swing resized it, which asked
@@ -828,6 +874,7 @@ ns.Pack(KEY, nil, function()
 			Soon()
 		end
 	end)
+	FollowMap(Soon)
 	WatchTracker()
 	Soon()
 end)

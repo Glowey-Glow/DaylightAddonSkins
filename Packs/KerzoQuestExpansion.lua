@@ -14,6 +14,9 @@
 --     expansion's checkbox DaylightUI's; its row stripes quiet. Each expansion's color swatch (and
 --     its black edge) stays: it is the color you picked. The game's color picker it opens is the
 --     Game windows pack's.
+--   * Wowhead link (2.2, KQEVentanaUrlWowhead, from a quest's link in the summary): the same
+--     shell; its X, variant buttons, link box and Close DaylightUI's; its gold variant line in the
+--     label ink.
 --   * Its settings page (KQEPanelAjustesBlizzard, only when it runs on its own: filled at login,
 --     shown inside the game's Settings window): its own drawn checkboxes become a box of the input
 --     look with an accent square when on (the game's minimal check art and its additive glow off);
@@ -150,6 +153,20 @@ local function Tints(f, Kit)
 	end
 	Ink(f.TextoOpacidad, "LABEL")
 	if ns.Controls(KEY) and ns.Slider and Usable(f.SliderOpacidad) then ns.Slider(f.SliderOpacidad) end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Wowhead link (2.2: KQEVentanaUrlWowhead, built on its first open from a quest's link in the
+-- summary, interfaz/ventanaResumen.lua AbrirModalUrlWowhead): the summary's dialog backdrop and
+-- dark plate, an unnamed X, the variant buttons, the link box, a gold "variant" line.
+-- ---------------------------------------------------------------------------------------------
+
+local function WowheadLink(f, Kit)
+	Window(f, Kit)
+	local x = ns.FindClose(f)
+	if ns.Controls(KEY) and Usable(x) and ns.Once(x) then Kit.Close(x) end
+	Ink(f.LblVariante, "LABEL")
+	Ink(f.LblHint, "TEXT")
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -300,6 +317,8 @@ ns.Pack(KEY, "Kerzo Quest Expansion", function()
 	end
 	ns.Watch(KEY, "KQEVentanaResumen", Summary)
 	ns.Watch(KEY, "KQEVentanaTintes", Tints)
+	-- (Opened by a local function of the summary's: no call of its own to follow.)
+	ns.Watch(KEY, "KQEVentanaUrlWowhead", WowheadLink)
 	-- Filled at login only when it runs on its own; empty (and never shown) as a library.
 	ns.Watch(KEY, function()
 		local p = _G.KQEPanelAjustesBlizzard

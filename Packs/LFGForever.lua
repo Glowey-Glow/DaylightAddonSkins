@@ -33,6 +33,9 @@
 -- (DaylightUI's addon button drawer), the tab it adds to the game's Group Finder (DaylightUI's
 -- Group Finder hides that window; with it off the tab stays as the game draws its neighbors).
 -- The new-whisper flash on the Whispers tab stays.
+-- 2.11.0: the Raid manager tab's sections (Raid controls, Raid settings, Raid groups) take the
+-- filter sections' headings and rule, its Reset raid / Save new template links and "My templates"
+-- the filter links' and "My filters"' inks; its buttons, boxes and checkboxes are the walk's.
 -- 2.6.0: Compact mode's toggle (the spellbook's page arrows) as DaylightUI's page button, its
 -- chevron turned the way it acts; its warning triangle stays. Every listing's details line (no
 -- longer only Quests & Zones) takes the text look as before; a whisper's Location link now shows
@@ -210,6 +213,21 @@ local function Section(section, Kit)
 	end
 end
 
+-- "My filters" (and 2.11's "My templates", Shared.BuildSavedNames in core/filterpanel_shared.lua):
+-- a bare caret and a label it swaps between two font objects on hover.
+local function SavedNames(mine)
+	if not Usable(mine) or not ns.Once(mine) then return end
+	Ink(mine.Label, "LABEL")
+	Tint(mine.Arrow)
+	local function paint(over)
+		if not On() then return end
+		if ns.Kit then ns.Kit.Refont(mine.Label) end
+		Ink(mine.Label, over and "VALUE" or "LABEL")
+	end
+	ns.ScriptOnce(mine, "OnEnter", function() paint(true) end, KEY)
+	ns.ScriptOnce(mine, "OnLeave", function() paint(false) end, KEY)
+end
+
 local function FilterPanel(fp, Kit)
 	if Controls() then Kit.Inset(fp) end
 	for _, s in ipairs(fp.FilterSections or {}) do Section(s, Kit) end
@@ -218,18 +236,17 @@ local function FilterPanel(fp, Kit)
 	for _, k in ipairs({ "ResetFiltersLink", "SaveNewFilterLink", "ClearChatLink", "UnselectAllClasses", "SelectAllClasses" }) do
 		LinkFonts(fp[k])
 	end
-	-- "My filters": a bare caret and a label it swaps between two font objects on hover.
-	local mine = fp.MyFiltersDropdown
-	if Usable(mine) and ns.Once(mine) then
-		Ink(mine.Label, "LABEL")
-		Tint(mine.Arrow)
-		local function paint(over)
-			if not On() then return end
-			if ns.Kit then ns.Kit.Refont(mine.Label) end
-			Ink(mine.Label, over and "VALUE" or "LABEL")
-		end
-		ns.ScriptOnce(mine, "OnEnter", function() paint(true) end, KEY)
-		ns.ScriptOnce(mine, "OnLeave", function() paint(false) end, KEY)
+	SavedNames(fp.MyFiltersDropdown)
+	-- 2.11's Raid manager tab (fp.RaidManager, core/raidmanager.lua CreateRaidManager, built with
+	-- the panel): its three sections are the filter sections' kind (Shared.BuildSection; Reset
+	-- raid is the controls section's header link), "My templates" the "My filters" kind
+	-- (Shared.BuildSavedNames), Save new template a header link. Its grid cells keep their own
+	-- class and role art and red borders (they say who fits).
+	local raid = fp.RaidManager
+	if Usable(raid) then
+		for _, k in ipairs({ "ControlsSection", "SettingsSection", "GroupsSection" }) do Section(raid[k], Kit) end
+		LinkFonts(raid.SaveNewTemplateLink)
+		SavedNames(raid.TemplatesDropdown)
 	end
 	local gear = fp.SettingsGear
 	if Usable(gear) and IsTexture(gear.Icon) then gear.Icon:SetDesaturated(true) end
@@ -386,9 +403,9 @@ ns.Pack(KEY, "LFG Forever", function()
 	for _, name in ipairs({ "LFGForever_ToggleWindow", "LFGForever_OnAddonCompartmentClick" }) do
 		if type(_G[name]) == "function" then ns.HookOnce(nil, name, Now, KEY) end
 	end
-	if type(_G.SlashCmdList) == "table" and type(_G.SlashCmdList.LFGFOREVER) == "function" then
-		ns.HookOnce(_G.SlashCmdList, "LFGFOREVER", Now, KEY)
-	end
+	-- (/lfg isn't hooked: it builds the window on UIParent (core/window.lua Prepare, CreateFrame
+	-- "LFGForeverFrame"), whose making starts the looks while the watch below waits, and the
+	-- window's own OnShow hooks (Window: the walk, TextLook) follow every later opening.)
 	local mini = _G.LFGForeverMinimapButton
 	if Usable(mini) then ns.ScriptOnce(mini, "OnClick", Now, KEY) end
 	-- Its Search key (2.1.0, a key binding that clicks this button) opens the window too.

@@ -755,15 +755,13 @@ local function FastPaths()
 			if type(app) == "string" and string.find(app, KEY, 1, true) == 1 then Guard(Changed) end
 		end)
 	end
-	-- /hfwm (AceConsole's slash commands: on, off, cave, a profile reset...).
-	local slash = _G.SlashCmdList
-	if type(slash) == "table" then
-		for _, name in ipairs({ "ACECONSOLE_HFWM", "ACECONSOLE_HFWMFOREVER" }) do
-			if type(slash[name]) == "function" then
-				ns.HookOnce(slash, name, function() C_Timer.After(0, Changed) end, KEY)
-			end
-		end
-	end
+	-- /hfwm on|off|toggle (Commands.lua Handle: ToggleButton:Refresh, with no NotifyChange) and the
+	-- cave map's X / Alt-M / poller make its two map buttons outside the pages: heard as either
+	-- button is made (ToggleButton.lua "HFWMForeverToggleButton", CaveRenderer.lua
+	-- "HFWMForeverCaveReopenButton"), however that came about, and dressed a frame later as before.
+	ns.OnFrameMade(function(_, name)
+		if name == "HFWMForeverToggleButton" or name == "HFWMForeverCaveReopenButton" then C_Timer.After(0, Changed) end
+	end)
 	-- Alt-M (HFWM's key button) closes a cave map like its X: the "Open cave map" button comes up.
 	local key = _G.HFWMForeverCaveKeybind
 	if Kind(key) == "Button" then key:HookScript("OnClick", function() Guard(ReopenNow) end) end

@@ -49,6 +49,10 @@
 --     tile list, the tab customizer's picker: shell, buttons, box. The boxes Guildy lays under the
 --     game's note dialog and its text box (the dialog's own art made see-through by Guildy): the
 --     window look and the text box look.
+--     Its later boxes the same way: the bank ledger's Copy window (GuildyCopyLines), My note,
+--     Set main and Set join date (GuildyMyNoteBox, GuildyMyMainBox, GuildyJoinedBox).
+--   * "Since your last visit" (1.27, GuildyAway): the options window's shell and X, its tiles,
+--     lists and bank line as the pages' boxes, its check, Open Log and Close by the walk.
 --   * The options window (GuildyOptions): shell, X, its top tabs (re-measured), switches, the size
 --     slider, buttons and the member-style cards (the picked one edged in the accent).
 --   * The level-60 banner (GuildyDing): its gold hairlines and seal in the accent, the level and
@@ -1076,6 +1080,20 @@ local function Options(o)
 	Queue(o, "first")
 end
 
+-- 1.27's "Since your last visit" window (GuildyAway, UI/Away.lua Build: a ButtonFrameTemplate of
+-- its own, built on its first show after login or /guildy away): the options window's way, its
+-- tiles, lists and bank line Guildy's boxes, its check, Close and Open Log by the walk.
+local function Away(f)
+	if not Kit or not Usable(f) or shelled[f] then return end
+	shelled[f] = true
+	Own(f, function()
+		Kit.Window(f)
+		ns.Shell(f, { window = true }, KEY)
+	end)
+	ns.ScriptOnce(f, "OnShow", function() if On() then Queue(f, "again") end end, KEY)
+	Queue(f, "first")
+end
+
 local function OptionsNow()
 	if On() and Kit then Guard(Options, _G.GuildyOptions) end
 end
@@ -1603,33 +1621,18 @@ local function RepaintSoon()
 	ns.Queue("Guildy:repaint", Repaint, KEY)
 end
 
-local function Now()
-	local f, K = _G.GuildyFrame, ns.Kit
-	if K and Usable(f) and On() then
-		Kit = K
-		Guard(Window, f)
-		HoldHost()
-	end
-end
-
--- The game's guild window, opened by its key or button: Guildy builds and shows its own inside it.
-local function GuildOpened()
-	ns.WatchNow()
-	Now()
-end
-
 ns.Pack(KEY, "Guildy", function(K)
 	Kit = K
-	-- /guildy (with the window open it brings Guildy back over the game's).
-	if type(_G.SlashCmdList) == "table" and type(_G.SlashCmdList.GUILDY) == "function" then
-		ns.HookOnce(_G.SlashCmdList, "GUILDY", Now, KEY)
-	end
-	-- Built and shown inside the game's guild window's OnShow: from the game's own open calls (J,
-	-- the guild button; post-hooks on its global functions), and a watch by name for the rest (the
-	-- guild banker, where Guildy opens alone on an event).
-	for _, name in ipairs({ "ToggleGuildFrame", "ToggleCommunitiesFrame" }) do
-		if type(_G[name]) == "function" then ns.HookOnce(nil, name, GuildOpened, KEY) end
-	end
+	-- /guildy (UI.Toggle) shows GuildyFrame, a named frame: its making starts the looks (the watch
+	-- below), and Window's OnShow on it holds the game's window back and dresses it again on every
+	-- show after (the slash command, the guild key, the return tab).
+	-- Built and shown inside the game's guild window's OnShow (Guildy UI/Main.lua HookHost: J, the
+	-- guild button, ToggleGuildFrame -> ToggleCommunitiesFrame -> ToggleFrame(CommunitiesFrame)),
+	-- and alone on an event for the guild banker. GuildyFrame is named, so its making starts the
+	-- looks and the watch below dresses it that frame; it is CommunitiesFrame's child, so its own
+	-- OnShow (Window) runs on every later opening of the game's window. The game's window showing
+	-- (its OnShow, hooked below as Blizzard_Communities loads) starts the looks too, for Guildy's
+	-- other boxes.
 	ns.Watch(KEY, "GuildyFrame", function(f, K2)
 		Kit = K2
 		Window(f)
@@ -1644,6 +1647,19 @@ ns.Pack(KEY, "Guildy", function(K)
 		Kit = K2
 		Dialog(f)
 		Found("copy")
+	end)
+	-- Its later boxes, each a named W.Box of its own like the copy box (UI/Popups.lua): the bank
+	-- ledger's Copy window (1.27, GuildyCopyLines), My note (1.26, GuildyMyNoteBox), Set main
+	-- (1.27, GuildyMyMainBox) and Set join date (1.27.1, GuildyJoinedBox).
+	for _, name in ipairs({ "GuildyCopyLines", "GuildyMyNoteBox", "GuildyMyMainBox", "GuildyJoinedBox" }) do
+		ns.Watch(KEY, name, function(f, K2)
+			Kit = K2
+			Dialog(f)
+		end)
+	end
+	ns.Watch(KEY, "GuildyAway", function(f, K2)
+		Kit = K2
+		Away(f)
 	end)
 	-- The game's guild window loads on demand: at 0 from the start, before its first open.
 	-- Opened with Guildy's window not in it (Guildy showing the game's window, or its open failing
@@ -1661,7 +1677,10 @@ ns.Pack(KEY, "Guildy", function(K)
 		if not Usable(host) then return end
 		if not hostHooked then
 			hostHooked = true
-			host:HookScript("OnShow", function() C_Timer.After(0, function() Guard(GiveBack) end) end)
+			host:HookScript("OnShow", function()
+				if On() then ns.WatchNow() end
+				C_Timer.After(0, function() Guard(GiveBack) end)
+			end)
 		end
 		if On() and not host:IsShown() then Clear(host) end
 	end

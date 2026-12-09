@@ -634,15 +634,21 @@ for i = 1, 4 do
 	end)
 end
 
-if type(_G.StaticPopup_Show) == "function" then
-	ns.HookOnce(nil, "StaticPopup_Show", function()
-		local Kit = ns.Kit
-		if not Kit or #popups == 0 or not On() then return end
-		for i = 1, #popups do
-			local f = popups[i]
-			if f:IsShown() then Guard(PopupText, Kit, f) end
-		end
-	end, KEY)
+-- Each box the game shows: its PopupEventManager's "PopupOpened" (Blizzard_StaticPopup
+-- StaticPopup.lua StaticPopup_OnShow, the box's own OnShow, after the dialog's OnShow has set its
+-- words). StaticPopup_Show always hides a box before it shows it again (a reused box too), so every
+-- StaticPopup_Show ends in one; heard through the game's registry, not a hook on its function.
+local function PopupsNow()
+	local Kit = ns.Kit
+	if not Kit or #popups == 0 or not On() then return end
+	for i = 1, #popups do
+		local f = popups[i]
+		if f:IsShown() then Guard(PopupText, Kit, f) end
+	end
+end
+local popupEvents = _G.PopupEventManager
+if type(popupEvents) == "table" and type(popupEvents.RegisterCallback) == "function" then
+	pcall(popupEvents.RegisterCallback, popupEvents, "PopupOpened", function() ns.RunFor(KEY, PopupsNow) end, popups)
 end
 
 -- The item's quality, set again as its data arrives (the box shows before the item is cached).

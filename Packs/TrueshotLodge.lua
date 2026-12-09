@@ -1051,25 +1051,22 @@ end
 local hooked = false
 local function Hooks()
 	if hooked then return end
-	local slash = _G.SlashCmdList
-	if type(slash) ~= "table" or type(slash.TRUESHOTLODGE) ~= "function" then return end
-	hooked = true
-	-- /tsl and /trueshotlodge: dressed straight after the command made and opened the window.
-	ns.HookOnce(slash, "TRUESHOTLODGE", function() ns.Guard(Now) end, KEY)
-	-- The minimap button.
+	-- The minimap button. (/tsl and /trueshotlodge aren't hooked: the window they make is named,
+	-- src/ui/window.lua ADDON_NAME .. "Frame", and its making starts the looks for the watch below.)
 	local ldb = type(LibStub) == "table" and LibStub("LibDataBroker-1.1", true)
 	local obj = ldb and ldb:GetDataObjectByName("TrueshotLodge")
-	if type(obj) == "table" and type(obj.OnClick) == "function" then
-		ns.HookOnce(obj, "OnClick", function() ns.Guard(Now) end, KEY)
-	end
+	if type(obj) ~= "table" or type(obj.OnClick) ~= "function" then return end
+	hooked = true
+	ns.HookOnce(obj, "OnClick", function() ns.Guard(Now) end, KEY)
 end
 
 ns.Pack(KEY, "TrueshotLodge", function()
-	-- Its slash command and minimap button are set up as its own load finishes: hooked once they're there.
+	-- Its minimap button is set up as its own load finishes: hooked once it's there.
 	Hooks()
 	if not hooked then C_Timer.After(0, Hooks) end
-	-- However else it opens, as soon as it's found.
-	ns.Watch(KEY, "TrueshotLodgeFrame", function(frame, K) Dress(frame, K) end)
+	-- However it opens (/tsl, the minimap button, anything else), as soon as it's found; while it
+	-- holds its Target button in a fight (protected), once the fight is over.
+	ns.Watch(KEY, "TrueshotLodgeFrame", function() ns.Guard(Now) end)
 	ns.me.On("StyleChanged", function() ns.Guard(Repaint) end)
 	ns.me.On("SettingChanged", function(scope, path)
 		if scope == "DaylightAddonSkins" and type(path) == "string"

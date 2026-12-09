@@ -44,12 +44,12 @@
 --     share a row) as a thin track with the accent fill and a round knob. Its switches' names and
 --     notes are one line each: one too long for your font steps down a size or three as it shows.
 -- How the pieces are found: by name. The panel and the menus are made the first time they open, so
--- they're dressed the moment one of LayerSwap's own buttons, its slash command or this button
--- opens them (and watched for, for the panel it opens by itself after a swap); their rows are made
+-- they're dressed the moment one of LayerSwap's own buttons or this button opens them, and
+-- watched for by name (its slash command, the panel it opens by itself after a swap); rows are made
 -- as they're first needed and dressed each time the menu shows.
 -- Hooked (post-hooks only): each menu's OnShow and OnHide; the Swap / Host / Mini bar buttons'
 -- SetDisabledFontObject, SetText, OnEnable and OnDisable; the options page's OnShow; the clicks
--- of the mini bar, its logo, its Swap field and LayerSwap's minimap button, its /ls command and
+-- of the mini bar, its logo, its Swap field and LayerSwap's minimap button and
 -- its two key bindings' functions (1.14.39: LayerSwap_SwapKey, LayerSwap_PanelKey), to dress what
 -- they open or make at once; the Swap field's sign's SetVertexColor.
 -- Left as it is: its logo and the logo's light, the guild entry's emblem (the guild's own tabard)
@@ -1054,9 +1054,9 @@ ns.Pack(KEY, nil, function()
 		Menu(menu)
 		ns.Guard(DockRowSetup, menu)
 	end)
-	if type(SlashCmdList) == "table" and type(SlashCmdList.LAYERSWAP) == "function" then
-		ns.HookOnce(SlashCmdList, "LAYERSWAP", Catch, KEY)
-	end
+	-- (/ls isn't hooked: the panel and menus it opens are named frames (LayerSwap.lua CreateFrame
+	-- "LayerSwapPanel" ...), whose making starts the looks for the watches above, and each one's
+	-- own OnShow hooks follow it after.)
 	ns.Watch(KEY, "LibDBIcon10_LayerSwap", function(b) ns.ScriptOnce(b, "OnClick", Catch, KEY) end)
 	-- Its two key bindings (1.14.39, Bindings.xml): Swap Layer makes the panel (hidden) and presses
 	-- its Swap button, the other shows or hides the panel. LayerSwap's own globals, plain functions.

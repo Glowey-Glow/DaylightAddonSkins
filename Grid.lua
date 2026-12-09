@@ -504,6 +504,20 @@ local function HeadButton(row, text, func)
 	return b
 end
 
+-- Reload Interface: addon code can't reload on this client ([ADDON_ACTION_BLOCKED] 'Reload()',
+-- 2026-12-08; GloweyLib Handover.lua "Reload from a click"), so the mouse's click lands on
+-- GloweyLib's secure "/reload" key laid over the button. The button's own click (keyboard, a
+-- controller, the key not placed) says to type /reload.
+local function ReloadButton(row)
+	local b = HeadButton(row, L["Reload Interface"], function()
+		ns.Say(string.format(L["Some finish after a reload: type %s when ready."], ns.Pop("/reload")))
+	end)
+	-- (GloweyLib's Handover is ns.Handovers here: Core.lua's ns.Handover is the packs' own.)
+	local HO = ns.Handovers
+	if type(HO) == "table" and type(HO.Reload) == "function" then HO.Reload(b, true) end
+	return b
+end
+
 -- The grids built so far: repainted when a pack fails or is tried again (its card's error look),
 -- and the options window laid out again (the tags' room, the line at the top of All Windows).
 local gridRows = setmetatable({}, { __mode = "k" })
@@ -590,7 +604,7 @@ function ns.SkinGrid(kind)
 		row.headOn = on
 		-- One Reload Interface on the page: the first card's (the page's line says to reload).
 		if kind == "addons" then
-			local reload = HeadButton(row, L["Reload Interface"], function() ReloadUI() end)
+			local reload = ReloadButton(row)
 			reload:SetPoint("TOPRIGHT", -PAD, -6)
 		end
 		if row.band then PaintBand(row) end
@@ -694,7 +708,7 @@ function ns.BrokenLine()
 			ns.Tip(self, L["Try Again"], L["Failed skins retry after a reload."])
 		end)
 		row.again:HookScript("OnLeave", function() GameTooltip:Hide() end)
-		row.reload = HeadButton(band, L["Reload Interface"], function() ReloadUI() end)
+		row.reload = ReloadButton(band)
 		row.again:SetPoint("RIGHT", -LINE_PAD, 0)
 		row.reload:SetPoint("RIGHT", -LINE_PAD, 0)
 		row.text = API.Text(band, "body", "LEFT")
