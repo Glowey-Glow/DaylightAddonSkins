@@ -219,8 +219,7 @@ end
 local function BlizzardList()
 	local list = {}
 	for _, w in ipairs(ns.BLIZZ) do
-		-- (The two older switches only while their target is there: the dungeon-ready dialog isn't
-		-- on every client.)
+		-- (The older switch, the settings window's, only while its target is there.)
 		if w.id or ns.targets[w.key] then
 			list[#list + 1] = { key = w.key, label = w.label,
 				tip = L["Daylight UI look on this game window."] }

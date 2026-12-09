@@ -1,5 +1,14 @@
 # Addon Skins (DaylightUI Plugin)
 
+## Unreleased
+- Removed: the Dungeon Ready switch on All Windows. This game never loads that dialog, so its skin never ran.
+- Under the hood: windows the game opens through its panel manager (Character, Spellbook and the like) are noticed from the game's own announcement instead of a hook on its function.
+- Polestar on Replace Tracker: while Polestar or its guide is hidden (Hide Polestar, closed, a fight, a dungeon, a flight), the quest tracker is back; shown again, the guide takes its place again. Hidden in a fight, the tracker returns as the fight ends.
+- Under the hood: the world map's corner buttons, the game's popups and dropdown menus, the Character window's pages, the spell search preview, the chat settings' channel boxes, a quest reward picked and the guild window now follow the game's own signals instead of hooks on its functions. Nothing changes on screen.
+- Curator, Forever Leveling BiS, Guildy, LFG Forever, LayerSwap and TrueshotLodge: their windows are found as they're made and dressed on every opening, without hooking their slash commands.
+- LootTriage: its settings window is found as it's made, however it's opened (/lt or its options page), without hooking /lt.
+- High Fidelity World Map: its map buttons are dressed when /hfwm on, off or toggle makes them, heard as they're made instead of through a hook on /hfwm.
+
 ## 1.22.0
 - Options split into four pages: All Windows (the switch grids only, one Reload Interface on the Addons card), Guide Docks (RestedXP Guides, OpenXP, Polestar; hidden while none of them is loaded), Look and Feel (unchanged) and Help (Status first, then Overlaps With Other Addons, Updates and Daylight UI Override with Show the Choices Again). No setting moved or reset.
 - Game window names are plain: Alerts, Battleground Map, Calendar, Character, Game Master Chat, Gossip, Help, Loot, Mail, Vendor, Other Windows, Player vs. Player, Quests, Raid, Reporting, Popups, Trainer.

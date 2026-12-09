@@ -127,8 +127,8 @@ local function Meta(folder, field)
 end
 ns.Meta = Meta
 
--- The game's windows: targets named "Blizzard..." (the game windows, the settings window, the
--- dungeon-ready dialog). Always there; their "version" is the game's build.
+-- The game's windows: targets named "Blizzard..." (the game windows, the settings window).
+-- Always there; their "version" is the game's build.
 local function IsGame(key)
 	return type(key) == "string" and key:sub(1, 8) == "Blizzard"
 end
@@ -1722,10 +1722,13 @@ triggers:RegisterEvent("LOOT_OPENED")
 triggers:SetScript("OnEvent", function() Burst() end)
 
 -- A window the game's panel manager opens (a keybind's character or spellbook window, a panel an
--- addon opens the game's way): Blizzard_UIParentPanelManager Shared/UIParentPanelManager.lua:871.
--- A post-hook: it runs after the game's call and only starts our looking frame.
-if type(_G.ShowUIPanel) == "function" then
-	hooksecurefunc("ShowUIPanel", function() Burst() end)
+-- addon opens the game's way): ShowUIPanel announces each one it shows on the game's EventRegistry
+-- ("UIParentPanelManager.ShowUIPanel", Blizzard_UIParentPanelManager Shared/UIParentPanelManager.lua
+-- ShowUIPanel). Heard there instead of hooking the game's function: the registry calls it through
+-- securecallfunction (Blizzard_SharedXMLBase CallbackRegistry.lua TriggerEvent), and it only starts
+-- our looking frame.
+if type(_G.EventRegistry) == "table" and type(_G.EventRegistry.RegisterCallback) == "function" then
+	pcall(_G.EventRegistry.RegisterCallback, _G.EventRegistry, "UIParentPanelManager.ShowUIPanel", function() Burst() end, triggers)
 end
 
 -- A frame made: when it's one a watch waits for by name, or any frame while a watch waits on a
@@ -1742,7 +1745,8 @@ function ns.OnFrameMade(fn)
 end
 -- (A function watch only for a top-level frame, parent none or UIParent, as windows are: some of
 -- those watches wait all session, and the many frames made inside windows, pools and nameplates,
--- in a fight too, must not start looks.)
+-- in a fight too, must not start looks.) Owner kept 2026-12-08: the game has no signal for a frame
+-- being made (tools/guard_allowlist.txt).
 hooksecurefunc("CreateFrame", function(kind, name, parent, template)
 	if (name ~= nil and names[name]) or (getters > 0 and (parent == nil or parent == UIParent)) then Burst(MADE) end
 	for i = 1, #madeFns do Guard(madeFns[i], kind, name, parent, template) end
@@ -2422,9 +2426,13 @@ function ns.MapRings()
 	if Usable(sc) then RingChildren(filter, sc:GetChildren()) end
 end
 
--- The passes over the map's corner, for every pack that asks: hooked once (on the map's showing and
--- each refresh of its corner buttons), and run while any of the packs that asked is on. With both
--- OpenMap and RareScanner loaded, the corner is looked over once each time, not once for each.
+-- The passes over the map's corner, for every pack that asks: followed once (the map's showing and
+-- each change of its map), and run while any of the packs that asked is on. With both OpenMap and
+-- RareScanner loaded, the corner is looked over once each time, not once for each.
+-- A map change: the game's EventRegistry "MapCanvas.MapSet" (Blizzard_MapCanvas
+-- MapCanvas_ScrollContainerMixin.lua SetMapID), fired from MapCanvasMixin:SetMapID just before its
+-- OnMapChanged, the only caller of WorldMapMixin:RefreshOverlayFrames (Blizzard_WorldMap.lua). A
+-- ring is a texture of the button's own (made with it), so looking before that refresh finds the same.
 local ringKeys = {}      -- the packs that asked
 local ringsFollowed = false
 
@@ -2446,7 +2454,11 @@ function ns.FollowMapRings(key)
 	if not Usable(map) or not map.HookScript then return end
 	ringsFollowed = true
 	map:HookScript("OnShow", RingsNow)
-	if type(map.RefreshOverlayFrames) == "function" then hooksecurefunc(map, "RefreshOverlayFrames", RingsNow) end
+	local reg = _G.EventRegistry
+	if type(reg) == "table" and type(reg.RegisterCallback) == "function" then
+		-- (ringKeys as the registry's owner: a table of ours, no new local in this full chunk.)
+		pcall(reg.RegisterCallback, reg, "MapCanvas.MapSet", RingsNow, ringKeys)
+	end
 end
 
 local function IsPanelButton(b)

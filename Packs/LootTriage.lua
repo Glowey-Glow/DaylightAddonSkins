@@ -16,9 +16,9 @@
 -- * The loot window's delete button (its "Delete button" option, shown with full bags): its red
 --   trash picture kept, in DaylightUI's control box, while DaylightUI dresses the loot window.
 -- Bag marks, loot marks and tooltip lines are its display and are left alone.
--- Fast path: everything of LootTriage's is private. /lt (its slash handler) is post-hooked and its
--- window dressed in that same call; opened from the Open button on its options page, it is looked
--- for every frame while that page is showing (ns.Watch, the fallback). Its What's New dialog is
+-- Fast path: everything of LootTriage's is private. Its window is looked for as it's made (a frame
+-- of its window's kind made, with no name or parent: the looks of the next moment find it, however
+-- it was opened), and every frame while its options page is showing (ns.Watch, the fallback). Its What's New dialog is
 -- looked for right after a click on either What's New button (the window's link or the one beside
 -- the options' Defaults), or every fifth frame while one of them is on screen. The delete button is
 -- made in its loot code, never reachable: watched for (one IsShown a frame) while the loot window is
@@ -67,7 +67,7 @@ local function OnItsPage()
 	return ok2 and name == "LootTriage"
 end
 
-local asked = false -- /lt just ran: look now, once
+local asked = false -- a frame like its window was just made: look for the next second
 local function WindowWanted()
 	if not asked and not OnItsPage() then return end
 	return FindWindow()
@@ -304,13 +304,16 @@ end
 
 ns.Pack(KEY, "LootTriage", function()
 	ns.Watch(KEY, WindowWanted, DressWindow)
-	if type(SlashCmdList) == "table" and type(SlashCmdList.LOOTTRIAGE) == "function" then
-		ns.HookOnce(SlashCmdList, "LOOTTRIAGE", function()
-			asked = true
-			ns.WatchNow()
-			asked = false
-		end, KEY)
-	end
+	-- Its window is made on its first opening (SettingsWindow.lua Build: CreateFrame("Frame", nil,
+	-- nil, "ButtonFrameTemplate"), then parented to UIParent), however it's opened (/lt, its
+	-- options page's Open button): such a frame made starts the looks (Core.lua's frame-made burst
+	-- while this watch waits) and lets them look for the window, for a second at most. Once found,
+	-- its walk's OnShow follows every later opening.
+	ns.OnFrameMade(function(kind, name, parent, template)
+		if window or name ~= nil or parent ~= nil or template ~= "ButtonFrameTemplate" or kind ~= "Frame" then return end
+		asked = true
+		C_Timer.After(1, function() asked = false end)
+	end)
 	ns.Watch(KEY, function() return NewsButtons()[1] end, function()
 		for _, button in ipairs(NewsButtons()) do
 			ns.ScriptOnce(button, "OnClick", DialogClicked, KEY)

@@ -1603,33 +1603,18 @@ local function RepaintSoon()
 	ns.Queue("Guildy:repaint", Repaint, KEY)
 end
 
-local function Now()
-	local f, K = _G.GuildyFrame, ns.Kit
-	if K and Usable(f) and On() then
-		Kit = K
-		Guard(Window, f)
-		HoldHost()
-	end
-end
-
--- The game's guild window, opened by its key or button: Guildy builds and shows its own inside it.
-local function GuildOpened()
-	ns.WatchNow()
-	Now()
-end
-
 ns.Pack(KEY, "Guildy", function(K)
 	Kit = K
-	-- /guildy (with the window open it brings Guildy back over the game's).
-	if type(_G.SlashCmdList) == "table" and type(_G.SlashCmdList.GUILDY) == "function" then
-		ns.HookOnce(_G.SlashCmdList, "GUILDY", Now, KEY)
-	end
-	-- Built and shown inside the game's guild window's OnShow: from the game's own open calls (J,
-	-- the guild button; post-hooks on its global functions), and a watch by name for the rest (the
-	-- guild banker, where Guildy opens alone on an event).
-	for _, name in ipairs({ "ToggleGuildFrame", "ToggleCommunitiesFrame" }) do
-		if type(_G[name]) == "function" then ns.HookOnce(nil, name, GuildOpened, KEY) end
-	end
+	-- /guildy (UI.Toggle) shows GuildyFrame, a named frame: its making starts the looks (the watch
+	-- below), and Window's OnShow on it holds the game's window back and dresses it again on every
+	-- show after (the slash command, the guild key, the return tab).
+	-- Built and shown inside the game's guild window's OnShow (Guildy UI/Main.lua HookHost: J, the
+	-- guild button, ToggleGuildFrame -> ToggleCommunitiesFrame -> ToggleFrame(CommunitiesFrame)),
+	-- and alone on an event for the guild banker. GuildyFrame is named, so its making starts the
+	-- looks and the watch below dresses it that frame; it is CommunitiesFrame's child, so its own
+	-- OnShow (Window) runs on every later opening of the game's window. The game's window showing
+	-- (its OnShow, hooked below as Blizzard_Communities loads) starts the looks too, for Guildy's
+	-- other boxes.
 	ns.Watch(KEY, "GuildyFrame", function(f, K2)
 		Kit = K2
 		Window(f)
@@ -1661,7 +1646,10 @@ ns.Pack(KEY, "Guildy", function(K)
 		if not Usable(host) then return end
 		if not hostHooked then
 			hostHooked = true
-			host:HookScript("OnShow", function() C_Timer.After(0, function() Guard(GiveBack) end) end)
+			host:HookScript("OnShow", function()
+				if On() then ns.WatchNow() end
+				C_Timer.After(0, function() Guard(GiveBack) end)
+			end)
 		end
 		if On() and not host:IsShown() then Clear(host) end
 	end

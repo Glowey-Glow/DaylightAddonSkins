@@ -6,7 +6,59 @@
 STUBBED = {}
 local function S(name) STUBBED[#STUBBED + 1] = name end
 C_RestrictedActions = C_RestrictedActions or {} S("C_RestrictedActions = {}")
-EventRegistry = EventRegistry or { RegisterCallback = function() end, TriggerEvent = function() end } S("EventRegistry no-op")
+-- The game's callback registry (Blizzard_SharedXMLBase CallbackRegistry.lua): RegisterCallback(event,
+-- func, owner) keeps one func per owner and event; TriggerEvent(event, ...) calls func(owner, ...).
+CALLBACKS = {}
+EventRegistry = {
+	RegisterCallback = function(_, event, fn, owner)
+		owner = owner or {}
+		CALLBACKS[event] = CALLBACKS[event] or {}
+		CALLBACKS[event][owner] = fn
+		return owner
+	end,
+	UnregisterCallback = function(_, event, owner) if CALLBACKS[event] then CALLBACKS[event][owner] = nil end end,
+	TriggerEvent = function(_, event, ...)
+		for owner, fn in pairs(CALLBACKS[event] or {}) do fn(owner, ...) end
+	end,
+}
+S("EventRegistry: RegisterCallback / UnregisterCallback / TriggerEvent, as the game's")
+-- ShowUIPanel shows the panel and announces it, as the game's (Blizzard_UIParentPanelManager
+-- Shared/UIParentPanelManager.lua ShowUIPanel: "UIParentPanelManager.ShowUIPanel" once shown).
+function ShowUIPanel(f)
+	if not f or f:IsShown() then return end
+	f:Show()
+	EventRegistry:TriggerEvent("UIParentPanelManager.ShowUIPanel", f)
+end
+S("ShowUIPanel announcing on EventRegistry")
+-- Who hooks what: every hooksecurefunc call, with the file that made it (HOOKS[i] = { target,
+-- method, file }: target is the global's name for a hook of a global function). Every frame made,
+-- with its file (MADE_BY[frame] = file).
+HOOKS, MADE_BY = {}, setmetatable({}, { __mode = "k" })
+local function Caller()
+	-- (The first file up the stack that isn't a stand-in: other wrappers here call through.)
+	for level = 3, 12 do
+		local info = debug.getinfo(level, "S")
+		if not info then break end
+		local src = info.source or "?"
+		if not (src:find("stand_in.lua", 1, true) or src:find("wow.lua", 1, true)) then return src end
+	end
+	return "?"
+end
+do
+	local hsf = hooksecurefunc
+	hooksecurefunc = function(a, b, c)
+		local src = Caller()
+		HOOKS[#HOOKS + 1] = { type(a) == "string" and a or a, type(a) == "string" and nil or b, src }
+		hsf(a, b, c)   -- (not a tail call: the caller's file stays on the stack for Caller)
+	end
+	local cf = CreateFrame
+	CreateFrame = function(...)
+		local f = cf(...)
+		MADE_BY[f] = Caller()
+		return f
+	end
+end
+S("hooksecurefunc and CreateFrame recording their caller's file")
 LOADED = {}
 C_AddOns.IsAddOnLoaded = function(n) return LOADED[n] == true end
 function FireAddonLoaded(name) LOADED[name] = true Fire("ADDON_LOADED", name) end
@@ -175,7 +227,7 @@ do
 	local hsf = hooksecurefunc
 	hooksecurefunc = function(a, b, c)
 		if type(a) == "table" then HOOKLOG[#HOOKLOG + 1] = { target = a, method = b, combat = COMBAT == true } end
-		return hsf(a, b, c)
+		hsf(a, b, c)   -- (not a tail call: the caller's file stays on the stack for Caller)
 	end
 end
 S("hooksecurefunc logged in HOOKLOG")

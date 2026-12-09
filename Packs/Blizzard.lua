@@ -40,8 +40,8 @@
 --     tutorials, the status widgets' bars, the subscription offer, the voice chat toasts, the GM
 --     chat window, the behavior notices, the game's own damage meter (while DaylightUI's is off),
 --     the auction house's posting bar and the world map's coordinates.
--- Left alone on purpose: Edit Mode (the player's choice), the settings panel, the dungeon-ready
--- dialog and the ping tutorial (BlizzardSettings pack), everything DaylightUI dresses or replaces,
+-- Left alone on purpose: Edit Mode (the player's choice), the settings panel and the ping
+-- tutorial (BlizzardSettings pack), everything DaylightUI dresses or replaces,
 -- HelpTip's pooled help tips (shown from inside secure code; see the note at the help plates),
 -- the cooldown manager's layout dialogs (Edit Mode's own templates), and windows whose content
 -- this client never has (garrisons, covenants, Azerite, islands, Torghast, pet battles and the
@@ -915,10 +915,29 @@ Entry("ChatConfigFrame", function(f, Kit)
 			CategoryRow(frame)
 		end
 	end)
-	for _, fn in ipairs({ "ChatConfig_CreateCheckboxes", "ChatConfig_CreateColorSwatches", "ChatConfig_CreateTieredCheckboxes" }) do
-		if type(_G[fn]) == "function" then ns.HookOnce(nil, fn, function() if On() then queue() end end, KEY) end
+	-- New boxes (ChatConfig_CreateCheckboxes / CreateColorSwatches / CreateTieredCheckboxes make
+	-- only the ones not there yet; Blizzard_ChatFrame Mainline/ChatConfigFrame.lua): made at
+	-- PLAYER_ENTERING_WORLD, and with the window up only by the channel lists, as their panel shows
+	-- (ChatConfigChannelSettings_OnShow, ChatConfigTextToSpeechChannelSettings_OnShow) or as the
+	-- channels change (CHAT_REGIONAL_STATUS_CHANGED; a channel joined shows its box on the next
+	-- refill), or as another chat window is picked in it (ChatConfigFrameTabManagerMixin
+	-- UpdateSelection: ChatConfig_RefreshCurrentChatCategory, then FCFTab_UpdateColors on each tab,
+	-- whose post-hook below asks for the walk too). A reorder or a channel left keeps or drops boxes.
+	-- Followed by those panels' showing, those events and that tab pass; the walk waits for the next
+	-- frame either way (ns.Queue), and only runs with the window shown.
+	for _, n in ipairs(_G.CHAT_CONFIG_CATEGORIES or {}) do
+		local panel = _G[n]
+		if Usable(panel) and panel ~= f then ns.ScriptOnce(panel, "OnShow", function() if On() then queue() end end, KEY, "boxes") end
 	end
+	local boxes = CreateFrame("Frame")
+	for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "CHANNEL_UI_UPDATE", "CHAT_REGIONAL_STATUS_CHANGED" }) do
+		pcall(boxes.RegisterEvent, boxes, e)
+	end
+	boxes:SetScript("OnEvent", function() if On() and f:IsShown() then queue() end end)
 	-- The picked tab changed: the combat log's (its panel shown) and a chat window's.
+	-- (Kept, 2026-12-08: ChatConfig_UpdateCombatTabs shows the picked tab's panel and then tints the
+	-- words of the tabs after it in the same loop; nothing of the game's fires after the tint, so
+	-- the panel's OnShow comes too early and a later frame shows the game's gold words for a frame.)
 	if type(_G.ChatConfig_UpdateCombatTabs) == "function" then
 		ns.HookOnce(nil, "ChatConfig_UpdateCombatTabs", function()
 			if On() then Guard(PaintTabs, Kit, combatTabs, CombatTabPicked) end
@@ -927,7 +946,10 @@ Entry("ChatConfigFrame", function(f, Kit)
 	if type(_G.FCFTab_UpdateColors) == "function" then
 		-- (Called for every chat tab, often: the cheap test first, before the guarded call.)
 		ns.HookOnce(nil, "FCFTab_UpdateColors", function(tab)
-			if windowTabSet[tab] and On() then Guard(PaintTabs, Kit, windowTabs, WindowTabPicked) end
+			if windowTabSet[tab] and On() then
+				Guard(PaintTabs, Kit, windowTabs, WindowTabPicked)
+				queue()
+			end
 		end, KEY, function(tab) return windowTabSet[tab] ~= nil end)
 	end
 end)
@@ -1166,14 +1188,16 @@ Entry("DropDownList1", function(_, Kit)
 			EachList(function(list) Guard(MenuList, ns.Kit, list) end)
 		end, KEY)
 	end
-	-- After the game has opened (and filled) a level: post-hooks, nothing runs inside the game's
-	-- own menu code.
-	if type(_G.ToggleDropDownMenu) == "function" then
-		ns.HookOnce(nil, "ToggleDropDownMenu", function(level)
+	-- After the game has opened (and filled) a level: its EventRegistry "UIDropDownMenu.Show"
+	-- (Blizzard_SharedXML Mainline/UIDropDownMenu.lua UIDropDownMenu_OnShow, the list's own OnShow).
+	-- ToggleDropDownMenu hides a list before every opening and shows it once UIDropDownMenu_Initialize
+	-- has filled it, so each opening ends in one; nothing runs inside the game's own menu code.
+	local reg = _G.EventRegistry
+	if type(reg) == "table" and type(reg.RegisterCallback) == "function" then
+		pcall(reg.RegisterCallback, reg, "UIDropDownMenu.Show", function(_, list)
 			if not On() then return end
-			local list = _G["DropDownList" .. (tonumber(level) or 1)]
 			if Usable(list) and lists[list] and list:IsShown() then Guard(Opened, list) end
-		end, KEY)
+		end, lists)
 	end
 	-- A tick changed while the menu stays open.
 	for _, fn in ipairs({ "UIDropDownMenu_Refresh", "UIDropDownMenu_RefreshAll" }) do
@@ -1546,7 +1570,10 @@ end)
 
 -- Each tutorial it shows sets its own font object on the text (TutorialFrame_Update: the
 -- tutorial's font, or GameFontNormal), after which Kit.Font (done once) doesn't put the player's
--- back: Kit.Refont after each.
+-- back: Kit.Refont after each. (Kept, 2026-12-08: TutorialFrame_Update also runs with the box
+-- already up, from the game's own DISPLAY_SIZE_CHANGED and forced TUTORIAL_TRIGGER handlers, where
+-- no OnShow fires and our handler of the same event may run before the game's: the tutorial's
+-- font would come back.)
 if type(_G.TutorialFrame_Update) == "function" then
 	ns.HookOnce(nil, "TutorialFrame_Update", function()
 		local Kit = ns.Kit

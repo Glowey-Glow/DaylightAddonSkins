@@ -402,6 +402,13 @@ local function RewardButton(Kit, b)
 		wash:SetAllPoints(b)
 		wash:Hide()
 		picks[b] = wash
+		-- A reward picked: QuestInfoItem_OnClick's only caller is the button's own OnClick
+		-- (Blizzard_UIPanels_Game Mainline/QuestInfo.lua QuestInfoRewardItemMixin:OnClick), so a
+		-- post-hook on that script follows every pick.
+		ns.ScriptOnce(b, "OnClick", function()
+			local qf = _G.QuestFrame
+			if Usable(qf) then Refill(qf, PaintPicks) end
+		end, KEY, "pick")
 	end
 end
 
@@ -515,11 +522,12 @@ Fallback(Named("QuestFrame"), NpcOwned, function(f, Kit)
 		if Usable(_G[n]) then Kit.Inset(_G[n]) end
 	end
 	ns.Words(_G.QuestNpcNameFrame, 1)
+	-- (Kept, 2026-12-08: the game also calls these with the panel already up, from QuestFrame's own
+	-- QUEST_ITEM_UPDATE, QUEST_LOG_UPDATE and LEARNED_SPELL_IN_SKILL_LINE handlers (Mainline/
+	-- QuestFrame.lua QuestFrame_OnEvent): no OnShow then, and our handler of the same event may run
+	-- before the game's refill, which colors the words again.)
 	for _, fn in ipairs({ "QuestFrameGreetingPanel_OnShow", "QuestInfo_ShowRewards", "QuestFrameProgressItems_Update" }) do
 		if type(_G[fn]) == "function" then ns.HookOnce(nil, fn, function() Refill(f, QuestText) end, KEY) end
-	end
-	if type(_G.QuestInfoItem_OnClick) == "function" then
-		ns.HookOnce(nil, "QuestInfoItem_OnClick", function() Refill(f, PaintPicks) end, KEY)
 	end
 	if type(_G.QuestInfo_Display) == "function" then
 		ns.HookOnce(nil, "QuestInfo_Display", function(_, parent)
@@ -585,6 +593,11 @@ Fallback(Named("MerchantFrame"), VendorOwned, function(f, Kit)
 	end
 	Font(Kit, _G.MerchantPageText)
 	MerchantFill(Kit)
+	-- (Kept, 2026-12-08: MerchantFrame_Update is called from the filter menu's pick, the page buttons
+	-- and MerchantFrame_OnUpdate after MERCHANT_UPDATE (Mainline/MerchantFrame.lua), none of which
+	-- the game announces, and from CURRENCY_DISPLAY_UPDATE / BAG_UPDATE / UNIT_INVENTORY_CHANGED in
+	-- its own handler, which our handler of the same event may run before: the refill inks the
+	-- names again each time, so a later look shows the game's gold for a frame.)
 	for _, fn in ipairs({ "MerchantFrame_Update", "MerchantFrame_UpdateCurrencies" }) do
 		if type(_G[fn]) == "function" then ns.HookOnce(nil, fn, function() Refill(f, MerchantFill) end, KEY) end
 	end
@@ -704,6 +717,10 @@ Fallback(Named("MailFrame"), MailOwned, function(f, Kit)
 			if Usable(inbox.PrevPageButton) then Kit.PageButton(inbox.PrevPageButton, "left") end
 			if Usable(inbox.NextPageButton) then Kit.PageButton(inbox.NextPageButton, "right") end
 		end
+		-- (Kept, 2026-12-08, with SendMailFrame_Update below: both refill and recolor from clicks the
+		-- game doesn't announce (a page, a letter opened or closed, an attachment, the send tab) as
+		-- well as from MAIL_INBOX_UPDATE / MAIL_SEND_INFO_UPDATE in MailFrame's own handler
+		-- (Blizzard_MailFrame MailFrame.lua), which our handler of the same event may run before.)
 		if type(inbox.Update) == "function" then
 			ns.HookOnce(inbox, "Update", function() Refill(f, InboxFill) end, KEY)
 		end

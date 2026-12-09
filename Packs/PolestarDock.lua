@@ -270,12 +270,19 @@ local function Dock(f, t, mode)
 end
 
 local PolestarSoon   -- below
+-- Docked only while the window is seen: "Hide Polestar" hides its layer (PolestarUIParent, Polestar
+-- Core/Init.lua applyLayer: layer:SetShown(not hidden)) and the window under it keeps its own shown
+-- flag, so IsShown stays true. Not seen (that, closed, a fight, a dungeon, a flight or a pause:
+-- UI/GuideFrameWindow.lua GF.ApplyVisibility, F:SetShown), it goes home and the tracker comes back
+-- (in a fight only once it ends: put away and given back out of combat, PLAYER_REGEN_ENABLED);
+-- seen again, docked again. While the whole UI is hidden (Alt-Z: UIParent) nothing changes.
 local function Apply()
 	state.pending = false
+	if not ns.SafeBool(UIParent:IsVisible(), true) then return end
 	local f = Frame()
 	local mode = f and P() and Mode() or "off"
 	local t = mode ~= "off" and D.Tracker(state.away ~= nil)
-	if not (t and ns.SafeBool(f:IsShown())) or not D.Claim(KEY, PolestarSoon) then
+	if not (t and ns.SafeBool(f:IsVisible())) or not D.Claim(KEY, PolestarSoon) then
 		Undock()
 		TrackerBack()
 		D.Release(KEY)
@@ -356,6 +363,10 @@ local function HookWindow()
 	if not f or windowHooked then return end
 	windowHooked = true
 	Watch(f)
+	-- Seen or hidden (its own SetShown, or its layer's: the client fires a child's OnShow and OnHide
+	-- with its parent's): docked or given back at once, never drawn a frame in the wrong spot.
+	f:HookScript("OnShow", function() ns.Guard(Apply) end)
+	f:HookScript("OnHide", function() ns.Guard(Apply) end)
 	-- Every layout of the window (a card came or went, the Journey folded, a step's length): what
 	-- stands above it may have changed. (GF.Layout is called through its table: hooked there.)
 	local g = GF()

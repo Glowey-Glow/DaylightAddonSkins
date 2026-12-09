@@ -29,8 +29,8 @@
 --     asks for it) and the inks.
 --   * Its windows can only be found by name (its ns is private): each is looked for on the fast
 --     path (a burst of looks every frame after any click, which is how all of them open, and its
---     slash command, the addon compartment and the minimap button asking at once), then dressed
---     again on each show.
+--     addon compartment and the minimap button asking at once, and the making of a window by its
+--     name), then dressed again on each show.
 local _, ns = ...
 if not ns.ok then return end
 
@@ -736,10 +736,10 @@ local function Entry()
 	if type(_G.Curator_OnAddonCompartmentClick) == "function" then
 		C.Hook(_G, "Curator_OnAddonCompartmentClick", ns.WatchNow, "core:entry")
 	end
-	local slash = _G.SlashCmdList
-	if type(slash) == "table" and type(slash.CURATOR) == "function" then
-		C.Hook(slash, "CURATOR", ns.WatchNow, "core:entry")
-	end
+	-- (/curator is not hooked: it runs its command a frame later (Core.lua SlashCmdList.CURATOR,
+	-- C_Timer.After), and every window it opens is a named frame (S.Window / S.Make): its making
+	-- starts the looks (Addon Skins Core.lua's frame-made burst for a watched name), and C.Track
+	-- dresses each one again on every show (C.OnShow).)
 	ns.Watch(KEY, "CuratorMinimapButton", function(button)
 		C.Script(button, "OnClick", ns.WatchNow, "core:entry")
 		C.Script(button, "OnMouseUp", ns.WatchNow, "core:entry")

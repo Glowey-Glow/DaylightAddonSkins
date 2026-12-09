@@ -386,9 +386,9 @@ ns.Pack(KEY, "LFG Forever", function()
 	for _, name in ipairs({ "LFGForever_ToggleWindow", "LFGForever_OnAddonCompartmentClick" }) do
 		if type(_G[name]) == "function" then ns.HookOnce(nil, name, Now, KEY) end
 	end
-	if type(_G.SlashCmdList) == "table" and type(_G.SlashCmdList.LFGFOREVER) == "function" then
-		ns.HookOnce(_G.SlashCmdList, "LFGFOREVER", Now, KEY)
-	end
+	-- (/lfg isn't hooked: it builds the window on UIParent (core/window.lua Prepare, CreateFrame
+	-- "LFGForeverFrame"), whose making starts the looks while the watch below waits, and the
+	-- window's own OnShow hooks (Window: the walk, TextLook) follow every later opening.)
 	local mini = _G.LFGForeverMinimapButton
 	if Usable(mini) then ns.ScriptOnce(mini, "OnClick", Now, KEY) end
 	-- Its Search key (2.1.0, a key binding that clicks this button) opens the window too.

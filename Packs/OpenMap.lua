@@ -1313,6 +1313,10 @@ ns.Pack(KEY, nil, function(Kit)
 		end)
 		ns.FollowMapRings(KEY)
 		PinButton(m)
+		-- (Kept, 2026-12-08: the game's "MapCanvas.MapSet" fires before OnMapChanged runs
+		-- RefreshOverlayFrames, which shows the corner buttons a new map has (Blizzard_WorldMap.lua):
+		-- MapCorner(true) must tuck those under the dungeon view after that, in the same frame, or
+		-- one is drawn over the view for a frame.)
 		if type(map.RefreshOverlayFrames) == "function" then
 			hooksecurefunc(map, "RefreshOverlayFrames", function()
 				if not ns.Enabled(KEY) then return end

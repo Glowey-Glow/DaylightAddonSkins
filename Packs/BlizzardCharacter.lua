@@ -596,14 +596,24 @@ end
 local charOwner = {}
 local function CharacterStart()
 	if not Usable(_G.CharacterFrame) then return false end
-	-- The game's own event (run apart from its code) when the window comes on screen, and after
-	-- each ToggleCharacter (a page picked, the window opened or closed).
+	-- The game's own event (run apart from its code) when the window comes on screen, and each of
+	-- its pages as it shows: ToggleCharacter and the mode tabs (OnModeTabClicked calls it) show a
+	-- page with CharacterFrame:ShowSubFrame, which Show()s one of CHARACTERFRAME_SUBFRAMES
+	-- (Blizzard_UIPanels_Game Camelot/CharacterFrame.lua, CharacterFrameConstants.lua). The other
+	-- ToggleCharacter calls close the window or change nothing on it. (A run waits for the next frame
+	-- either way: ns.Queue.)
 	local reg = _G.EventRegistry
 	if type(reg) == "table" and type(reg.RegisterCallback) == "function" then
 		reg:RegisterCallback("CharacterFrame.Show", function() if On() then CharacterSoon() end end, charOwner)
 	end
-	if type(_G.ToggleCharacter) == "function" then
-		ns.HookOnce(nil, "ToggleCharacter", function() if On() then CharacterSoon() end end, KEY)
+	local pages = _G.CHARACTERFRAME_SUBFRAMES
+	if type(pages) == "table" then
+		for _, name in ipairs(pages) do
+			local page = _G[name]
+			if Usable(page) then
+				ns.ScriptOnce(page, "OnShow", function() if On() then CharacterSoon() end end, KEY, "character")
+			end
+		end
 	end
 	if CharacterOnScreen() then CharacterSoon() end
 	return true
@@ -701,15 +711,23 @@ local function PreviewRows(Kit, c)
 	if Usable(over) then FontOf(Kit, over.Text) end
 end
 
-local function SearchPreview(Kit, c)
+-- Its rows are filled again only from its search box (Blizzard_SpellSearch
+-- SpellSearchTemplates.lua: SpellSearchBoxMixin OnTextChanged and OnFocusGained call
+-- UpdatePreviewResults, the only way to SetPreviewResults / UpdateResultsDisplay with the preview
+-- up) and shown by the search frame's SetPreviewResultSearch after that: the box's two scripts and
+-- the preview's showing, each looked over on the next frame as before.
+local function SearchPreview(Kit, c, box)
 	if not Usable(c) or dressed[c] then return end
 	dressed[c] = true
 	Kit.Strip(c)
 	Kit.Shell(c, "window", QUIET)
-	if type(c.UpdateResultsDisplay) == "function" then
-		hooksecurefunc(c, "UpdateResultsDisplay", function(self)
-			if SpellsOn() then ns.Queue(self, function() if ns.Kit then Guard(PreviewRows, ns.Kit, self) end end, KEY) end
-		end)
+	local function soon()
+		if SpellsOn() then ns.Queue(c, function() if ns.Kit then Guard(PreviewRows, ns.Kit, c) end end, KEY) end
+	end
+	ns.ScriptOnce(c, "OnShow", soon, KEY, "preview")
+	if Usable(box) then
+		ns.ScriptOnce(box, "OnTextChanged", soon, KEY, "preview")
+		ns.ScriptOnce(box, "OnEditFocusGained", soon, KEY, "preview")
 	end
 	PreviewRows(Kit, c)
 end
@@ -822,10 +840,10 @@ local function SpellsStart(Kit)
 			StaticButton(Kit, active.ActivateButton)
 			FontOf(Kit, active.ActiveLabel)
 		end
-		SearchPreview(Kit, talents.SearchPreviewContainer)
+		SearchPreview(Kit, talents.SearchPreviewContainer, talents.SearchBox)
 	end
 	local book = f.SpellBookFrame
-	if Usable(book) and Controls() and not daylight then SearchPreview(Kit, book.SearchPreviewContainer) end
+	if Usable(book) and Controls() and not daylight then SearchPreview(Kit, book.SearchPreviewContainer, book.SearchBox) end
 	local reg = _G.EventRegistry
 	if type(reg) == "table" and type(reg.RegisterCallback) == "function" then
 		for _, event in ipairs(SPELL_EVENTS) do

@@ -1,6 +1,5 @@
--- The game's own Options window and its dungeon-ready dialog, the two windows DaylightUI's Skins
--- module leaves as the game draws them on purpose. Each has its own switch ("Game settings window",
--- "Dungeon ready dialog" on the All windows page), so one can be turned off alone.
+-- The game's own Options window, which DaylightUI's Skins module leaves as the game draws it on
+-- purpose. It has its own switch ("Game Settings" on the All windows page).
 --   * The Options window (SettingsPanel; Esc > Options): DaylightUI's window shell in place of its
 --     metal frame, the title on the left of the title row in the value ink with the accent line
 --     above it, the close X, the Close / Apply / Defaults buttons, the search box, the Game / AddOns
@@ -25,12 +24,9 @@
 --     are left to them.
 --   * The Ping System window (PingSystemTutorial, from the Ping System page): the window shell,
 --     the title and the close X. Its pictures and words stay.
---   * The dungeon-ready dialog (LFGDungeonReadyDialog in LFGDungeonReadyPopup) and the "waiting
---     for players" box after it (LFGDungeonReadyStatus): DaylightUI's window shell, Enter Dungeon
---     and Leave Queue as DaylightUI's buttons, the hide button as a chevron, the words in
---     DaylightUI's inks. Dressed at login, so a dialog that pops up in a fight is dressed already.
--- Kept as they are: the dungeon's picture, the role icon, the reward icons, the players' ready
--- marks, the NEW badges, the language pictures in the language dropdowns, colored warnings,
+-- (No dungeon-ready dialog: the game's group finder, Blizzard_GroupFinder, which holds
+-- LFGDungeonReadyPopup, never loads on this client: its .toc says ExcludeLoadGameType: camelot.)
+-- Kept as they are: the NEW badges, the language pictures in the language dropdowns, colored warnings,
 -- grayed-out settings (in DaylightUI's dim ink). Left alone: the menus the dropdowns open and the
 -- tooltips (DaylightUI's), and the confirmation popups (the game's StaticPopup, which DaylightUI
 -- dresses).
@@ -45,9 +41,8 @@
 -- passes, and a one-line chat notice says so (once) if the window opens undressed, its passes don't
 -- run, or a part fails.
 --
--- Taint. These windows run protected code: building the settings list calls protected functions
--- (IsUserOAuthed, in the Social page), the key binding page sets bindings, and Enter Dungeon
--- accepts the group. Any addon code that runs inside that work makes it fail with a blocked-action
+-- Taint. This window runs protected code: building the settings list calls protected functions
+-- (IsUserOAuthed, in the Social page) and the key binding page sets bindings. Any addon code that runs inside that work makes it fail with a blocked-action
 -- error naming the addon. So, with DaylightUI's "quiet" rule for its confirm boxes as the model:
 --   * Nothing here runs while the game shows, hides, enables, resizes or fills a piece inside these
 --     windows. No OnShow / OnHide / OnEnable / OnDisable / OnSizeChanged hook on anything inside
@@ -70,7 +65,7 @@ local _, ns = ...
 if not ns.ok then return end
 local L = ns.L
 
-local SETTINGS, READY = "BlizzardSettings", "BlizzardDungeonReady"
+local SETTINGS = "BlizzardSettings"
 
 local Kit
 local select, type, pairs, ipairs, pcall = select, type, pairs, ipairs, pcall
@@ -83,9 +78,6 @@ local CANVAS_DEPTH = 40    -- how far into an addon's page (scroll frames nest t
 local HEADING_SIZE = 15    -- words this big or bigger, on a row or a page of its own, are headings
 
 ns.Target(SETTINGS, L["Game Settings Window"], { controls = true })
--- (The game's dungeon finder is built in with the game's own windows: there at load or not at all.)
-local hasReady = _G.LFGDungeonReadyPopup ~= nil or _G.LFGDungeonReadyDialog ~= nil
-if hasReady then ns.Target(READY, L["Dungeon Ready Dialog"], { controls = true }) end
 
 local function weak() return setmetatable({}, { __mode = "k" }) end
 
@@ -1182,106 +1174,10 @@ local function DressPing(f)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- The dungeon-ready dialog
--- ---------------------------------------------------------------------------------------------
-
-local readyBoxes = {}      -- the dialog and the status box, once dressed
-local readyHost            -- the frame the game shows them in (its OnShow is the only one hooked)
-
--- The hide button in a box's corner (it only tucks the box away; the queue stays): a chevron.
-local function HideButton(btn)
-	if Is(btn, "Button") and not TextButton(btn) then Kit.BareButton(btn, "down") end
-end
-
-local function InkFrame(frame)
-	for i = 1, frame:GetNumRegions() do
-		local r = select(i, frame:GetRegions())
-		if Is(r, "FontString") then InkGame(r, false) end
-	end
-end
-
-local function InkReady(frame, depth)
-	InkFrame(frame)
-	if depth >= 2 then return end
-	for i = 1, select("#", frame:GetChildren()) do
-		local c = select(i, frame:GetChildren())
-		if Is(c, "Frame") then InkReady(c, depth + 1) end
-	end
-end
-
-local function FontReady(frame, depth)
-	for i = 1, frame:GetNumRegions() do
-		local r = select(i, frame:GetRegions())
-		if Is(r, "FontString") then FitFont(r) end
-	end
-	if depth >= 2 then return end
-	for i = 1, select("#", frame:GetChildren()) do
-		local c = select(i, frame:GetChildren())
-		if Is(c, "Frame") then FontReady(c, depth + 1) end
-	end
-end
-
-local function ReadyPass()
-	if InCombatLockdown() or not ns.Enabled(READY) then return end
-	for _, box in ipairs(readyBoxes) do
-		if box:IsShown() then
-			FontReady(box, 0)
-			InkReady(box, 0)
-		end
-	end
-end
-
-local function DressReadyBox(box, host)
-	if not Usable(box) or not ns.Once(box) then return end
-	readyBoxes[#readyBoxes + 1] = box
-	-- The dungeon's picture stays; the gold frame and its flourishes go.
-	local art = box.background or _G.LFGDungeonReadyDialogBackground
-	local keep = Is(art, "Texture") and { [art] = true } or nil
-	Strip(box, keep)
-	for _, key in ipairs({ "Border", "NineSlice", "BorderFrame" }) do Hide(box[key]) end
-	Kit.Shell(box, "window", { quiet = true })
-	TopLine(box)
-	-- A picture reaching the box's edges would cover the shell's border there: kept just inside it.
-	if keep then
-		local bw, aw = box:GetWidth(), art:GetWidth()
-		if Num(bw) and Num(aw) and bw > 0 and aw >= bw - 4 then
-			local h = art:GetHeight()
-			art:ClearAllPoints()
-			art:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
-			art:SetPoint("TOPRIGHT", box, "TOPRIGHT", -3, -3)
-			if Num(h) and h > 0 then art:SetHeight(h) end
-		end
-	end
-	if ns.Controls(READY) then
-		for i = 1, select("#", box:GetChildren()) do
-			local c = select(i, box:GetChildren())
-			if TextButton(c) then Kit.Button(c, host) end
-		end
-		-- (The game names this button "$parentCloseButton" and gives it no key: LFGFrame.xml.)
-		local name = box.GetName and box:GetName()
-		HideButton(box.closeButton or box.CloseButton or (name and _G[name .. "CloseButton"]))
-	end
-	FontReady(box, 0)
-	InkReady(box, 0)
-end
-
-local function DressReady()
-	local popup = _G.LFGDungeonReadyPopup
-	local dialog = _G.LFGDungeonReadyDialog
-	readyHost = Usable(popup) and popup or dialog
-	if not Usable(readyHost) then return end
-	DressReadyBox(dialog, readyHost)
-	DressReadyBox(_G.LFGDungeonReadyStatus, readyHost)
-	-- The game fills in the words as it shows the dialog: inked again on the next frame (out of a
-	-- fight; in one they keep the game's colors until the next time).
-	readyHost:HookScript("OnShow", function() C_Timer.After(0, function() ns.Guard(ReadyPass) end) end)
-end
-
--- ---------------------------------------------------------------------------------------------
 -- Finding them: at login (with the Kit), and as the game's own addons load
 -- ---------------------------------------------------------------------------------------------
 
-local settingsDone, pingDone, readyDone = false, false, not hasReady
+local settingsDone, pingDone = false, false
 
 local function Try()
 	Kit = Kit or ns.Kit
@@ -1302,10 +1198,6 @@ local function Try()
 		local f = _G.PingSystemTutorial
 		ns.OutOfCombat(function() DressPing(f) end)
 	end
-	if not readyDone and ns.Enabled(READY) and (Usable(_G.LFGDungeonReadyPopup) or Usable(_G.LFGDungeonReadyDialog)) then
-		readyDone = true
-		ns.OutOfCombat(DressReady)
-	end
 end
 
 local watching = false     -- the window's first opening is watched (below)
@@ -1315,7 +1207,7 @@ local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:SetScript("OnEvent", function(self)
 	WatchPanel()
-	if settingsDone and pingDone and readyDone and watching then
+	if settingsDone and pingDone and watching then
 		self:UnregisterEvent("ADDON_LOADED")
 		return
 	end
@@ -1378,5 +1270,5 @@ end
 ns.me.On("StyleChanged", Restyle)
 ns.me.On("SettingChanged", function(scope, path)
 	if scope ~= "DaylightAddonSkins" or type(path) ~= "string" then return end
-	if path == "followDaylight" or string.find(path, "^look%.BlizzardSettings%.") or string.find(path, "^look%.BlizzardDungeonReady%.") then Restyle() end
+	if path == "followDaylight" or string.find(path, "^look%.BlizzardSettings%.") then Restyle() end
 end)

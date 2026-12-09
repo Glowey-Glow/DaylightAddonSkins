@@ -3,8 +3,7 @@
 --   Addons: every addon target (ns.Target), its switch the target's own key, as it always was.
 --     An addon that isn't installed gets a "Get Addon" link to its CurseForge page (LINKS below).
 --   Blizzard: the game's windows this plugin dresses, one switch each ("blizz.<id>"), plus the
---     two Blizzard targets that already had a switch of their own (the settings window and the
---     dungeon-ready dialog). Every window the Blizzard packs dress belongs to one id: by its
+--     Blizzard target that already had a switch of its own (the settings window). Every window the Blizzard packs dress belongs to one id: by its
 --     global name (frames below), or an id handed over by the pack itself. A name not listed here
 --     falls under "misc".
 -- A switch takes hold after a reload, as the addon switches always have.
@@ -72,7 +71,6 @@ ns.BLIZZ = {
 	{ id = "damagemeter", label = L["Damage Meter"], frames = { "DamageMeter" } },
 	{ id = "deathrecap", label = L["Death Recap"], frames = { "DeathRecapFrame", "GhostFrame" } },
 	{ id = "dropdowns", label = L["Dropdown Menus"], frames = { "DropDownList1" } },
-	{ key = "BlizzardDungeonReady", label = L["Dungeon Ready"] },
 	{ id = "friends", label = L["Friends"], frames = { "SocialUIFrame", "FriendsFrame", "AddFriendFrame",
 		"BattleNetInviteFrame", "FriendsFriendsFrame" } },
 	{ key = "BlizzardSettings", label = L["Game Settings"] },

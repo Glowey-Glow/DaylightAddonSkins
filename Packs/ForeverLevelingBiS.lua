@@ -383,11 +383,12 @@ end
 ns.Watch(KEY, "DaylightUICharacter", SheetOn)
 
 -- Its main window and What's new are made on their first opening, by calls it keeps to itself.
--- What reaches them from outside is hooked: /bis (and its key binding, which runs /bis), the
--- addon compartment's entry and the minimap button, each looking at once after it has run, so
--- the window is dressed before it's drawn. What's new also opens a few seconds after login, by
--- a timer of its own, and the window from its other buttons and the wish list: those are found
--- by the watches, a frame late at most.
+-- Both are named frames (UI.lua CreateFrame "ForeverLevelingBiSFrame", WhatsNew.lua
+-- "ForeverLevelingBiSWhatsNew"): their making starts the looks (Core.lua's frame-made burst for a
+-- watched name), so however they first open (/bis and its key binding, the addon compartment, the
+-- minimap button, What's new's own timer, its other buttons, the wish list) they're found then,
+-- and the main window is dressed again on every show (Main's OnShow). The addon compartment's
+-- entry and the minimap button still look at once after they've run.
 local function Opened() ns.WatchNow() end
 
 ns.Watch(KEY, "ForeverLevelingBiSFrame", Main)
@@ -429,10 +430,6 @@ ns.Pack(KEY, nil, function()
 	ok = true
 	Sheet()
 	RestyleAll()
-	local slash = _G.SlashCmdList
-	if type(slash) == "table" and type(slash.FOREVERLEVELINGBIS) == "function" then
-		ns.HookOnce(slash, "FOREVERLEVELINGBIS", Opened, KEY)
-	end
 	if type(_G.ForeverLevelingBiS_OnAddonCompartmentClick) == "function" then
 		ns.HookOnce(nil, "ForeverLevelingBiS_OnAddonCompartmentClick", Opened, KEY)
 	end
