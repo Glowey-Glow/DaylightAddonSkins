@@ -1,5 +1,9 @@
 # Addon Skins (DaylightUI Plugin)
 
+## 1.23.2
+- Reload Interface (All Windows, Help's Status card, Journey's Guide tab) on a controller or keyboard: opens a small Reload Interface box. A on Reload reloads; B or Not Now closes it. With a mouse, one click still reloads. In a fight, or while another box or a tour is up, it still says to type /reload.
+- Under the hood: GloweyLib 1.4.0.
+
 ## 1.23.1
 - Leatrix Plus 1.60.41: its new Enhanced XP Bar and Hide the Bag Bar, when on, are in the first-load choices and Overlaps With Other Addons, Daylight UI's by default (its experience bar and its action bars' bag bar). Needs a reload. Hide the Bag Bar counts only while Daylight UI's Bag bar is Hidden: set to Shown, Leatrix Plus keeps it.
 - Leatrix Plus 1.60.41: the Import and Export button on the Sell Junk, Mute Game Sounds and Remove Transforms lists is in Daylight UI's colors instead of gold.
