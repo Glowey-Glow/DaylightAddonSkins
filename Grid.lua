@@ -506,11 +506,9 @@ end
 -- Reload Interface: addon code can't reload on this client ([ADDON_ACTION_BLOCKED] 'Reload()',
 -- 2026-12-08; GloweyLib Handover.lua "Reload from a click"), so the mouse's click lands on
 -- GloweyLib's secure "/reload" key laid over the button. The button's own click (keyboard, a
--- controller, the key not placed) says to type /reload.
+-- controller, the key not placed) opens the Reload Interface box (ns.ReloadAsk, Core.lua).
 local function ReloadButton(row)
-	local b = HeadButton(row, L["Reload Interface"], function()
-		ns.Say(string.format(L["Some finish after a reload: type %s when ready."], ns.Pop("/reload")))
-	end)
+	local b = HeadButton(row, L["Reload Interface"], function() ns.ReloadAsk() end)
 	-- (GloweyLib's Handover is ns.Handovers here: Core.lua's ns.Handover is the packs' own.)
 	local HO = ns.Handovers
 	if type(HO) == "table" and type(HO.Reload) == "function" then HO.Reload(b, true) end

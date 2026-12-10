@@ -111,9 +111,9 @@ local function Extra(at, following, hint)
 			-- (Addon code can't reload on this client: Daylight UI's button row hands its button to
 			-- `built` (DaylightUI Options/Widgets.lua:4553-4555, W.button), and GloweyLib's secure
 			-- "/reload" key lies over it while the mouse is on it (Handover.Reload). The row's own
-			-- func, without that key, says how.)
+			-- func, without that key, opens the Reload Interface box: ns.ReloadAsk, Core.lua.)
 			{ type = "button", label = L["Reload Interface"],
-			  func = function() ns.Say(string.format(L["Some finish after a reload: type %s when ready."], ns.Pop("/reload"))) end,
+			  func = function() ns.ReloadAsk() end,
 			  built = function(b)
 				local HO = ns.Handovers   -- (GloweyLib's Handover: Core.lua's ns.Handover is the packs' own.)
 				if type(HO) == "table" and type(HO.Reload) == "function" then HO.Reload(b, true) end

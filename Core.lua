@@ -263,6 +263,28 @@ function ns.Line(text)
 	if type(f) == "table" and type(f.AddMessage) == "function" then f:AddMessage("  " .. tostring(text)) end
 end
 
+-- The Reload Interface buttons' own click (Grid.lua, Status.lua, Packs/Journey.lua). A mouse click
+-- never gets here: it lands on GloweyLib's secure "/reload" key laid over the button (Handover.Reload).
+-- A controller's A or a keyboard presses the button itself, and addon code can't reload on this
+-- client: so a small Reload Interface box opens (GloweyLib Guide.Note, main.reload), whose Reload
+-- the mouse clicks through the same key and A clicks through a secure padKeys entry, as Daylight
+-- UI's own Ask box does (DaylightUI Options/Widgets.lua:5845-5858). In a fight, or while another box
+-- or a tour is up (Note says false), the chat line says to type /reload.
+local function TypeReload()
+	local L = ns.L
+	ns.Say(string.format(L["Some finish after a reload: type %s when ready."], ns.Pop("/reload")))
+end
+
+function ns.ReloadAsk()
+	local L, G = ns.L, ns.Guide
+	local fight = type(InCombatLockdown) == "function" and InCombatLockdown()
+	if fight or not (type(G) == "table" and type(G.Note) == "function") then return TypeReload() end
+	local ok, up = pcall(G.Note, L["Reload Interface"], L["Some changes finish after a reload."],
+		{ L["Reload"], function() end, reload = true, typed = TypeReload },
+		{ L["Not Now"], function() end })
+	if not (ok and up) then TypeReload() end
+end
+
 -- Tried again by hand this session, waiting for a reload (key -> true); and the ones tried again by
 -- hand before this reload (from the saved variables: a new error from one of them says "again").
 ns.retryPending = {}

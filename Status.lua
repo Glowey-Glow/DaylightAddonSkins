@@ -311,10 +311,9 @@ function ns.StatusList()
 			L["Failed skins retry after a reload."])
 		retry:SetPoint("LEFT", copy, "RIGHT", GAP - 4, 0)
 		-- (Addon code can't reload on this client: the click lands on GloweyLib's secure "/reload"
-		-- key laid over it, Handover.Reload, as Grid.lua's ReloadButton. Its own click says how.)
-		local reload = HeadButton(row, L["Reload Interface"], function()
-			ns.Say(string.format(L["Some finish after a reload: type %s when ready."], ns.Pop("/reload")))
-		end)
+		-- key laid over it, Handover.Reload, as Grid.lua's ReloadButton. Its own click opens the
+		-- Reload Interface box, ns.ReloadAsk.)
+		local reload = HeadButton(row, L["Reload Interface"], function() ns.ReloadAsk() end)
 		-- (GloweyLib's Handover is ns.Handovers here: Core.lua's ns.Handover is the packs' own.)
 		local HO = ns.Handovers
 		if type(HO) == "table" and type(HO.Reload) == "function" then HO.Reload(reload, true) end
