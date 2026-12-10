@@ -1,7 +1,7 @@
 # Addon Skins (DaylightUI Plugin)
 
 ## 1.23.2
-- Reload Interface (All Windows, Help's Status card, Journey's Guide tab) on a controller or keyboard: opens a small Reload Interface box. A on Reload reloads; B or Not Now closes it. With a mouse, one click still reloads. In a fight, or while another box or a tour is up, it still says to type /reload.
+- Reload Interface (All Windows, Help's Status card, Journey's Guide tab, the broken-skins line) on a controller: opens a small Reload Interface box. A on Reload reloads; B or Not Now closes it. With a mouse, one click still reloads. In a fight, or while another box or a tour is up, it still says to type /reload.
 - Under the hood: GloweyLib 1.4.0.
 
 ## 1.23.1

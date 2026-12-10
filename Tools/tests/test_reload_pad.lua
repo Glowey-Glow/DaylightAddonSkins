@@ -1,6 +1,6 @@
 -- dui: Skins
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- A controller (or a keyboard) on Addon Skins' Reload Interface buttons, on Daylight UI's REAL
+-- A controller on Addon Skins' Reload Interface buttons, on Daylight UI's REAL
 -- options code (O3, 2026-12-09). A controller's A presses the focused button itself: no OnEnter, so
 -- GloweyLib's secure "/reload" key is never laid over it, and today its own click only says "type
 -- /reload". Now that click opens a small Reload Interface box (GloweyLib Guide.Note, main.reload):
@@ -94,7 +94,7 @@ end
 local Pad = D.Pad
 check("Daylight UI's Pad with Entries", type(Pad) == "table" and type(Pad.Entries) == "function")
 
--- One press without the mouse on b (a controller's A, a keyboard): the box opens, A reloads.
+-- One press without the mouse on b (a controller's A): the box opens, A reloads.
 local function Press(b, tag)
 	local reloads, blocked, from = RELOADS, #BLOCKED, #said
 	b:Click("LeftButton")
@@ -173,6 +173,32 @@ for _, page in ipairs({ { ADDON .. ".addons", "All Windows" }, { ADDON .. ".help
 		if (b:GetWidth() or 0) < 4 then b:SetWidth(96) end
 		if (b:GetHeight() or 0) < 4 then b:SetHeight(24) end
 		Press(b, page[2] .. " #" .. i)
+	end
+end
+
+-- The broken-skins line's Reload Interface (Grid.lua ns.BrokenLine, row.reload): shown while a skin
+-- was tried again by hand and waits for a reload. One such skin put down, the All Windows page
+-- opened again: that line's button opens the same box.
+do
+	local key = ns.targets and next(ns.targets)
+	check("broken line: a target to mark", key ~= nil)
+	if key then
+		ns.retryPending[key] = true
+		if P.Refresh then P.Refresh() end
+		local pf = Open(ADDON .. ".addons")
+		local list = pf and Buttons(pf) or {}
+		local line
+		for _, b in ipairs(list) do
+			local p = b:GetParent()
+			if p and p:GetParent() and p:GetParent().lineBand == p then line = b end
+		end
+		check("broken line: its Reload Interface button shown", line ~= nil, #list)
+		if line then
+			if (line:GetWidth() or 0) < 4 then line:SetWidth(96) end
+			if (line:GetHeight() or 0) < 4 then line:SetHeight(24) end
+			Press(line, "Broken-skins line")
+		end
+		ns.retryPending[key] = nil
 	end
 end
 

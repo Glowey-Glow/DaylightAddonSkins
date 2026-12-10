@@ -269,7 +269,9 @@ end
 -- client: so a small Reload Interface box opens (GloweyLib Guide.Note, main.reload), whose Reload
 -- the mouse clicks through the same key and A clicks through a secure padKeys entry, as Daylight
 -- UI's own Ask box does (DaylightUI Options/Widgets.lua:5845-5858). In a fight, or while another box
--- or a tour is up (Note says false), the chat line says to type /reload.
+-- or a tour is up (Note says false), the chat line says to type /reload. (A keyboard press opens
+-- the box too, but Note's card has no Enter key: its Reload takes the mouse or A, GloweyLib
+-- Guide.lua BuildNote; Reload clicked without the key runs typed, the same chat line.)
 local function TypeReload()
 	local L = ns.L
 	ns.Say(string.format(L["Some finish after a reload: type %s when ready."], ns.Pop("/reload")))
