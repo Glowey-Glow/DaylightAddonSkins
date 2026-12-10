@@ -129,8 +129,26 @@ local function Press(b, tag)
 	check(tag .. ": the key is a secure /reload macro", key ~= nil and key.__template == "SecureActionButtonTemplate"
 		and key:GetAttribute("type") == "macro" and key:GetAttribute("macrotext") == "/reload")
 	check(tag .. ": nothing reloaded before A", RELOADS == reloads)
-	-- (Daylight UI's secure key clicks it with the left button: entry.button nil.)
-	if key and attrs then key:Click("LeftButton") end
+	-- The game gives the box the controller (FocusGamepad, set by DUI's Pad.Popup) with the cursor
+	-- on Reload: DUI's own bind() arms its secure A twin and binds the pad's A to it
+	-- (Pad.lua bind/arm). A then clicks that twin, which clicks the key.
+	local navWas, bindWas = _G.SmartNavigation, _G.SetOverrideBindingClick
+	_G.SmartNavigation = { GetCurrentButton = function() return box.main end }
+	local bound = {}
+	_G.SetOverrideBindingClick = function(_, _, k, name, mb) bound[k] = { name = name, mb = mb } end
+	check(tag .. ": the box takes the controller (FocusGamepad)", type(box.FocusGamepad) == "function")
+	if box.FocusGamepad then box:FocusGamepad() end
+	_G.SetOverrideBindingClick = bindWas
+	local onA = bound[Pad.KeyOf("A")]
+	local twin = onA and _G[onA.name]
+	check(tag .. ": the pad's A is bound to Daylight UI's secure twin", twin ~= nil
+		and onA.name == Pad.SECURE_BUTTON .. "A" and twin.__template == "SecureActionButtonTemplate",
+		onA and onA.name)
+	check(tag .. ": the twin is armed to click the key", twin ~= nil and twin:GetAttribute("type") == "click"
+		and twin:GetAttribute("clickbutton") == key)
+	if twin then twin:Click(onA.mb or "LeftButton") end
+	if box.UnfocusGamepad then box:UnfocusGamepad() end
+	_G.SmartNavigation = navWas
 	check(tag .. ": A reloads", RELOADS == reloads + 1, RELOADS - reloads)
 	check(tag .. ": with no blocked-action error", #BLOCKED == blocked, #BLOCKED - blocked)
 	-- (The reload doesn't really happen in the stand-in: close the box for the next button.)
