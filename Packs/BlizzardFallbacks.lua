@@ -476,6 +476,8 @@ local QUEST_SHARED_TEXT = { "QuestInfoDescriptionText", "QuestInfoObjectivesText
 	"QuestInfoQuestType", "QuestInfoTimerText", "QuestInfoSpellObjectiveLearnLabel", "QuestInfoRequiredMoneyText" }
 
 local function SystemSkinsOn()
+	-- (Daylight UI's Skins module off: every Skins setting reads nil, and nothing of its dresses.)
+	if not ns.ModuleOn("Skins") then return false end
 	-- (2.8.3 of 2026-12-10: the world map's own switch; before it, the System group's.)
 	local v = Setting("Skins", "windows.map")
 	if type(v) == "boolean" then return v end

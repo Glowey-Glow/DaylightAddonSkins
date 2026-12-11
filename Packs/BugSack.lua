@@ -103,7 +103,8 @@ local function TitleRow(frame, Kit, skip)
 	for _, region in ipairs({ tc:GetRegions() }) do
 		if region ~= titleText and ns.Usable(region) and region:GetObjectType() == "FontString" then
 			local _, rel = region:GetPoint(1)
-			if rel == frame.CloseButton then
+			-- (BugSack 12.1.11 anchors the count to its small Send button beside the X: sack.lua:471.)
+			if rel == frame.CloseButton or (rel ~= nil and rel == _G.BugSackSendButton) then
 				Ink(Kit, region, "VALUE")    -- the count
 			else
 				TitleLeft(frame, tc, region)
@@ -247,9 +248,19 @@ local function Dress(frame, Kit)
 	TabShelf(frame)
 	if ns.Controls(KEY) then
 		-- Previous, Send bugs, Next, Wipe saved bugs: the game's red SharedButtonTemplate.
+		-- (BugSack 12.1.11 made Send a small icon button beside the X, no text: sack.lua:429-439. A
+		-- red button's art off would leave an empty box there, so a button without words keeps
+		-- BugSack's icon and is left out of the walk below.)
 		for _, name in ipairs({ "BugSackPrevButton", "BugSackSendButton", "BugSackNextButton", "BugSackWipeButton" }) do
 			local b = _G[name]
-			if ns.Usable(b) then ns.Guard(Kit.Button, b) end
+			if ns.Usable(b) then
+				local fs = b.GetFontString and b:GetFontString()
+				if fs and (fs:GetText() or "") ~= "" then
+					ns.Guard(Kit.Button, b)
+				else
+					skip[b] = true
+				end
+			end
 		end
 		-- The rest by shape: the close button, the text's scroll bar, the Options page's checkboxes and
 		-- dropdowns (that page is made hidden, and walked all the same), its gold labels inked.
