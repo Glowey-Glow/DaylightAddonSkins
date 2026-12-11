@@ -51,22 +51,22 @@ local SPELLS_ART = {
 -- switch that has it), Kit.Window's options as Daylight UI gives them, art it hides, and windows
 -- that belong to DaylightMogul when it's in use.
 local WINDOWS = {
-	PlayerSpellsFrame = { pack = "system", art = SPELLS_ART },
-	AuctionHouseFrame = { pack = "system", mogul = "ahMogul" },
-	ProfessionsFrame = { pack = "system", mogul = "craftMogul" },
-	ProfessionsBookFrame = { pack = "system" },
-	InspectFrame = { pack = "system" },
-	ItemSocketingFrame = { pack = "system" },
-	MacroFrame = { pack = "system", window = { quiet = true } },
-	CharacterFrame = { pack = "system" },
-	AchievementFrame = { pack = "collections" },
-	CollectionsJournal = { pack = "collections" },
-	LegacySystemFrame = { pack = "collections" },
-	ClassTrainerFrame = { pack = "npc", trainer = true },
-	MailFrame = { pack = "social" },
-	OpenMailFrame = { pack = "social" },
-	LFGParentFrame = { pack = "social" },
-	SocialUIFrame = { pack = "social" },
+	PlayerSpellsFrame = { pack = "system", switch = "spellbook", art = SPELLS_ART },
+	AuctionHouseFrame = { pack = "system", switch = "auction", mogul = "ahMogul" },
+	ProfessionsFrame = { pack = "system", switch = "professions", mogul = "craftMogul" },
+	ProfessionsBookFrame = { pack = "system", switch = "professionsbook" },
+	InspectFrame = { pack = "system", switch = "inspect" },
+	ItemSocketingFrame = { pack = "system", switch = "socketing" },
+	MacroFrame = { pack = "system", switch = "macros", window = { quiet = true } },
+	CharacterFrame = { pack = "system", switch = "character" },
+	AchievementFrame = { pack = "collections", switch = "achievements" },
+	CollectionsJournal = { pack = "collections", switch = "collections" },
+	LegacySystemFrame = { pack = "collections", switch = "legacy" },
+	ClassTrainerFrame = { pack = "npc", switch = "trainer", trainer = true },
+	MailFrame = { pack = "social", switch = "mail" },
+	OpenMailFrame = { pack = "social", switch = "mail" },
+	LFGParentFrame = { pack = "social", switch = "groupfinder" },
+	SocialUIFrame = { pack = "social", switch = "friends" },
 }
 
 local hooked = setmetatable({}, { __mode = "k" })   -- window -> its entry, OnShow hooked
@@ -108,7 +108,7 @@ local function TrainerOurs()
 end
 
 local function Wanted(f, e)
-	if not On() or not ns.DaylightDressesGame(e.pack) then return false end
+	if not On() or not ns.DaylightDressesGame(e.pack, e.switch) then return false end
 	if e.mogul and Flag(e.mogul) then return false end
 	if e.trainer and not TrainerOurs() then return false end
 	return Really(f)

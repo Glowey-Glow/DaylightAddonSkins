@@ -565,7 +565,7 @@ local function CharacterRun()
 	local Kit, f = ns.Kit, _G.CharacterFrame
 	if not Kit or not On() or not CharacterOnScreen() then return end
 	-- DaylightUI 1.8.4 and later dress the game's character window themselves (its System pack).
-	if ns.DaylightDressesGame("system") then return end
+	if ns.DaylightDressesGame("system", "character") then return end
 	if InCombatLockdown() then
 		if not char.waiting then
 			char.waiting = true
@@ -765,7 +765,7 @@ end
 local SpellsSoon
 local function SpellPages()
 	local Kit, f = ns.Kit, _G.PlayerSpellsFrame
-	if not Kit or not SpellsOn() or not Really(f) or ns.DaylightDressesGame("system") then return end
+	if not Kit or not SpellsOn() or not Really(f) or ns.DaylightDressesGame("system", "spellbook") then return end
 	if InCombatLockdown() then
 		if not spells.waiting then
 			spells.waiting = true
@@ -828,7 +828,7 @@ local function SpellsStart(Kit)
 	for _, name in ipairs(DIALOGS) do Guard(Dialog, Kit, _G[name]) end
 	-- (DaylightUI 1.8.4 and later dress the window itself while its System pack is on: only the
 	-- loadout dialogs above are dressed here then.)
-	local daylight = ns.DaylightDressesGame("system")
+	local daylight = ns.DaylightDressesGame("system", "spellbook")
 	local talents = f.TalentsFrame
 	if Usable(talents) and Controls() and not daylight then
 		local load = talents.LoadSystem

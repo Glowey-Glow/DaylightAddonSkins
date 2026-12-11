@@ -3266,8 +3266,34 @@ end)
 -- (gossip, quests, the vendor, the trainer), "social" (the mailbox, a letter, the social window)
 -- and "system" (the character window, the spellbook and talents). While that pack is on, those
 -- windows are DaylightUI's to dress, and the Game windows skin here leaves them alone.
-function ns.DaylightDressesGame(pack)
+-- Daylight UI's Window Skins: up to 2.8.2 four group switches (packs.system / npc / social /
+-- collections); the 2.8.3 build of 2026-12-10 made them one switch per window, windows.<key>
+-- (DaylightUI_Skins/Defaults.lua: ns.SWITCHES, each on by default; its upgrade deletes packs).
+-- Asking packs.* there answered "off" for every window, and our skins drew a second box inside
+-- Daylight UI's (the owner's layering notice, 2026-12-10). `window` is the window's switch key;
+-- without one, the group counts as on while any of its windows is on.
+local WINDOW_GROUPS = {
+	system = { "map", "professionsbook", "loot", "socketing", "itemupgrade", "scrapper", "gamemenu", "addons", "macros",
+		"clock", "popupmenus", "popups", "rolecheck", "readycheck", "stacksplit", "loottoast", "bntoast", "layering",
+		"breath", "gamepad", "character", "inspect", "spellbook", "professions", "auction" },
+	npc = { "flight", "books", "tabard", "petition", "registrar", "stable", "quest", "gossip", "vendor", "trainer" },
+	social = { "calendar", "trade", "guildbank", "groupfinder", "mail", "friends", "guild" },
+	collections = { "collections", "achievements", "journal", "dressup", "legacy" },
+}
+ns.WINDOW_GROUPS = WINDOW_GROUPS
+local function PerWindow()
+	local ok, v = pcall(API.GetSetting, "Skins", "windows.layering")
+	return ok and type(v) == "boolean"
+end
+function ns.DaylightDressesGame(pack, window)
 	if not ns.DaylightAtLeast(1, 8, 4) or not ns.ModuleOn("Skins") then return false end
+	if PerWindow() then
+		if window then return ns.DaylightHas("Skins", "windows." .. window) end
+		for _, key in ipairs(WINDOW_GROUPS[pack] or {}) do
+			if ns.DaylightHas("Skins", "windows." .. key) then return true end
+		end
+		return false
+	end
 	return ns.DaylightHas("Skins", "packs." .. pack)
 end
 

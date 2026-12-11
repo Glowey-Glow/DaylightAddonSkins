@@ -1038,7 +1038,7 @@ end
 -- too it drew a second outline on every side tab, a second box and hover on those buttons, and so
 -- on. While those skins are on, only the panels they pass over are dressed here.
 local function DaylightDresses()
-	return ns.DaylightAtLeast(1, 9, 2) and ns.DaylightDressesGame("system")
+	return ns.DaylightAtLeast(1, 9, 2) and ns.DaylightDressesGame("system", "professions")
 end
 
 local function DaylightExtras(f)

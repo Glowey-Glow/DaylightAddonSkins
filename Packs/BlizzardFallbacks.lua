@@ -84,17 +84,18 @@ local function DialogueOwns()
 end
 -- (DaylightUI 1.8.4 and later dress the game's own NPC, mail and social windows themselves while
 -- their Window Skins pack is on: ns.DaylightDressesGame. Those count as DaylightUI's too.)
-local function NpcSkin() return ns.DaylightDressesGame("npc") end
-local function NpcOwned() return Flag("npcOwnWindow") or DialogueOwns() or NpcSkin() end
-local function VendorOwned() return Flag("npcOwnVendor") or Flag("vendorMogul") or MogulOwns("Vendor") or NpcSkin() end
+local function NpcSkin(window) return ns.DaylightDressesGame("npc", window) end
+local function NpcOwned() return Flag("npcOwnWindow") or DialogueOwns() or NpcSkin("gossip") end
+local function QuestOwned() return Flag("npcOwnWindow") or DialogueOwns() or NpcSkin("quest") end
+local function VendorOwned() return Flag("npcOwnVendor") or Flag("vendorMogul") or MogulOwns("Vendor") or NpcSkin("vendor") end
 local function TrainerOwned() return Flag("npcOwnTrainer") end
 -- DaylightUI's trainer skin only runs with its NPC module there (DaylightUI.Npc); without it, ours.
-local function TrainerSkin() return NpcSkin() and type(DUI) == "table" and type(DUI.Npc) == "table" end
+local function TrainerSkin() return NpcSkin("trainer") and type(DUI) == "table" and type(DUI.Npc) == "table" end
 local function MailOwned()
-	return Flag("mailOwnWindow") or Flag("mailMogul") or MogulOwns("Mail") or ns.DaylightDressesGame("social")
+	return Flag("mailOwnWindow") or Flag("mailMogul") or MogulOwns("Mail") or ns.DaylightDressesGame("social", "mail")
 end
 local function SocialOwned()
-	return (ns.ModuleOn("Social") and Setting("Social", "enabled") == true) or ns.DaylightDressesGame("social")
+	return (ns.ModuleOn("Social") and Setting("Social", "enabled") == true) or ns.DaylightDressesGame("social", "friends")
 end
 local function BagsOwned() return ns.ModuleOn("Bags") and Setting("Bags", "enabled") ~= false end
 local function TrackerOwned() return Flag("questsOwnTracker") end
@@ -475,6 +476,9 @@ local QUEST_SHARED_TEXT = { "QuestInfoDescriptionText", "QuestInfoObjectivesText
 	"QuestInfoQuestType", "QuestInfoTimerText", "QuestInfoSpellObjectiveLearnLabel", "QuestInfoRequiredMoneyText" }
 
 local function SystemSkinsOn()
+	-- (2.8.3 of 2026-12-10: the world map's own switch; before it, the System group's.)
+	local v = Setting("Skins", "windows.map")
+	if type(v) == "boolean" then return v end
 	local packs = Setting("Skins", "packs")
 	return not (type(packs) == "table" and packs.system == false)
 end
@@ -507,7 +511,7 @@ local function InQuestWindows(frame)
 	return (Usable(qf) and (frame == qf or Under(frame, qf))) or (Usable(popup) and (frame == popup or Under(frame, popup)))
 end
 
-Fallback(Named("QuestFrame"), NpcOwned, function(f, Kit)
+Fallback(Named("QuestFrame"), QuestOwned, function(f, Kit)
 	ns.ScriptOnce(f, "OnHide", function() if ns.Kit then Guard(QuestTextBack, ns.Kit) end end, KEY)
 	Kit.Window(f)
 	for _, n in ipairs(QUEST_PANELS) do

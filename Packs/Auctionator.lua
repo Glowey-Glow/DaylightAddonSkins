@@ -475,7 +475,7 @@ end
 -- The tab row is DaylightUI's (its auction house skin) or DaylightMogul's: Auctionator's tabs are
 -- dressed only when DaylightUI dresses the row, so they match the game's tabs beside them.
 local function TabRowOurs()
-	return not MogulLoaded() and ns.DaylightDressesGame("system")
+	return not MogulLoaded() and ns.DaylightDressesGame("system", "auction")
 end
 
 local function SmallTabs()
@@ -621,7 +621,7 @@ local function Crafting()
 	if Kind(eb) == "EditBox" then
 		-- DaylightUI's own walk of the profession window takes the window's edit boxes while its
 		-- System skins dress that window: left to it then (a second look would double the box).
-		if not Kit.InputOf(eb) and not ns.DaylightDressesGame("system") then B.StaticEditBox(Kit, eb) end
+		if not Kit.InputOf(eb) and not ns.DaylightDressesGame("system", "professions") then B.StaticEditBox(Kit, eb) end
 		Font(eb.Label)
 	end
 end

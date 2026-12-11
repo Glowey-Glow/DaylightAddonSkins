@@ -294,7 +294,7 @@ local function FindDelete()
 end
 
 local function DressDelete(btn, Kit)
-	if not ns.Controls(KEY) or not ns.DaylightDressesGame("system") or not ns.Once(btn) then return end
+	if not ns.Controls(KEY) or not ns.DaylightDressesGame("system", "loot") or not ns.Once(btn) then return end
 	-- (Not twice: a loot window walk of DaylightUI's may have made it a button already.)
 	if (Kit.ButtonOf and Kit.ButtonOf(btn)) or (Kit.ShellOf and Kit.ShellOf(btn)) then return end
 	ns.Guard(Kit.ArtButton, btn, 2)

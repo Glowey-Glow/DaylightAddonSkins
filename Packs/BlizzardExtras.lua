@@ -48,8 +48,8 @@ local Controls = ns.PackKit(KEY).Controls
 
 -- Whether DaylightUI's Window Skins dress the windows of one of their packs ("collections",
 -- "social", "system"): nil while that module is off.
-local function DaylightPack(name)
-	return ns.DaylightHas("Skins", "packs." .. name)
+local function DaylightPack(name, window)
+	return ns.DaylightDressesGame(name, window)
 end
 
 -- Repaints only the given rows (not every row of every window, as Kit.RepaintSoon would).
@@ -107,7 +107,7 @@ local JOURNALS = { "MountJournal", "PetJournal", "ToyBox", "HeirloomsJournal", "
 local collectionTabs = {}
 
 Entry("CollectionsJournal", function(f, Kit)
-	if not DaylightPack("collections") then return end
+	if not DaylightPack("collections", "collections") then return end
 	local box = f.TabContainer
 	local tabs = Usable(box) and box.Tabs
 	if type(tabs) == "table" then
@@ -142,7 +142,7 @@ local CALENDAR_PANELS = { "CalendarViewHolidayFrame", "CalendarViewRaidFrame", "
 local CALENDAR_WELLS = { "CalendarViewEventDescriptionContainer", "CalendarCreateEventDescriptionContainer" }
 
 Entry("CalendarFrame", function(f, Kit)
-	if not DaylightPack("social") then return end
+	if not DaylightPack("social", "calendar") then return end
 	if Controls() and Usable(f.FilterButton) and Usable(f.FilterButton.ResetButton) then
 		Kit.ResetBadge(f.FilterButton.ResetButton)
 	end
@@ -416,7 +416,7 @@ for _, spec in ipairs(COMMUNITY_INNER) do
 		local c = _G.CommunitiesFrame
 		return Usable(c) and c[key] or nil
 	end, function(f, Kit)
-		if not DaylightPack("social") then return end
+		if not DaylightPack("social", "guild") then return end
 		B.ShellWindow(Kit, f)
 		if Usable(f.Selector) then Kit.Strip(f.Selector) end
 		local title = f[titleKey]
@@ -465,7 +465,7 @@ end
 local bankButtons = {}
 
 Entry("GuildBankFrame", function(f, Kit)
-	if not DaylightPack("social") or not Controls() then return end
+	if not DaylightPack("social", "guildbank") or not Controls() then return end
 	for i = 1, 8 do
 		local b = BankTab(Kit, _G["GuildBankTab" .. i])
 		if b then bankButtons[#bankButtons + 1] = b end
@@ -630,7 +630,7 @@ end
 
 for i = 1, 4 do
 	Entry("StaticPopup" .. i, function(f, Kit)
-		if DaylightPack("system") then PopupExtras(Kit, f) end
+		if DaylightPack("system", "popups") then PopupExtras(Kit, f) end
 	end)
 end
 
@@ -733,7 +733,7 @@ local function MogulLoaded()
 end
 
 Entry("AuctionHouseFrame", function(f, Kit)
-	if MogulLoaded() or not DaylightPack("system") then return end
+	if MogulLoaded() or not DaylightPack("system", "auction") then return end
 	local bar = f.SearchBar
 	local filter = Usable(bar) and bar.FilterButton
 	if Controls() and Usable(filter) and Usable(filter.ResetButton) then Kit.ResetBadge(filter.ResetButton) end

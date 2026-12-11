@@ -559,6 +559,9 @@ end
 -- portrait, the title row; Text; YesButton / NoButton).
 
 Entry("ReadyCheckFrame", function(frame, Kit)
+	-- (Daylight UI 2.8.3 dresses the ready check itself, its "readycheck" switch: left to it then, or
+	-- ours drew a box in its box.)
+	if ns.DaylightDressesGame("system", "readycheck") then return end
 	local f = _G.ReadyCheckListenerFrame
 	if not Usable(f) then f = frame end
 	-- (Silent: the game shows it from its event code, in a fight too.)
@@ -732,16 +735,16 @@ local function DressToast(f)
 	end
 	-- (A loot toast without its queue is still a loot toast.)
 	if (f.queue ~= nil and toastSkip[f.queue]) or f.lootItem ~= nil then return end
-	if f.queue ~= nil and toastDaylight[f.queue] and ns.DaylightHas("Skins", "packs.system") then return end
+	if f.queue ~= nil and toastDaylight[f.queue] and ns.DaylightDressesGame("system", "loottoast") then return end
 	-- The Battle.net toast (BNToastFrame, a contained alert shown through AlertFrame_ShowNewAlert):
 	-- DaylightUI's System skins dress it themselves; a second outline here drew a border in a border.
-	if f == _G.BNToastFrame and ns.DaylightDressesGame("system") then return end
+	if f == _G.BNToastFrame and ns.DaylightDressesGame("system", "bntoast") then return end
 	-- The layering notice and its minimize button (Blizzard_SocialToast: ShardTransferImminentFrame
 	-- and ShardTransferImminentMinimizeButton, both contained alerts shown the same way): DaylightUI's
 	-- System skins dress them too ("layering": the window look, the button a small control with a
 	-- chevron). Ours drew a second box round the notice and a box round the button.
 	if (f == _G.ShardTransferImminentFrame or f == _G.ShardTransferImminentMinimizeButton)
-		and ns.DaylightDressesGame("system") then return end
+		and ns.DaylightDressesGame("system", "layering") then return end
 	-- Once a show: AddAlertFrame calls AlertFrame_ShowNewAlert, both hooked, in the same moment.
 	-- (Kept in a table of ours: nothing is written on the game's frames.)
 	local now = GetTime()
@@ -1035,7 +1038,7 @@ QuietEntry("CreateChannelPopup")
 -- DefaultsButton / CancelButton / OkayButton.
 
 Entry("RolePollPopup", function(f, Kit)
-	if ns.DaylightHas("Skins", "packs.system") then return end
+	if ns.DaylightDressesGame("system", "rolecheck") then return end
 	ShellWindow(Kit, f)
 	Kit.Close(f.CloseButton)
 	if Controls() then StaticButton(Kit, f.acceptButton) end
@@ -1364,7 +1367,7 @@ Entry("MasterLooterFrame", function(f, Kit)
 		-- (This window sits in the loot window, LootFrame, which DaylightUI's System skins walk: their
 		-- walk gives the item, an IconBorder over an Icon, its own quality edge (Kit.Item), and a
 		-- second outline here drew a ring in a ring. Ours only while those skins are off.)
-		if not ns.DaylightDressesGame("system") then
+		if not ns.DaylightDressesGame("system", "loot") then
 			if IsTexture(item.IconBorder) then Kit.Hide(item.IconBorder) end
 			if IsTexture(item.Icon) then Kit.Outline(item.Icon, ICON_PAD, "outline") end
 		end
@@ -1788,7 +1791,7 @@ local spellsOwner = {}
 Entry("PlayerSpellsFrame", function(f, Kit)
 	-- (In a fight too: textures, fonts and shells only, nothing of the window itself moved.)
 	-- DaylightUI 1.8.4 and later dress this window themselves while their System pack is on.
-	if ns.DaylightDressesGame("system") then return end
+	if ns.DaylightDressesGame("system", "spellbook") then return end
 	ShellWindow(Kit, f)
 	Kit.Close(f.CloseButton)
 	local mm = f.MaximizeMinimizeButton
