@@ -3,6 +3,8 @@
 ## 1.23.2
 - Daylight UI 2.8.3: no more box inside a box on windows Daylight UI dresses (the layering notice, Battle.net and loot notices, ready and role checks, pop-ups, the character, spellbook, profession, mail, auction and other game windows). Daylight UI now has one switch per window; Addon Skins reads that switch and dresses a window only when it's off.
 - Reload Interface (All Windows, Help's Status card, Journey's Guide tab, the broken-skins line) on a controller: opens a small Reload Interface box. A on Reload reloads; B or Not Now closes it. With a mouse, one click still reloads. In a fight, or while another box or a tour is up, it still says to type /reload.
+- BugSack 12.1.11: its small Send button beside the X keeps BugSack's icon instead of showing an empty box, and the bug count beside it stays in the value color.
+- Quest text: with Daylight UI's Window Skins module off, the quest text on the world map's quest log gets the game's colors back after the quest window closes, instead of staying light on the parchment.
 - Under the hood: GloweyLib 1.4.0.
 
 ## 1.23.1

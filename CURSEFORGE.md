@@ -6,9 +6,11 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.23.1
-- **Leatrix Plus 1.60.41:** its Enhanced XP Bar and Hide the Bag Bar join the overlap choices, Daylight UI's by default; its Import and Export button and wider Add buttons match Daylight UI.
-- **LFG Forever 3.5:** the Player Class dropdown widens so long class lists aren't cut off.
+## New in 1.23.2
+- **Daylight UI 2.8.3:** no more box inside a box on windows Daylight UI dresses. Addon Skins reads Daylight UI's new per-window switches and dresses a window only when its switch is off.
+- **Reload Interface on a controller:** opens a small Reload Interface box; A reloads, B closes it.
+- **BugSack 12.1.11:** the small Send button keeps its icon instead of an empty box; the bug count stays in the value color.
+- **Quest text:** with Daylight UI's Window Skins module off, the map's quest log gets the game's text colors back after the quest window closes.
 
 ---
 
@@ -24,7 +26,7 @@ Only the ones you have installed are skinned; the rest are skipped. Nothing to s
 
 ## The game's own windows
 
-The game windows Daylight UI's Window Skins leave bare get the same look: the ready and role checks, queue, invite and PvP popups, the color picker, the "Return to graveyard" button and death recap, the stopwatch and Quick Keybind, chat settings and the channels window, the zone map (Shift-M), alert and level-up toasts, help, report and friend windows, icon pickers, help tips and more. Also the **Options window** (Esc > Options), every setting in it and the addon pages inside it. New in 1.12.0: the **profession window**, the **character window** (and currency transfer), Collections tabs, the Calendar panels, Click Casting, the Cooldown Manager settings, guild bank tabs, confirm boxes' gold and item lines, the map pin button, and the game's own gossip, quest, vendor, trainer, mail, social, bag and bank windows whenever Daylight UI's own version is switched off. With Daylight UI 1.8.4, which dresses the gossip, quest, vendor, trainer, mail, social, character and spellbook windows itself when you pick them, those are left to Daylight UI so nothing is dressed twice. New in 1.12.2: new-player tutorials, battleground status bars, voice chat toasts, GM chat, the subscription offer, the game's damage meter and more. Edit Mode stays the game's.
+The game windows Daylight UI's Window Skins leave bare get the same look: queue, invite and PvP popups, the color picker, the "Return to graveyard" button and death recap, the stopwatch and Quick Keybind, chat settings and the channels window, the zone map (Shift-M), alert and level-up toasts, help, report and friend windows, icon pickers, help tips and more. Also the **Options window** (Esc > Options), every setting in it and the addon pages inside it. New in 1.12.0: the **profession window**, the **character window** (and currency transfer), Collections tabs, the Calendar panels, Click Casting, the Cooldown Manager settings, guild bank tabs, confirm boxes' gold and item lines, the map pin button, and the game's own gossip, quest, vendor, trainer, mail, social, bag and bank windows whenever Daylight UI's own version is switched off. With Daylight UI 1.8.4, which dresses the gossip, quest, vendor, trainer, mail, social, character and spellbook windows itself when you pick them, those are left to Daylight UI so nothing is dressed twice. New in 1.12.2: new-player tutorials, battleground status bars, voice chat toasts, GM chat, the subscription offer, the game's damage meter and more. The ready and role checks get it while Daylight UI's own switch for each is off. Edit Mode stays the game's.
 
 All pop-up menus (right-click menus and dropdowns, any addon's) and every addon's AceConfig settings lose the game's gold.
 
