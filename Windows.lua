@@ -49,6 +49,7 @@ ns.LINKS = {
 	["Spoken"] = "https://www.curseforge.com/wow/addons/spoken",
 	["totalRP3"] = "https://www.curseforge.com/wow/addons/total-rp-3",
 	["TrueshotLodge"] = "https://www.curseforge.com/wow/addons/trueshotlodge",
+	["UnrealWorld"] = "https://www.curseforge.com/wow/addons/unrealworld",
 }
 
 -- The game's windows: id, the label in the grid, the global names of the frames in it.

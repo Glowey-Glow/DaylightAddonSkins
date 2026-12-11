@@ -91,6 +91,18 @@ if type(Dress) == "function" then
 	-- 2.
 	check("2. the count beside Send is in value ink", inked[count] == VALUE)
 	check("2. Filter: is in label ink", inked[filter] == LABEL)
+	-- 3. BugSack 12.1.12 (2026-12-11, sack.lua:497-516): with C_Intl.FoldCase (Forever has it:
+	-- IntlDocumentation.lua) a SearchBoxTemplate box sits left of Send, the count anchors to that
+	-- box, and the session line is a font string on the title row's LEFT; no "Filter:" label.
+	local box = Region("EditBox")
+	local count2 = Region("FontString", "3/12", box)
+	local session = Region("FontString", "Session 4")
+	tc.GetRegions = function() return count2, session end
+	tc.GetChildren = function() return box end
+	inked = {}
+	Dress(frame, Kit)
+	check("3. 12.1.12: the count anchored to the search box is in value ink", inked[count2] == VALUE)
+	check("3. 12.1.12: the session line is in label ink", inked[session] == LABEL)
 end
 
 -- The installed BugSack: Send is still a wordless button and the count still anchors to it.
@@ -100,8 +112,11 @@ if sack then
 	sack:close()
 	check("installed BugSack: Send is a plain button (no template, no words)",
 		s:find('CreateFrame("Button", "BugSackSendButton", window)', 1, true) ~= nil)
-	check("installed BugSack: the count anchors to the Send button",
-		s:find('countLabel:SetPoint("RIGHT", sendButton or window.CloseButton', 1, true) ~= nil)
+	-- (12.1.11: to Send; 12.1.12: to the search box, or Send without one.)
+	check("installed BugSack: the count anchors to the Send button or the search box",
+		s:find('countLabel:SetPoint("RIGHT", sendButton or window.CloseButton', 1, true) ~= nil
+		or (s:find('countLabel:SetPoint("RIGHT", searchBox, "LEFT"', 1, true) ~= nil
+			and s:find('countLabel:SetPoint("RIGHT", sendButton, "LEFT"', 1, true) ~= nil))
 end
 
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s",

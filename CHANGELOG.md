@@ -1,5 +1,9 @@
 # Addon Skins (DaylightUI Plugin)
 
+## 1.24.0
+- UnrealWorld: its settings, What's new, icons, rooms and guild windows, dropdowns, buttons, checkboxes, sliders, zoom ranges and tooltips in the Daylight UI look; on the world map, its frame, title, coordinates strip, resize grip, settings gear and Show Me button in Daylight UI's colors. Its map and pictures stay as drawn.
+- BugSack 12.1.12: the error count beside its new search box keeps its bright color (it showed in the dim label color), and the session line lines up with the window's other titles.
+
 ## 1.23.2
 - Daylight UI 2.8.3: no more box inside a box on windows Daylight UI dresses (the layering notice, Battle.net and loot notices, ready and role checks, pop-ups, the character, spellbook, profession, mail, auction and other game windows). Daylight UI now has one switch per window; Addon Skins reads that switch and dresses a window only when it's off.
 - Reload Interface (All Windows, Help's Status card, Journey's Guide tab, the broken-skins line) on a controller: opens a small Reload Interface box. A on Reload reloads; B or Not Now closes it. With a mouse, one click still reloads. In a fight, or while another box or a tour is up, it still says to type /reload.

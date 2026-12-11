@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\DaylightAddonSkins\Media\icon.png
 ## Category: DaylightUI Plugins
 ## Group: DaylightAddonSkins
-## Notes: A plugin for Daylight UI: dresses the windows of your other addons (Keep or Toss, DoesItDie, Camping Kit, LootTriage, OpenMap, Spoken, Forever Fishing, Polestar, Forever Leveling BiS, Journey Guides, OneForAll, Questie, Dialogue UI, Shortest Path Forever, Dungeon Journal, Total RP 3, RareScanner, LayerSwap, BugSack, TrueshotLodge, Kerzo Classic Quest Log, Kerzo Quest Expansion, LFG Forever, Guildy, High Fidelity World Map, Details!, AtlasLoot Continued, Pawn, ALL THE THINGS, Auctionator, Altoholic, Leatrix Plus, Curator), and the game windows Daylight UI leaves bare, in the Daylight UI look. Needs Daylight UI and its Window Skins module.
+## Notes: A plugin for Daylight UI: dresses the windows of your other addons (Keep or Toss, DoesItDie, Camping Kit, LootTriage, OpenMap, UnrealWorld, Spoken, Forever Fishing, Polestar, Forever Leveling BiS, Journey Guides, OneForAll, Questie, Dialogue UI, Shortest Path Forever, Dungeon Journal, Total RP 3, RareScanner, LayerSwap, BugSack, TrueshotLodge, Kerzo Classic Quest Log, Kerzo Quest Expansion, LFG Forever, Guildy, High Fidelity World Map, Details!, AtlasLoot Continued, Pawn, ALL THE THINGS, Auctionator, Altoholic, Leatrix Plus, Curator), and the game windows Daylight UI leaves bare, in the Daylight UI look. Needs Daylight UI and its Window Skins module.
 ## Author: Glowey
 ## X-License: All Rights Reserved
 ## X-Curse-Project-ID: 1799579
@@ -41,6 +41,7 @@ Packs\DoesItDie.lua
 Packs\CampingKit.lua
 Packs\LootTriage.lua
 Packs\OpenMap.lua
+Packs\UnrealWorld.lua
 Packs\Spoken.lua
 Packs\ForeverFishing.lua
 Packs\Polestar.lua

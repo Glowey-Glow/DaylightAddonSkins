@@ -6,17 +6,15 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.23.2
-- **Daylight UI 2.8.3:** no more box inside a box on windows Daylight UI dresses. Addon Skins reads Daylight UI's new per-window switches and dresses a window only when its switch is off.
-- **Reload Interface on a controller:** opens a small Reload Interface box; A reloads, B closes it.
-- **BugSack 12.1.11:** the small Send button keeps its icon instead of an empty box; the bug count stays in the value color.
-- **Quest text:** with Daylight UI's Window Skins module off, the map's quest log gets the game's text colors back after the quest window closes.
+## New in 1.24.0
+- **UnrealWorld:** its settings and other windows, dropdowns, buttons and tooltips in the Daylight UI look; its world map frame and buttons in Daylight UI's colors.
+- **BugSack 12.1.12:** the bug count beside its new search box keeps its bright color.
 
 ---
 
 ## Addons it skins
 
-ALL THE THINGS · Altoholic · Auctionator · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · OpenXP · Polestar · Questie · RareScanner · Shortest Path Forever · Spoken · Total RP 3 · TrueshotLodge
+ALL THE THINGS · Altoholic · Auctionator · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · OpenXP · Polestar · Questie · RareScanner · Shortest Path Forever · Spoken · Total RP 3 · TrueshotLodge · UnrealWorld
 
 Only the ones you have installed are skinned; the rest are skipped. Nothing to set up: each takes the Daylight UI look the next time you open its windows.
 

@@ -25,7 +25,8 @@ local function TitleLeft(frame, tc, region)
 	end
 	for i = 1, region:GetNumPoints() do
 		local point, rel, relPoint, _, y = region:GetPoint(i)
-		if (point == "TOPLEFT" or point == "BOTTOMLEFT") and rel == tc then
+		-- (12.1.12's session line: LEFT on the title row, sack.lua:515.)
+		if (point == "TOPLEFT" or point == "BOTTOMLEFT" or point == "LEFT") and rel == tc then
 			region:SetPoint(point, tc, relPoint, TITLE_X - tcX, y)
 		end
 	end
@@ -103,12 +104,14 @@ local function TitleRow(frame, Kit, skip)
 	for _, region in ipairs({ tc:GetRegions() }) do
 		if region ~= titleText and ns.Usable(region) and region:GetObjectType() == "FontString" then
 			local _, rel = region:GetPoint(1)
-			-- (BugSack 12.1.11 anchors the count to its small Send button beside the X: sack.lua:471.)
-			if rel == frame.CloseButton or (rel ~= nil and rel == _G.BugSackSendButton) then
+			-- (BugSack 12.1.11 anchors the count to its small Send button beside the X; 12.1.12 to its
+			-- search box where the client has C_Intl.FoldCase, as Forever does: sack.lua:497-512.)
+			local onBox = ns.Usable(rel) and rel:GetObjectType() == "EditBox"
+			if rel == frame.CloseButton or (rel ~= nil and rel == _G.BugSackSendButton) or onBox then
 				Ink(Kit, region, "VALUE")    -- the count
 			else
 				TitleLeft(frame, tc, region)
-				Ink(Kit, region, "LABEL")    -- "Filter:"
+				Ink(Kit, region, "LABEL")    -- "Filter:" (12.1.11), the session line (12.1.12)
 			end
 		end
 	end
