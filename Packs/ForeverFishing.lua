@@ -224,6 +224,30 @@ local function Recap(panel)
 	ns.Shell(panel, nil, KEY)
 end
 
+-- The questions over its settings (Settings.lua ShowSettingsDialog): the reset one, a flat box with
+-- bronze edges (its buttons its own, as its other windows'), and from 0.9.330 the auto loot notice
+-- in the game's dialog frame. Both open out of a fight only.
+local function ResetDialog(dialog)
+	if not ns.Once(dialog) then return end
+	for _, region in ipairs({ dialog:GetRegions() }) do
+		if ns.Usable(region) and region:GetObjectType() == "Texture" then
+			local layer = region:GetDrawLayer()
+			if layer == "BACKGROUND" or layer == "BORDER" then region:SetAlpha(0) end
+		end
+	end
+	ns.Shell(dialog, { window = true }, KEY)
+end
+
+local function LootNotice(panel, Kit)
+	if not ns.Once(panel) then return end
+	ns.NoBackdrop(panel)
+	ns.Shell(panel, { window = true }, KEY)
+	SetInk(panel.title, "VALUE")
+	SetInk(panel.subtitle, "LABEL")
+	SetInk(panel.message, "TEXT")
+	if ns.Controls(KEY) and ns.Usable(panel.dismiss) then Kit.Button(panel.dismiss) end
+end
+
 ns.Watch(KEY, "ForeverFishingJournal", Journal)
 ns.Watch(KEY, "ForeverFishingSessionGoals", Goals)
 ns.Watch(KEY, "ForeverFishingSessionTracker", Goals)
@@ -233,6 +257,11 @@ ns.Watch(KEY, "ForeverFishingBugReport", Report)
 ns.Watch(KEY, "ForeverFishingScanDeveloper", Report)
 ns.Watch(KEY, "ForeverFishingScanDiagnostics", Diagnostics)
 ns.Watch(KEY, function() return ns.Usable(FF.catchRecapPanel) and FF.catchRecapPanel or nil end, Recap)
+ns.Watch(KEY, function()
+	local shield = FF.fishingResetConfirmation
+	return type(shield) == "table" and ns.Usable(shield.resetDialog) and shield.resetDialog or nil
+end, ResetDialog)
+ns.Watch(KEY, function() return ns.Usable(FF.fishingAutoLootNoticePanel) and FF.fishingAutoLootNoticePanel or nil end, LootNotice)
 
 -- Its window stack (0.9.251, UI.lua SetFishingSurfaceLayer from BringFishingWindowForward): when
 -- a window moves to a new level, every child below the window is lifted to one above it, and

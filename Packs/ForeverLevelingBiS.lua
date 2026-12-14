@@ -38,7 +38,8 @@ local function Modern()
 	local db = _G.ForeverLevelingBiSDB
 	-- (No settings yet, a first install: its own default, the modern theme. The pack only runs
 	-- with the addon loaded: the check at the top.)
-	local theme = type(db) == "table" and type(db.display) == "table" and db.display.theme
+	local display = type(db) == "table" and type(db.display) == "table" and db.display or nil
+	local theme = display and display.theme
 	local modern = theme == nil or theme == "modern"
 	if type(db) == "table" and IsLoggedIn() then sessionModern = modern end
 	return modern
@@ -419,6 +420,15 @@ ns.Watch(KEY, "ForeverLevelingBiSWishList", function(frame)
 	if not On() or not ns.Usable(frame.pick) then return end
 	ns.ScriptOnce(frame.pick, "OnClick", function() if On() then ns.Guard(Scan, frame, 1) end end, KEY)
 end)
+-- (1.17.0) The tooltip editor and the wish toast, both on UIParent, made the first time they're
+-- needed: windows with the same flat ground as the others, out of the scans' reach.
+for _, name in ipairs({ "ForeverLevelingBiSTooltipEditor", "ForeverLevelingBiSWishToast" }) do
+	ns.Watch(KEY, name, function(frame)
+		if not On() or not frame.GetBackdrop then return end
+		Dress(frame, "window")
+		Scan(frame, 1)
+	end)
+end
 -- (The button is made at login.)
 ns.Watch(KEY, "ForeverLevelingBiSMinimapButton", function(button)
 	ns.ScriptOnce(button, "OnClick", Opened, KEY)

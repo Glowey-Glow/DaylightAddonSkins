@@ -1,5 +1,6 @@
 -- Questie: what DaylightUI's own Questie support leaves as Questie draws it. DaylightUI already
--- dresses its AceGUI windows (My Journey, notes, the old options), puts its objective icons in
+-- dresses its AceGUI windows (the old options, and My Journey and notes before 12.20: from then on
+-- those two are windows of their own, dressed in Packs/QuestieJourney.lua), puts its objective icons in
 -- DaylightUI's art, keeps its tracker and NPC tooltip lines aside while DaylightUI's draw, skins its
 -- tooltips and collects its minimap button: none of that is touched here, nor any Questie setting
 -- DaylightUI's QuestieAside switches.
@@ -74,13 +75,16 @@ end
 -- Only the controls of its settings: its own window and its pages in the game's Settings window
 -- (Esc > Options > AddOns > Questie, canvases named QuestieOptionsTab_Blizz_<tab>). The same
 -- controls fill both; the game's Settings pack only looks a few frames deep into an addon's page,
--- not down to these rows, and leaves what the Kit has dressed alone.
+-- not down to these rows, and leaves what the Kit has dressed alone. From 12.20 its Journey and note
+-- windows use them too: true, true for those (their words stay in the game's font: see
+-- Packs/QuestieJourney.lua).
 local function InWindow(frame)
-	for _ = 1, 16 do
+	for _ = 1, 24 do
 		if not frame then return false end
 		local name = frame.GetName and frame:GetName()
 		if name and (string.find(name, "^QuestieOptionsTab_Popup_") or string.find(name, "^QuestieOptionsTab_Blizz_")
 			or name == "QuestieStandaloneSettings") then return true end
+		if name == "QuestieJourneyFrame" or name == "QuestieJourneyNoteFrame" then return true, true end
 		frame = frame.GetParent and frame:GetParent()
 	end
 	return false
@@ -265,8 +269,6 @@ local function DressControl(Kit, control)
 		local wrapper = ns.Usable(control.titleFrame) and control.titleFrame:GetParent()
 		if ns.Usable(wrapper) then Hairlines(wrapper:GetRegions()) end
 	end
-	-- Template boxes and buttons among them (a text box and its OK button).
-	ns.Dress(control, { checks = false, scrollBars = false }, 0, KEY)
 end
 
 -- One canvas's own pieces, in either window: its scroll bar (<canvas>_ScrollScrollBar), its
@@ -338,11 +340,17 @@ if Controls and type(Controls.Create) == "function" then
 	local origCreate = Controls.Create
 	Controls.Create = function(parent, ...)
 		local control = origCreate(parent, ...)
-		if type(control) == "table" and ns.Enabled(KEY) and InWindow(parent) then
-			ns.Guard(ControlFonts, control)
-		end
-		if type(control) == "table" and ns.Enabled(KEY) and ns.Controls(KEY) and InWindow(parent) then
-			ns.WithKit(function(Kit) DressControl(Kit, control) end)
+		if type(control) ~= "table" or not ns.Enabled(KEY) then return control end
+		local inside, journey = InWindow(parent)
+		if not inside then return control end
+		if not journey then ns.Guard(ControlFonts, control) end
+		if ns.Controls(KEY) then
+			ns.WithKit(function(Kit)
+				DressControl(Kit, control)
+				-- Template boxes and buttons among them (a text box and its OK button).
+				if not journey then ns.Dress(control, { checks = false, scrollBars = false }, 0, KEY) end
+			end)
+			if journey then return control end
 			-- A tab's canvas is built over several frames, its scroll bar after the first pause.
 			local canvas = CanvasOf(parent)
 			local name = canvas and canvas:GetName()
@@ -373,6 +381,39 @@ if Controls and type(Controls.Create) == "function" then
 	end
 end
 
+-- A tab on a window's edge (QuestieOptionsWindow.CreateSideTab, and from 12.16 CreateLinkTab: its
+-- link to the other window, on the left edge, with no picked state): a clean tile round its icon
+-- (ns.SideTile, as TrueshotLodge's and OpenMap's tabs), its gold selected glow and hover art off.
+-- Its picked state is still read from that glow being shown; the button inside the tab takes the
+-- mouse. (Its icon is drawn larger than the tab under a round mask: drawn again on the tile,
+-- cropped and evenly framed.) True for a tab with a page.
+local function SideTab(child, controls)
+	if not (ns.Usable(child) and ns.Usable(child.Background) and ns.Usable(child.Icon)) then return false end
+	local glow = ns.Usable(child.Selected) and child.Selected or nil
+	if not glow and not child.button then return false end
+	if ns.Once(child) then
+		ns.Kill(child.Background)
+		if controls then
+			ns.Kill(child.Highlight)
+			if glow and glow.SetAlpha then glow:SetAlpha(0) end
+			local made = ns.Guard(ns.SideTile, child, {
+				picked = function() return glow ~= nil and glow:IsShown() end,
+				mouse = ns.Usable(child.button) and child.button or nil,
+				copy = true,
+				point = not glow and "RIGHT" or nil,
+				key = KEY,
+			})
+			if made and glow and glow.SetShown then
+				ns.HookOnce(glow, "SetShown", ns.SideTilesPaintSoon, KEY)
+			end
+		end
+	end
+	return glow ~= nil
+end
+
+-- (For Packs/QuestieJourney.lua.)
+ns.QuestieParts = { Module = Module, Ink = Ink, Hairlines = Hairlines, SideTab = SideTab }
+
 ns.Watch(KEY, "QuestieStandaloneSettings", function(frame, Kit)
 	if not ns.Once(frame) then return end
 	ns.Guard(Kit.Window, frame)
@@ -382,48 +423,11 @@ ns.Watch(KEY, "QuestieStandaloneSettings", function(frame, Kit)
 	local function tabs()
 		building = false
 		for _, child in ipairs({ frame:GetChildren() }) do
-			if ns.Usable(child) and child.Background and child.Selected and child.Icon then
-				if ns.Once(child) then
-					ns.Kill(child.Background)
-					if controls then
-						-- A clean tile round its icon (ns.SideTile, as TrueshotLodge's and OpenMap's
-						-- tabs): its gold selected glow and hover art off. Its picked state is still
-						-- read from that glow being shown; the button inside the tab takes the mouse.
-						ns.Kill(child.Highlight)
-						if child.Selected.SetAlpha then child.Selected:SetAlpha(0) end
-						-- (Its icon is drawn larger than the tab under a round mask: drawn again on the
-						-- tile, cropped and evenly framed.)
-						local made = ns.Guard(ns.SideTile, child, {
-							picked = function(t) return t.Selected:IsShown() end,
-							mouse = ns.Usable(child.button) and child.button or nil,
-							copy = true,
-							key = KEY,
-						})
-						if made and child.Selected.SetShown then
-							ns.HookOnce(child.Selected, "SetShown", ns.SideTilesPaintSoon, KEY)
-						end
-					end
-				end
+			if SideTab(child, controls) then
 				-- The tab's canvas: its scroll bar, big gold title and the gold rule under its header.
 				local key = string.match(child:GetName() or "", "_Tab_(.+)$")
 				local canvas = key and _G["QuestieOptionsTab_Popup_" .. key]
 				if canvas and CanvasChrome(Kit, canvas, controls) then building = true end
-			elseif ns.Usable(child) and child.Background and child.Icon and child.button and not child.Selected then
-				-- 12.16: the "My Journey" link tab on the window's left edge (QuestieOptionsWindow.CreateLinkTab,
-				-- QuestieOptionsWindow.lua:279-348): the same clean tile, never picked, on its window side.
-				if ns.Once(child) then
-					ns.Kill(child.Background)
-					if controls then
-						ns.Kill(child.Highlight)
-						ns.Guard(ns.SideTile, child, {
-							picked = function() return false end,
-							mouse = child.button,
-							copy = true,
-							point = "RIGHT",
-							key = KEY,
-						})
-					end
-				end
 			end
 		end
 		-- Its search: from 12.16 one SearchBoxTemplate box on the window (QuestieOptionsWindow.lua:90-101),

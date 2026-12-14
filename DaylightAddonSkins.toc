@@ -37,6 +37,7 @@ MenuFonts.lua
 ButtonFonts.lua
 BagMarks.lua
 Packs\KeepOrToss.lua
+Packs\KeepOrTossWindow.lua
 Packs\DoesItDie.lua
 Packs\CampingKit.lua
 Packs\LootTriage.lua
@@ -49,6 +50,7 @@ Packs\ForeverLevelingBiS.lua
 Packs\Journey.lua
 Packs\OneForAll.lua
 Packs\Questie.lua
+Packs\QuestieJourney.lua
 Packs\DialogueUI.lua
 Packs\ShortestPathForever.lua
 Packs\DungeonJournal.lua

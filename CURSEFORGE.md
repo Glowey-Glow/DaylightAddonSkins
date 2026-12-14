@@ -6,9 +6,13 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.24.0
-- **UnrealWorld:** its settings and other windows, dropdowns, buttons and tooltips in the Daylight UI look; its world map frame and buttons in Daylight UI's colors.
-- **BugSack 12.1.12:** the bug count beside its new search box keeps its bright color.
+## New in 1.24.1
+- **Questie 12.20:** its new Journey window in the Daylight UI look.
+- **Keep or Toss 2.10:** its new window, questions, Make Room and loot cards skinned.
+- **Kerzo Quest Expansion 3.0:** its Summary, settings, What's New and other windows skinned.
+- **Curator 1.15.10:** its gaming table, poker, slot machine, souvenir packages and mailbox letters skinned.
+- **LFG Forever 3.8:** the dungeon search box skinned; the distance menu's text no longer cut off.
+- **Forever Fishing 0.9.330, Forever Leveling BiS 1.17:** their new dialogs and notices skinned.
 
 ---
 

@@ -12,7 +12,9 @@
 --     vendor: the side tab, "Under the counter"), CuratorOptionsWindow (only on a client without
 --     the game's Settings), CuratorWheel and CuratorAllIn (the Gambler's talents, album Talents
 --     page), CuratorGift (/curator gift), CuratorMandatory and CuratorNews (/curator news),
---     CuratorPatternView (author tests), CuratorSite (/curator site), CuratorSuspended. The
+--     CuratorPatternView (author tests), CuratorSite (/curator site), CuratorSuspended,
+--     CuratorBetTable, CuratorPoker and CuratorSlots (the Gambler's talents, 1.15.10),
+--     CuratorSouvenirs (its souvenir packages, 1.15.10). The
 --     textures Curator put on the window itself (the tavern's wall, lamp and table, the card view's
 --     halo and gem, the coin of All In, the alert icons, the news bullets, the site's crosses) are
 --     kept as they were: only the game template's own ground goes.
@@ -315,6 +317,47 @@ C.Area(function(Kit)
 	-- icon is the window's own texture, kept.
 	TrackWindow("CuratorSalon")
 
+	-- (1.15.10) The Gambler's gaming table, poker and slot machine (UI/Wheel.lua): the rows are the
+	-- core's list buttons, the cards and the gold buttons content. The results keep Curator's colors
+	-- (won, lost, a prize's).
+	TrackWindow("CuratorBetTable")
+	TrackWindow("CuratorPoker", function(f) C.KeepInk(Own(f, "result")) end)
+	-- The cabinet, the banner that springs out and the sparks over them are all content.
+	TrackWindow("CuratorSlots", function(f)
+		ContentKeys(f, "machine", "banner", "fx")
+	end)
+
+	-- (1.15.10) The souvenir packages (UI/Souvenir.lua): its brown ground off, its rows and grade chips
+	-- (a warm ground, the picked one's gold) in the list look. The band that runs and the card that
+	-- came out are content; a grade's color stays.
+	local picks = setmetatable({}, { __mode = "k" })
+	local function PickRow(b)
+		if picks[b] or Kind(b) ~= "Button" then return end
+		local bg, on = Own(b, "bg"), Own(b, "sel") or Own(b, "on")
+		if not (IsTexture(bg) and IsTexture(on)) then return end
+		picks[b] = true
+		bg:SetColorTexture(1, 1, 1, 0.03)
+		C.Accent(on, 0.22)
+		WashOf(b)
+	end
+	C.Track("CuratorSouvenirs", function(f)
+		local o = Own(f, "open")
+		if Widget(o) then ContentKeys(o, "band", "res") end
+		Window(f)
+		Kit.Hide(Own(f, "ground"))
+	end, { after = function(f)
+		local pages = Own(f, "pages")
+		if type(pages) ~= "table" or not Controls() then return end
+		for _, key in ipairs({ "packs", "cards", "contract" }) do
+			local p = pages[key]
+			if Widget(p) then
+				EachIn(PickRow, p:GetChildren())
+				local list = Own(p, "list")
+				if Widget(list) then EachIn(PickRow, list:GetChildren()) end
+			end
+		end
+	end })
+
 	-- -----------------------------------------------------------------------------------------
 	-- Windows on the old dialog backdrop
 	-- -----------------------------------------------------------------------------------------
@@ -332,6 +375,16 @@ C.Area(function(Kit)
 	C.Track("CuratorGossip", function(f) C.Plain(f) end, { after = function(f) RowWashes(f, "icon", "text") end })
 	-- (Dark dialog ground with a tooltip edge: a window all the same.)
 	C.Track("CuratorSearch", function(f) C.Plain(f) end, { after = function(f) RowWashes(f, "name", "album") end })
+
+	-- (1.15.10) Its letters beside the game's mailbox: rows for the letters, its claim button content.
+	-- (CuratorPostScene, a letter opening, is an animation of its own and stays.)
+	C.Track("CuratorPostPanel", function(f)
+		C.Plain(f)
+		EachIn(function(r)
+			local hl = Kind(r) == "Button" and Own(r, "subject") ~= nil and Own(r, "hl")
+			if IsTexture(hl) then C.Wash(hl) end
+		end, f:GetChildren())
+	end)
 
 	-- -----------------------------------------------------------------------------------------
 	-- Small panels
@@ -358,6 +411,11 @@ C.Area(function(Kit)
 	-- -----------------------------------------------------------------------------------------
 
 	C.Track("CuratorCertificate", function(f)
+		C.Content(f)
+		Buttons(f, "close")
+	end)
+	-- (1.15.10) The certificate of frost of a card someone shows (UI/Mages.lua:1746), as the other.
+	C.Track("CuratorFrostCertificate", function(f)
 		C.Content(f)
 		Buttons(f, "close")
 	end)

@@ -1,4 +1,7 @@
--- Keep or Toss (2.0.0 and later): its journal is a look of its own now, drawn from its own art
+-- Keep or Toss 2.0.0 to 2.9.x. From 2.10.0 its book and Minimal looks are retired and it wears the
+-- game's own windows: Packs/KeepOrTossWindow.lua dresses those, and here only its words, the sample
+-- item and the give-back of its look still apply.
+-- 2.0.0 to 2.9.x: its journal is a look of its own now, drawn from its own art
 -- with no game templates (Theme.lua): an open book (light, or dimmed at night), or Minimal, one
 -- flat panel, light or dark. Its colors live inside the addon, out of reach, and its book is drawn
 -- for dark ink on paper, so DaylightUI's window can't go behind that. What is dressed:
@@ -44,6 +47,7 @@ ns.Target(KEY, "Keep or Toss", { window = true, text = true, font = "daylight",
 		return {
 			{ label = L["Journal Look"], items = {
 				{ type = "toggle", key = at .. "minimal", label = L["Use Its Minimal Dark Look"],
+				  hidden = function() return ns.KeepOrTossNative.Retired() end,
 				  desc = L["Keep or Toss's Minimal look in dark mode: the only one Daylight UI's window fits behind. Off: its earlier look and mode. A look picked in Keep or Toss itself stays."] },
 			} },
 		}
@@ -238,6 +242,10 @@ end)
 -- The look: Minimal, dark (a plain option of this addon's page; what it was is kept)
 -- ---------------------------------------------------------------------------------------------
 
+-- (2.10.0 retired Minimal and the book, KeepOrTossDB.looksRetired: it is never asked for there, and
+-- whatever was kept, the look given back is the one left, "blizzard".)
+local function Ours() return not ns.KeepOrTossNative.Retired() end
+
 ns.Handover(KEY, {
 	ready = function() return type(_G.KeepOrTossDB) == "table" end,
 	get = function(key)
@@ -248,12 +256,12 @@ ns.Handover(KEY, {
 	end,
 	set = function(key, value)
 		local db = _G.KeepOrTossDB
-		if key == "theme" then db.theme = value end
+		if key == "theme" then db.theme = Ours() and value or "blizzard" end
 		if key == "dark" then db.darkMode = value == "dark" end
 	end,
 	list = {
-		{ key = "theme", switch = "minimal", off = "minimal", ours = function() return true end },
-		{ key = "dark", switch = "minimal", off = "dark", ours = function() return true end },
+		{ key = "theme", switch = "minimal", off = "minimal", ours = Ours },
+		{ key = "dark", switch = "minimal", off = "dark", ours = Ours },
 	},
 })
 
@@ -271,6 +279,7 @@ ns.Pack(KEY, nil, function()
 		ns.ScriptOnce(news, "OnShow", function() ns.Guard(Cover) end, KEY)
 		ns.Guard(Cover)
 	end)
+	ns.KeepOrTossNative.Start()
 	-- The settings page's sample card, once it's made (see above).
 	if API and type(API.Skin) == "function" then
 		ns.ScriptOnce(frame, "OnShow", function()

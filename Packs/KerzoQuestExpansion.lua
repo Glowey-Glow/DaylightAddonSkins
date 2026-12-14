@@ -24,6 +24,12 @@
 --     its warm gray line in the text ink; the section headings in the label ink and their bronze
 --     rules faint neutral lines; the title's gold color code taken out; its two buttons, the
 --     old-style dropdowns (tooltip mode, language) and the scroll bar DaylightUI's. The dropdown's list is the Game windows pack's.
+-- 3.0.0: the Summary is the game's portrait window (ButtonFrameTemplate) with a second view, the
+--     quests of one expansion (marco.VistaNavegador: back, filters, search, its list); and its
+--     settings, What's New, About and account profile windows come from its own library
+--     (KerzoInternalLibrary: KIL_KQE_*, read from 3.0.0), dialog boxes with gold rules and dark bands:
+--     the shell, the bands and gold rules quiet, their controls DaylightUI's. What's New's notes stay
+--     dark ink on their parchment cards, as it draws them.
 local _, ns = ...
 if not ns.ok then return end
 
@@ -77,11 +83,16 @@ end
 -- slider, scroll bars, gold text), again on every show.
 local function Window(f, Kit, after)
 	if not ns.Once(f) then return end
-	ns.NoBackdrop(f)
-	PlateOff(f)
-	ns.Shell(f, { window = true }, KEY)
+	if Usable(f.NineSlice) and Usable(f.Inset) then
+		Kit.Window(f)
+	else
+		ns.NoBackdrop(f)
+		PlateOff(f)
+		ns.Shell(f, { window = true }, KEY)
+	end
 	if ns.Controls(KEY) and Usable(f.BotonCerrarX) then Kit.Close(f.BotonCerrarX) end
 	Ink(f.Titulo, "VALUE")
+	Ink(f.Subtitulo, "VALUE")
 	Ink(f.Desc, "TEXT")
 	if ns.Controls(KEY) and ns.Walk then ns.Walk(Kit, f, nil, after, nil, KEY) end
 	TextLook(f)
@@ -92,6 +103,14 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local SummaryRows
+-- The gold wash under the mouse on a row of either list: a white one.
+local function HoverWash(row)
+	if not Usable(row) or not ns.Once(row) then return end
+	for _, r in ipairs({ row:GetRegions() }) do
+		if IsTexture(r) and r:GetDrawLayer() == "HIGHLIGHT" then r:SetColorTexture(1, 1, 1, 0.06) end
+	end
+end
+
 local function SortHeading(btn, f)
 	if not Usable(btn) or not Usable(btn.Texto) or not ns.Once(btn) then return end
 	Ink(btn.Texto, "LABEL")
@@ -105,16 +124,43 @@ function SummaryRows(f)
 	if not ns.Enabled(KEY) then return end
 	local rows = f.filasCreadas
 	if type(rows) == "table" then
-		for i, row in ipairs(rows) do Stripe(row.Fondo, i % 2 == 0) end
+		for i, row in ipairs(rows) do
+			Stripe(row.Fondo, i % 2 == 0)
+			HoverWash(row)
+		end
 	end
 	Ink(f.TextoTotal, "VALUE")
 	TextLook(f)
 end
 
-local function Summary(f, Kit)
-	Window(f, Kit, function() SummaryRows(f) end)
-	-- The column headings (an unnamed bar above the list) and the rules under it and the list.
-	for _, child in ipairs({ f:GetChildren() }) do
+-- A text set to its ink again after its own hover colors.
+local function HoverInk(btn, fs, rest)
+	if not Usable(btn) or not Usable(fs) then return end
+	Ink(fs, rest)
+	ns.ScriptOnce(btn, "OnEnter", function() if ns.Enabled(KEY) then Ink(fs, "VALUE") end end, KEY)
+	ns.ScriptOnce(btn, "OnLeave", function() if ns.Enabled(KEY) then Ink(fs, rest) end end, KEY)
+end
+
+-- 3.0.0: one expansion's quests. Its rows (fixed, made with the window) keep their gray stripes and
+-- their status colors; their gold quest number in the label ink.
+local function Navigator(nav)
+	if not Usable(nav) then return end
+	for _, child in ipairs({ nav:GetChildren() }) do
+		if Usable(child) then
+			if Usable(child.ID) and Usable(child.Estado) then
+				HoverWash(child)
+				Ink(child.ID, "LABEL")
+			elseif child:GetObjectType() == "Frame" then
+				QuietRules(child)
+			end
+		end
+	end
+	QuietRules(nav)
+end
+
+-- The column headings (an unnamed bar above the list) and the rules under it and the list.
+local function Headings(host, f)
+	for _, child in ipairs({ host:GetChildren() }) do
 		if Usable(child) and child:GetObjectType() == "Frame" and child ~= f.Contenido then
 			QuietRules(child)
 			if Usable(child.LblPorcentaje) then Ink(child.LblPorcentaje, "LABEL") end
@@ -125,7 +171,24 @@ local function Summary(f, Kit)
 			SortHeading(child, f)
 		end
 	end
-	QuietRules(f)
+	QuietRules(host)
+end
+
+local function Summary(f, Kit)
+	Window(f, Kit, function() SummaryRows(f) end)
+	Headings(f, f)
+	if Usable(f.VistaExpansiones) then Headings(f.VistaExpansiones, f) end
+	local all = _G.KQEResumenChkMostrarTodas
+	if Usable(all) then
+		for _, r in ipairs({ all:GetRegions() }) do
+			if r:GetObjectType() == "FontString" then HoverInk(all, r, "TEXT") end
+		end
+		if Usable(all.Texto) then HoverInk(all, all.Texto, "TEXT") end
+	end
+	-- (The total is a button from 3.0.0; a line of the window's own before.)
+	local total = f.TextoTotal
+	if Usable(total) and total:GetParent() ~= f then HoverInk(total:GetParent(), total, "VALUE") end
+	Navigator(f.VistaNavegador)
 	if type(f.Refrescar) == "function" then
 		ns.HookOnce(f, "Refrescar", function() SummaryRows(f) end, KEY)
 	end
@@ -168,6 +231,77 @@ local function WowheadLink(f, Kit)
 	Ink(f.LblVariante, "LABEL")
 	Ink(f.LblHint, "TEXT")
 end
+
+-- ---------------------------------------------------------------------------------------------
+-- Its library's windows (3.0.0: KerzoInternalLibrary)
+-- ---------------------------------------------------------------------------------------------
+
+-- A note's card in What's New: parchment with dark ink written into its words' color codes. Left
+-- whole: light ink on it couldn't be read.
+local function Parchment(f)
+	return type(f) == "table" and rawget(f, "_cab") ~= nil and rawget(f, "_filas") ~= nil
+end
+local SKIP = setmetatable({}, { __index = function(_, f) return Parchment(f) or nil end })
+
+-- Its plain pieces: the one-pixel edges and rules, its hand-drawn checkboxes' box and glow, its
+-- flat menus.
+local function LibraryPiece(f, Kit)
+	local edges = rawget(f, "_kilBordes")
+	if type(edges) == "table" then
+		for _, t in pairs(edges) do Quiet(t) end
+	end
+	QuietRules(f)
+	for _, c in ipairs({ f:GetChildren() }) do
+		if Usable(c) then
+			if IsTexture(rawget(c, "_texFondo")) then
+				-- (Kit.Check, from the walk, draws the box and keeps the tick.)
+				Kit.Erase(c._texFondo)
+				if IsTexture(rawget(c, "_texHigh")) then Kit.Erase(c._texHigh) end
+			end
+		end
+	end
+end
+
+local libraryWalks = {}
+local LIBRARY_CLICKS = "KerzoQuestExpansion:library"
+local function LibraryAgain()
+	for f, queue in pairs(libraryWalks) do
+		if ns.SafeBool(f:IsVisible()) then queue() end
+	end
+end
+-- (A control's gold label is set again each time its setting changes: from a click in the window.)
+local function LibraryListen()
+	local open = false
+	for f in pairs(libraryWalks) do
+		if ns.SafeBool(f:IsVisible()) then open = true end
+	end
+	ns.Clicks(LIBRARY_CLICKS, open and function() ns.Queue(LIBRARY_CLICKS, LibraryAgain, KEY) end or nil, KEY)
+end
+
+local function LibraryWindow(f, Kit)
+	if not ns.Once(f) then return end
+	ns.NoBackdrop(f)
+	PlateOff(f)
+	ns.Shell(f, { window = true }, KEY)
+	-- Its header and footer bands and boxes: their dark grounds off.
+	for _, c in ipairs({ f:GetChildren() }) do
+		if Usable(c) and c:GetObjectType() == "Frame" then PlateOff(c) end
+	end
+	Ink(rawget(f, "_titulo"), "VALUE")
+	if ns.Controls(KEY) then
+		local x = ns.FindClose(f)
+		if Usable(x) and ns.Once(x) then Kit.Close(x) end
+		if ns.Walk then
+			libraryWalks[f] = ns.Walk(Kit, f, { skip = SKIP }, nil, function(p) LibraryPiece(p, Kit) end, KEY)
+			ns.ScriptOnce(f, "OnShow", LibraryListen, KEY)
+			ns.ScriptOnce(f, "OnHide", LibraryListen, KEY)
+			LibraryListen()
+		end
+	end
+end
+
+local LIBRARY = { "KIL_KQE_SettingsModal", "KIL_KQE_WhatsNewModal", "KIL_KQE_AboutModal",
+	"KIL_KQE_AccountProfileModal", "KIL_KQE_AltsModal", "KIL_DialogoCopiar" }
 
 -- ---------------------------------------------------------------------------------------------
 -- Settings page (standalone only)
@@ -319,6 +453,7 @@ ns.Pack(KEY, "Kerzo Quest Expansion", function()
 	ns.Watch(KEY, "KQEVentanaTintes", Tints)
 	-- (Opened by a local function of the summary's: no call of its own to follow.)
 	ns.Watch(KEY, "KQEVentanaUrlWowhead", WowheadLink)
+	for _, name in ipairs(LIBRARY) do ns.Watch(KEY, name, LibraryWindow) end
 	-- Filled at login only when it runs on its own; empty (and never shown) as a library.
 	ns.Watch(KEY, function()
 		local p = _G.KQEPanelAjustesBlizzard

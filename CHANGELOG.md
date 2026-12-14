@@ -1,5 +1,14 @@
 # Addon Skins (DaylightUI Plugin)
 
+## 1.24.1
+- Questie 12.20: its new Journey window and note window in the Daylight UI look, with their lists, tabs, side tabs and details.
+- Keep or Toss 2.10: its new window, side tabs, lists, questions, Make Room and loot cards in the Daylight UI look. Its older looks are gone from Keep or Toss, so the Minimal switch no longer shows with 2.10.
+- Kerzo Quest Expansion 3.0: its Summary, settings, What's New, About, profile and copy windows in the Daylight UI look. The parchment cards stay as drawn.
+- Curator 1.15.10: its gaming table, poker, slot machine, souvenir packages and the letters beside the mailbox in the Daylight UI look. The cabinet, cards and certificates stay as drawn.
+- LFG Forever 3.8: the dungeon search box is skinned, and the distance menu's text is no longer cut off in wider fonts.
+- Forever Fishing 0.9.330: its reset question and auto loot notice in the Daylight UI look.
+- Forever Leveling BiS 1.17: its tooltip editor and wish notice in the Daylight UI look (Modern theme).
+
 ## 1.24.0
 - UnrealWorld: its settings, What's new, icons, rooms and guild windows, dropdowns, buttons, checkboxes, sliders, zoom ranges and tooltips in the Daylight UI look; on the world map, its frame, title, coordinates strip, resize grip, settings gear and Show Me button in Daylight UI's colors. Its map and pictures stay as drawn.
 - BugSack 12.1.12: the error count beside its new search box keeps its bright color (it showed in the dim label color), and the session line lines up with the window's other titles.

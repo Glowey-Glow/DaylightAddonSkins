@@ -357,12 +357,43 @@ local function FitClassDropdown(fp)
 	if need > have then dd:SetWidth(need) end
 end
 
+-- (3.8.0) The dungeon distance dropdown (core/filterpanel.lua:403-438): as wide as its longest choice
+-- in the game's GameFontHighlight (+ the same 34), set once. Its choices are private to it, so it is
+-- widened by as much as the choice it shows grows in the font its words have now (never narrowed).
+local DISTANCE_ROOM = 34
+local function FitDistanceDropdown(fp)
+	local dd = Usable(fp) and fp.DungeonDistanceDropdown
+	local text = Usable(dd) and dd.Text
+	local game = _G.GameFontHighlight
+	if Kind(text) ~= "FontString" or type(game) ~= "table" then return end
+	local base = dd.__dasWidth or ns.SafeNumber(dd:GetWidth())
+	local words = text:GetText()
+	if not base or base <= DISTANCE_ROOM or type(words) ~= "string" or words == "" then return end
+	dd.__dasWidth = base
+	local probe = dd.__dasProbe
+	if not probe then
+		probe = dd:CreateFontString(nil, "ARTWORK")
+		probe:Hide()
+		dd.__dasProbe = probe
+	end
+	local function Width(path, size, flags)
+		if not path or not size or not probe:SetFont(path, size, flags or "") then return 0 end
+		probe:SetText(words)
+		return ns.SafeNumber(probe:GetStringWidth()) or 0
+	end
+	local was, now = Width(game:GetFont()), Width(text:GetFont())
+	if was <= 0 or now <= was then return end
+	local need = math.ceil((base - DISTANCE_ROOM) * now / was + DISTANCE_ROOM)
+	if need > (ns.SafeNumber(dd:GetWidth()) or 0) then dd:SetWidth(need) end
+end
+
 local function FitTabsSoon(fp)
 	C_Timer.After(0, function()
 		C_Timer.After(0, function()
 			if On() then
 				FitTabs(fp)
 				FitClassDropdown(fp)
+				FitDistanceDropdown(fp)
 			end
 		end)
 	end)
@@ -406,6 +437,8 @@ local function Window(f, Kit)
 	end
 	if Usable(fp) then
 		FilterPanel(fp, Kit)
+		-- (3.8.0) The search box of the dungeon list: kept on UIParent, put in the open menu.
+		if Controls() and Usable(fp.DungeonSearchBox) then Kit.EditBox(fp.DungeonSearchBox) end
 		if Usable(fp.MyFiltersDropdown) then skip[fp.MyFiltersDropdown] = true end
 	end
 	-- (2.6.0) Compact mode's toggle: this pack's (Toggle), never the walk's.
