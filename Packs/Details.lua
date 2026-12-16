@@ -1048,7 +1048,7 @@ ns.Handover(KEY, {
 		end)
 	end,
 	list = {
-		{ key = "meter", label = L["Damage Meter Windows"], daylight = ns.In(L["its damage meter"], "Info Panel"),
+		{ key = "meter", label = L["Damage Meter Windows"], daylight = ns.In(L["its damage meter"], "InfoPanel.meter"),
 			ours = function() return ns.DaylightHas("InfoPanel", "meter.enabled") end },
 	},
 })

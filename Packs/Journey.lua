@@ -153,7 +153,7 @@ ns.Handover(KEY, {
 	set = function(key, value) _G.Journey_Account[key] = value end,
 	list = {
 		{ key = "autoquests", label = L["Accept and Turn in the Guide's Quests"],
-		  daylight = ns.In(string.format(L["%s, %s"], L["auto accept"], L["auto turn in"]), "Quality of Life"),
+		  daylight = ns.In(string.format(L["%s, %s"], L["auto accept"], L["auto turn in"]), "QoL.qol"),
 		  ours = function() return ns.DaylightHas("QoL", "questAccept") and ns.DaylightHas("QoL", "questTurnIn") end },
 	},
 })

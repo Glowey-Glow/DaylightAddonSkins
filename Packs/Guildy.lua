@@ -50,7 +50,8 @@
 --     game's note dialog and its text box (the dialog's own art made see-through by Guildy): the
 --     window look and the text box look.
 --     Its later boxes the same way: the bank ledger's Copy window (GuildyCopyLines), My note,
---     Set main and Set join date (GuildyMyNoteBox, GuildyMyMainBox, GuildyJoinedBox).
+--     Set main, Set join date and the Events tab's Sign-up hint (GuildyMyNoteBox, GuildyMyMainBox,
+--     GuildyJoinedBox, GuildyEventHintBox).
 --   * "Since your last visit" (1.27, GuildyAway): the options window's shell and X, its tiles,
 --     lists and bank line as the pages' boxes, its check, Open Log and Close by the walk.
 --   * The options window (GuildyOptions): shell, X, its top tabs (re-measured), switches, the size
@@ -1650,8 +1651,9 @@ ns.Pack(KEY, "Guildy", function(K)
 	end)
 	-- Its later boxes, each a named W.Box of its own like the copy box (UI/Popups.lua): the bank
 	-- ledger's Copy window (1.27, GuildyCopyLines), My note (1.26, GuildyMyNoteBox), Set main
-	-- (1.27, GuildyMyMainBox) and Set join date (1.27.1, GuildyJoinedBox).
-	for _, name in ipairs({ "GuildyCopyLines", "GuildyMyNoteBox", "GuildyMyMainBox", "GuildyJoinedBox" }) do
+	-- (1.27, GuildyMyMainBox), Set join date (1.27.1, GuildyJoinedBox) and the Events tab's
+	-- Sign-up hint for officers (1.33, GuildyEventHintBox, UI/TabEvents.lua UI.EditEventHint).
+	for _, name in ipairs({ "GuildyCopyLines", "GuildyMyNoteBox", "GuildyMyMainBox", "GuildyJoinedBox", "GuildyEventHintBox" }) do
 		ns.Watch(KEY, name, function(f, K2)
 			Kit = K2
 			Dialog(f)

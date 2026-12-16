@@ -552,6 +552,8 @@ end)
 -- A pack with settings of its own adds defaults = { name = value } (kept under look.<addon>.<name>
 -- like the rest) and extra = function(at, following, hint) returning option groups, shown on its
 -- page under the tab extraTab.
+-- caps.startOff = true: its switch starts off (RegisterSettings below), whether or not the addon is
+-- installed, until the player turns it on.
 -- An addon split across folders lists them: caps.folders = { "DBM-Core", "DBM-GUI" } (the main
 -- one first; caps.targets is read the same way). One switch, one card and one pack cover them all.
 function ns.Target(addon, label, caps)
@@ -1625,7 +1627,12 @@ local function NeverComes(w)
 	return state == "missing" or state == "disabled" or state == "notloaded"
 end
 
+-- The windows the packs' watches found: frame -> pack key (weak). Read only by /skins audit
+-- (Audit.lua, ns.KnownWindows below), to look at a pack's open windows.
+ns.foundBy = setmetatable({}, { __mode = "k" })
+
 local function Found(w, frame)
+	if type(frame) == "table" then ns.foundBy[frame] = w.key end
 	ns.WithKit(function(Kit)
 		if failedNow[w.key] then return end
 		local was = current
@@ -2073,6 +2080,17 @@ end
 
 local function ReshellAll()
 	for frame in pairs(shells) do Reshell(frame) end
+end
+
+-- Every window a pack knows (found by a watch, or given a shell here): a fresh { frame = key }, key
+-- false when the shell named none. For /skins audit (Audit.lua): read on request only.
+function ns.KnownWindows()
+	local out = {}
+	for frame, key in pairs(ns.foundBy) do out[frame] = key end
+	for frame, s in pairs(shells) do
+		if out[frame] == nil then out[frame] = s.key or false end
+	end
+	return out
 end
 
 -- Shells to redo after a setting of ours changed: gathered, and done once on the next frame (a
@@ -3408,7 +3426,9 @@ function ns.RegisterSettings(pages)
 	end
 	defaults.look = {}
 	for addon in pairs(ns.targets) do
-		defaults[addon] = true
+		-- (caps.startOff: a pack that starts switched off, installed or not, until the player turns
+		-- it on: Addons grid, or the addon's own page.)
+		defaults[addon] = not (ns.caps[addon] and ns.caps[addon].startOff)
 		local look = {}
 		for name, value in pairs(ns.LOOK) do
 			if type(value) == "table" then

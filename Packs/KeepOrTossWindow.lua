@@ -14,6 +14,8 @@
 --   * Its boxes: the questions (the "Dialog" frame, Native.DialogFrame), the "are you sure" boxes
 --     with the gold tooltip edge.
 -- Left as they are: item slots and their quality colors, its marks and meanings, its inks for them,
+-- its Field Notes look (2.11.0, a notebook drawn from its own art, like the book look before 2.10;
+-- Packs/KeepOrToss.lua hands it over to the game look while skinned, so it shows only with that off),
 -- its bag on the vendor window, and the secure covers over "use" rows (on UIParent, never touched).
 -- Rows are drawn by functions private to it. The journal's list is a ScrollBox (the Kit follows
 -- it); every other list is filled after a click or as the search is typed: the walk runs again the
@@ -31,6 +33,22 @@ local once = ns.OnceFor(KEY, Usable)
 local function Retired()
 	local db = _G.KeepOrTossDB
 	return type(db) == "table" and db.looksRetired == true
+end
+
+-- 2.11.0's Field Notes look (KeepOrTossDB.look "notes"; testers' KeepOrTossDB.trialLook before it
+-- was offered): a notebook of its own, paper, ink and handwriting, left as drawn. It's taken as
+-- Keep or Toss loads (FieldNotes.lua's chooser, ADDON_LOADED) and its windows keep it until a
+-- reload (Native.lua:28-35), so it's read once here as the pack starts (Start, below).
+local notebook = false
+local function ReadLook()
+	local db = _G.KeepOrTossDB
+	local look = type(db) == "table" and (db.look or db.trialLook) or nil
+	notebook = look == "notes"
+end
+
+-- Its game's-own-windows look, the one dressed here.
+local function Dressed()
+	return Retired() and not notebook
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -159,7 +177,7 @@ end
 -- Its own questions: one unnamed frame on UIParent, made the first time it asks (Dialog.lua:59).
 local dialog
 local function FindDialog()
-	if dialog then return end
+	if dialog or not Dressed() then return end
 	for _, f in ipairs({ UIParent:GetChildren() }) do
 		if Usable(f) and rawget(f, "dialogSliced") and rawget(f, "blocker") and rawget(f, "detailsWell") then
 			dialog = f
@@ -199,7 +217,7 @@ local function Follow(f)
 end
 
 local function Journal(shell, Kit)
-	if not once(shell, "journal") then return end
+	if not Dressed() or not once(shell, "journal") then return end
 	Kit.Window(shell)
 	if not ns.Controls(KEY) then return end
 	if Usable(rawget(shell, "listWell")) then Kit.Inset(shell.listWell) end
@@ -214,7 +232,7 @@ local function Journal(shell, Kit)
 end
 
 local function MakeRoom(panel, Kit)
-	if not Retired() then return end
+	if not Dressed() then return end
 	local chrome = rawget(panel, "nativeChrome")
 	if Usable(chrome) and once(chrome, "chrome") then
 		Kit.Window(chrome)
@@ -226,7 +244,7 @@ local function MakeRoom(panel, Kit)
 end
 
 local function LootCard(window, Kit)
-	if not once(window, "card") then return end
+	if not Dressed() or not once(window, "card") then return end
 	Kit.Window(window)
 	local card = _G.KeepOrTossLootRoom
 	if not ns.Controls(KEY) or not Usable(card) then return end
@@ -240,11 +258,12 @@ ns.KeepOrTossNative = { Retired = Retired }
 
 -- (Run by Packs/KeepOrToss.lua's pack: one pack may answer for an addon.)
 function ns.KeepOrTossNative.Start()
+	ReadLook()
 	ns.Watch(KEY, "KeepOrTossNativeWindow", Journal)
 	-- (The frame behind the vendor's list is made the first time it docks: after the list itself.)
 	ns.Watch(KEY, function()
 		local panel = _G.KeepOrTossMakeRoom
-		return Retired() and Usable(panel) and Usable(rawget(panel, "nativeChrome")) and panel or nil
+		return Dressed() and Usable(panel) and Usable(rawget(panel, "nativeChrome")) and panel or nil
 	end, MakeRoom)
 	ns.Watch(KEY, "KeepOrTossLootRoomWindow", LootCard)
 	ns.me.On("StyleChanged", function() ns.Guard(Repaint) end)

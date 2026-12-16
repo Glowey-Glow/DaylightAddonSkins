@@ -6,19 +6,15 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.24.1
-- **Questie 12.20:** its new Journey window in the Daylight UI look.
-- **Keep or Toss 2.10:** its new window, questions, Make Room and loot cards skinned.
-- **Kerzo Quest Expansion 3.0:** its Summary, settings, What's New and other windows skinned.
-- **Curator 1.15.10:** its gaming table, poker, slot machine, souvenir packages and mailbox letters skinned.
-- **LFG Forever 3.8:** the dungeon search box skinned; the distance menu's text no longer cut off.
-- **Forever Fishing 0.9.330, Forever Leveling BiS 1.17:** their new dialogs and notices skinned.
-
----
+## New in 1.25.0
+- **/skins audit:** lists leftover game art on open windows, to find a broken skin.
+- **New Skins (off until turned on):** What's Training?, Simple Addon Manager and BetterFriendlist.
+- **Keep or Toss 2.11:** its Field Notes look in the Daylight UI look.
+- **Daylight UI 3.0:** search and hints match its new options pages.
 
 ## Addons it skins
 
-ALL THE THINGS · Altoholic · Auctionator · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · OpenXP · Polestar · Questie · RareScanner · Shortest Path Forever · Spoken · Total RP 3 · TrueshotLodge · UnrealWorld
+ALL THE THINGS · Altoholic · Auctionator · BetterFriendlist · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · OpenXP · Polestar · Questie · RareScanner · Shortest Path Forever · Simple Addon Manager · Spoken · Total RP 3 · TrueshotLodge · UnrealWorld · What's Training?
 
 Only the ones you have installed are skinned; the rest are skipped. Nothing to set up: each takes the Daylight UI look the next time you open its windows.
 

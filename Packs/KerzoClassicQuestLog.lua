@@ -421,7 +421,8 @@ local function List(kql, Kit)
 	end
 	local bulk = p.BarraMasiva
 	if Usable(bulk) then
-		for _, k in ipairs({ "BotonCerrar", "BotonOcultar", "BotonAbandonar" }) do TextButton(bulk[k], Kit) end
+		-- (7.2.0 adds Pin, BotonFijar: paneles/registroMisiones.lua, UIPanelButtonTemplate.)
+		for _, k in ipairs({ "BotonCerrar", "BotonOcultar", "BotonAbandonar", "BotonFijar" }) do TextButton(bulk[k], Kit) end
 	end
 end
 

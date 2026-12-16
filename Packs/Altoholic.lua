@@ -571,10 +571,10 @@ ns.Handover(KEY, {
 	end,
 	list = {
 		{ key = "itemCounts", label = L["Who Owns It, in Item Tooltips"],
-		  daylight = ns.In(L["each character's count in item tooltips"], "Bags"),
+		  daylight = ns.In(L["each character's count in item tooltips"], "Bags.bags_viewer"),
 		  ours = function() return has("Bags", "viewer.enabled") and has("Bags", "viewer.tipCounts") end },
 		{ key = "itemID", label = L["Item ID in Item Tooltips"],
-		  daylight = ns.In(L["item and spell IDs"], "Tooltip"),
+		  daylight = ns.In(L["item and spell IDs"], "Tooltip.tooltip"),
 		  ours = function() return has("Tooltip", "showIDs") end },
 	},
 })

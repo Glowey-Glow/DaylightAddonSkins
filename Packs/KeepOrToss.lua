@@ -1,6 +1,14 @@
 -- Keep or Toss 2.0.0 to 2.9.x. From 2.10.0 its book and Minimal looks are retired and it wears the
 -- game's own windows: Packs/KeepOrTossWindow.lua dresses those, and here only its words, the sample
 -- item and the give-back of its look still apply.
+-- 2.11.0 adds a second look, Field Notes (paper, ink and handwriting, FieldNotes.lua): every color it
+-- writes is darkened for paper (FieldNotes.lua Notes.Ink / inkFor) and every control is drawn by
+-- hand, so Daylight UI's window can't stand behind it. With "Game Look for Field Notes" on (this
+-- addon's page, on to start) Keep or Toss is set to its game look (KeepOrTossDB.look "blizzard", the
+-- key of Native.LOOKS in Native.lua:20), which KeepOrTossWindow.lua dresses; Field Notes is kept
+-- and put back when that's turned off or the skin is. Keep or Toss reads its look once, at its own
+-- ADDON_LOADED (FieldNotes.lua's chooser), before this handover runs: the change shows after the
+-- next reload. A tester's trial look (KeepOrTossDB.trialLook) counts as picked, as it does there.
 -- 2.0.0 to 2.9.x: its journal is a look of its own now, drawn from its own art
 -- with no game templates (Theme.lua): an open book (light, or dimmed at night), or Minimal, one
 -- flat panel, light or dark. Its colors live inside the addon, out of reach, and its book is drawn
@@ -42,13 +50,16 @@ local L = ns.L
 local KEY = "KeepOrToss"
 
 ns.Target(KEY, "Keep or Toss", { window = true, text = true, font = "daylight",
-	defaults = { minimal = true }, extraTab = L["Journal Look"],
+	defaults = { minimal = true, gameLook = true }, extraTab = L["Journal Look"],
 	extra = function(at)
 		return {
 			{ label = L["Journal Look"], items = {
 				{ type = "toggle", key = at .. "minimal", label = L["Use Its Minimal Dark Look"],
 				  hidden = function() return ns.KeepOrTossNative.Retired() end,
 				  desc = L["Keep or Toss's Minimal look in dark mode: the only one Daylight UI's window fits behind. Off: its earlier look and mode. A look picked in Keep or Toss itself stays."] },
+				{ type = "toggle", key = at .. "gameLook", label = L["Game Look for Field Notes"],
+				  hidden = function() return not ns.KeepOrTossNative.Retired() end,
+				  desc = L["Game look in place of Field Notes; off brings it back. Needs a reload."] },
 			} },
 		}
 	end })
@@ -251,6 +262,8 @@ ns.Handover(KEY, {
 	get = function(key)
 		local db = _G.KeepOrTossDB
 		if key == "theme" then return db.theme or "book" end
+		-- (Its look as its chooser takes it: the trial look when none is picked; none is the game's.)
+		if key == "look" then return db.look or db.trialLook or "blizzard" end
 		-- (It reads an unset dark mode as light.)
 		if key == "dark" then return db.darkMode and "dark" or "light" end
 	end,
@@ -258,10 +271,16 @@ ns.Handover(KEY, {
 		local db = _G.KeepOrTossDB
 		if key == "theme" then db.theme = Ours() and value or "blizzard" end
 		if key == "dark" then db.darkMode = value == "dark" end
+		if key == "look" then
+			db.look = value
+			-- (The trial look is taken over by a picked one: kept in the record, not left to win.)
+			db.trialLook = nil
+		end
 	end,
 	list = {
 		{ key = "theme", switch = "minimal", off = "minimal", ours = Ours },
 		{ key = "dark", switch = "minimal", off = "dark", ours = Ours },
+		{ key = "look", switch = "gameLook", off = "blizzard", ours = function() return ns.KeepOrTossNative.Retired() end },
 	},
 })
 

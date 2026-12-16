@@ -56,16 +56,48 @@ function ns.Pop(text)
 	return "|cffffd100" .. tostring(text) .. "|r"
 end
 
--- A DaylightUI module's name as its options list shows it in this language. The text here names
--- four of them a little differently from their sidebar label (the English stays as it was).
-local MODULE = { ["Window Skins"] = "Game window skins", Tooltip = "Tooltips", Quests = "Quest Tracker", Buffs = "Buffs & Debuffs" }
-function ns.Module(name)
-	return Daylight(MODULE[name] or name) or Daylight(name) or name
+-- Where a Daylight UI page sits in its options window, as Daylight UI 3.0 words it: "Group › Page",
+-- just "Group" when the page has the group's name (DaylightUI\Options\Registry.lua:997 Options.Path,
+-- each part through its own translations, Registry.lua:52). Keyed by Daylight UI's page id; the
+-- group and page labels are 3.0's (Options\Groups.lua:23-48 and each module's Options.lua). A key
+-- naming only a group stands for the whole module (its switch, not one page).
+local PAGES = {
+	["QoL.qol"] = { "Automations", "Quality of Life" },             -- QoL\Options.lua:119
+	["QoL.scenes"] = { "Automations", "Scenes" },                   -- QoL\Options.lua:471
+	["QoL.loot"] = { "Minimap and info", "Loot feed" },             -- QoL\Options.lua:301
+	["QoL.flight"] = { "Minimap and info", "Flight timer" },        -- QoL\Options.lua:368
+	["InfoPanel.map"] = { "Minimap and info", "Minimap" },          -- InfoPanel\Options.lua:277
+	["InfoPanel.xp"] = { "Minimap and info", "Experience bar" },    -- InfoPanel\Options.lua:135
+	["InfoPanel.data"] = { "Minimap and info", "Data texts" },      -- InfoPanel\Options.lua:395
+	["InfoPanel.meter"] = { "Minimap and info", "Meters" },         -- InfoPanel\MeterOptions.lua:551
+	["Skins.skins"] = { "Game windows", "Game window skins" },      -- Skins\Options.lua:98
+	["NPC.window"] = { "Game windows", "NPC window" },              -- Npc\Options.lua:10
+	["Tooltip.tooltip"] = { "Tooltips", "Tooltips" },               -- Tooltip\Options.lua:118
+	["Bags.bags"] = { "Bags", "Bags" },                             -- Bags\Options.lua:284
+	["Bags.bags_viewer"] = { "Bags", "Bank and alts" },             -- Bags\Options.lua:403
+	["Chat.chat"] = { "Chat", "Chat" },                             -- Chat\Options.lua:270
+	["ActionBars.bars"] = { "Action bars", "Button look" },         -- ActionBars\Options.lua:1073
+	["ActionBars.menus"] = { "Action bars", "Bag bar and menu" },   -- ActionBars\Options.lua:1075
+	["Nameplates.bars"] = { "Nameplates", "Health & Names" },       -- Nameplates\Options.lua:294
+	["Buffs.buffs"] = { "Buffs and alerts", "Buffs" },              -- Buffs\Options.lua:955
+	["Quests.navigation"] = { "Quests", "Navigation" },             -- Quests\Options.lua:156
+	["appearance"] = { "Look", "Appearance" },                      -- Options\Registry.lua:1904
+	UnitFrames = { "Unit frames" },
+	Quests = { "Quests" },
+}
+function ns.Where(pageId)
+	local p = PAGES[pageId]
+	if not p then return pageId end
+	local group = Daylight(p[1]) or p[1]
+	local page = p[2] and (Daylight(p[2]) or p[2])
+	if not page or page == group then return group end
+	return group .. " › " .. page
 end
 
--- "what (Module)" or "what (Module, Tab)": what DaylightUI does, and where it lives in its options.
-function ns.In(what, module, tab)
-	local where = ns.Module(module)
-	if tab then where = string.format(L["%s, %s"], where, ns.Module(tab)) end
+-- "what (Group › Page)" or "what (Group › Page, Group › Page)": what Daylight UI does, and where it
+-- lives in its options. Each extra argument is a page id of PAGES.
+function ns.In(what, pageId, other)
+	local where = ns.Where(pageId)
+	if other then where = string.format(L["%s, %s"], where, ns.Where(other)) end
 	return string.format(L["%s (%s)"], what, where)
 end

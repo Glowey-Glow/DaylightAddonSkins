@@ -6,9 +6,10 @@
 --   /skins report          a plain-text report in the copy box (Grid.lua's ns.ShowCopy): the
 --                          game's build, this plugin's and Daylight UI's versions, each addon's
 --                          version and state, and any error's first line
---   Help > Status          a card with the same list, Copy Report and Retry Broken Skins
+--   Help > Status          a card with the same list, Copy Report, Retry Broken Skins and Audit Open Windows
 -- And /skins retry [addon] (a pack off after an error, tried again after a reload), /skins test
--- <addon> (its pack fails once on purpose at the next reload: to see the error path work).
+-- <addon> (its pack fails once on purpose at the next reload: to see the error path work), /skins audit
+-- (Audit.lua: the game art left on the open windows).
 -- Read only when asked: nothing runs while idle.
 local _, ns = ...
 if not ns.ok then return end
@@ -193,6 +194,7 @@ end
 local function Help()
 	Say(string.format(L["%s: what's dressed, and why not."], ns.Pop("/skins status")))
 	ns.Line(string.format(L["%s: a report to copy for help."], ns.Pop("/skins report")))
+	ns.Line(string.format(L["%s: game art left on the open windows."], ns.Pop("/skins audit")))
 	ns.Line(string.format(L["%s [addon]: retry failed skins (after a reload)."], ns.Pop("/skins retry")))
 	ns.Line(string.format(L["%s <addon>: a skin fails once at the next reload (for testing)."], ns.Pop("/skins test")))
 end
@@ -216,6 +218,9 @@ SlashCmdList.DAYLIGHTSKINS = function(msg)
 		ChatStatus()
 	elseif cmd == "report" then
 		ns.ShowReport()
+	elseif cmd == "audit" then
+		-- (Audit.lua: one look at the open windows, on request only.)
+		if ns.RunAudit then ns.RunAudit() end
 	elseif cmd == "retry" then
 		if rest == "" then
 			RetryAll()
@@ -310,6 +315,10 @@ function ns.StatusList()
 		local retry = HeadButton(row, L["Retry Broken Skins"], RetryAll,
 			L["Failed skins retry after a reload."])
 		retry:SetPoint("LEFT", copy, "RIGHT", GAP - 4, 0)
+		-- (Audit.lua: one look at the windows open now; the list opens in the copy box.)
+		local audit = HeadButton(row, L["Audit Open Windows"], function() if ns.RunAudit then ns.RunAudit() end end,
+			L["Lists game art left on the open windows, with each frame's name."])
+		audit:SetPoint("LEFT", retry, "RIGHT", GAP - 4, 0)
 		-- (Addon code can't reload on this client: the click lands on GloweyLib's secure "/reload"
 		-- key laid over it, Handover.Reload, as Grid.lua's ReloadButton. Its own click opens the
 		-- Reload Interface box, ns.ReloadAsk.)

@@ -98,7 +98,7 @@ ns.Handover(KEY, {
 	end,
 	list = {
 		{ key = VENDOR, label = ns.L["Vendor Price in Item Tooltips"],
-		  daylight = ns.In(ns.L["the game's sell price, one item's with Shift"], "Tooltip"),
+		  daylight = ns.In(ns.L["the game's sell price, one item's with Shift"], "Tooltip.tooltip"),
 		  ours = function() return ns.DaylightAtLeast(2, 5, 6) and ns.TipStyle() ~= nil end },
 	},
 })

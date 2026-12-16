@@ -836,7 +836,7 @@ ns.Handover(KEY, {
 		end
 	end,
 	list = {
-		{ key = "fogOff", label = L["Zone Maps Without Fog of War"], daylight = ns.In(L["map reveal"], "Window Skins"),
+		{ key = "fogOff", label = L["Zone Maps Without Fog of War"], daylight = ns.In(L["map reveal"], "Skins.skins"),
 		  ours = function() return ns.DaylightHas("Skins", "mapReveal") end },
 	},
 })

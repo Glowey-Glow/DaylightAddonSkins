@@ -18,6 +18,7 @@ ns.LINKS = {
 	["Altoholic"] = "https://www.curseforge.com/wow/addons/altoholic",
 	["AtlasLootContinued"] = "https://www.curseforge.com/wow/addons/atlasloot-continued",
 	["Auctionator"] = "https://www.curseforge.com/wow/addons/auctionator",
+	["BetterFriendlist"] = "https://www.curseforge.com/wow/addons/betterfriendlist",
 	["BugSack"] = "https://www.curseforge.com/wow/addons/bugsack",
 	["CampingKit"] = "https://www.curseforge.com/wow/addons/camping-kit",
 	["Curator"] = "https://www.curseforge.com/wow/addons/curator",
@@ -46,10 +47,12 @@ ns.LINKS = {
 	["RareScanner"] = "https://www.curseforge.com/wow/addons/rarescanner",
 	["RXPGuides"] = "https://www.curseforge.com/wow/addons/restedxp-guide",
 	["ShortestPathForever"] = "https://www.curseforge.com/wow/addons/shortest-path-forever",
+	["SimpleAddonManager"] = "https://www.curseforge.com/wow/addons/simple-addon-manager",
 	["Spoken"] = "https://www.curseforge.com/wow/addons/spoken",
 	["totalRP3"] = "https://www.curseforge.com/wow/addons/total-rp-3",
 	["TrueshotLodge"] = "https://www.curseforge.com/wow/addons/trueshotlodge",
 	["UnrealWorld"] = "https://www.curseforge.com/wow/addons/unrealworld",
+	["WhatsTraining"] = "https://www.curseforge.com/wow/addons/whats-training",
 }
 
 -- The game's windows: id, the label in the grid, the global names of the frames in it.

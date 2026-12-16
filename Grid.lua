@@ -908,7 +908,7 @@ function ns.DaylightLookGroups(tab)
 		end
 		if #items > 0 then
 			groups[#groups + 1] = { label = L[spec[1]], tab = tab,
-				desc = L["Daylight UI's own settings (General > Appearance); changes apply there too."],
+				desc = L["Daylight UI's own settings (Look › Appearance); changes apply there too."],
 				items = items }
 		end
 	end

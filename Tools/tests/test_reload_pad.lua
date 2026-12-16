@@ -16,6 +16,13 @@ if DaylightUI.Installer and DaylightUI.Installer.Mark then
 	DaylightUI.Installer.Mark("installed")
 	DaylightUI.Installer.MarkSeen()
 end
+-- (Daylight UI 3.0: its What's New page opens 2 s after login in the same window, DaylightUIInstaller
+-- (Welcome.lua:31, 592-596), and when a plugin's setup guide opened first (InstallerPlugins.lua:22, 1 s)
+-- it waits and opens when that one closes (Welcome.lua:598-603), after the Hide below: then every
+-- press here found Daylight UI busy. Seen already, as Welcome.Finish saves it (Welcome.lua:550).)
+if DaylightUI.Welcome and DaylightUI.Welcome.VERSION and DaylightUI.DB and DaylightUI.DB.Root then
+	DaylightUI.DB.Root().welcome = DaylightUI.Welcome.VERSION
+end
 Advance(3)
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
 Advance(0.5)

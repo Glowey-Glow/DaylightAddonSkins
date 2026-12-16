@@ -45,7 +45,10 @@
 --     ScrollFrameTemplate), text boxes (InputBoxTemplate, quietly, with the settings window as
 --     their host: no script of ours runs inside the settings window's showing), the sound pack
 --     dropdown (UIDropDownMenuTemplate) through ns.OldDropdown, the mode menu's arrow button a
---     chevron, each page's bright header rule a faint hairline.
+--     chevron, each page's bright header rule a faint hairline. A text box a page makes later
+--     (5.5.6's "Ignore in Tooltip Fillers" on Interface > Fillers, made by its Fill.DefinedSettings
+--     handler, which ALL THE THINGS' progressive load runs after this pass) is dressed the same way
+--     on the next frame after its page shows.
 --   * 5.4.19's Information page (Interface > Information): its group headers and checkboxes are
 --     made the first time the page shows (and a group's the first time it's folded open or a
 --     search lists it), after the walk above. They are the canvas pass's (its group heading and
@@ -379,7 +382,10 @@ local function Part(Kit, f, host, depth)
 		if ns.IsScrollBar(f) then Kit.ScrollBar(f) end
 		return
 	elseif kind == "EditBox" then
-		if host and IsTexture(f.Left) and IsTexture(f.Right) then Kit.EditBox(f, host) end
+		if host and not dressed[f] and IsTexture(f.Left) and IsTexture(f.Right) then
+			dressed[f] = true
+			Kit.EditBox(f, host)
+		end
 		return
 	elseif kind == "Button" then
 		if ModeArrow(f) then Kit.BareButton(f, "down") end
@@ -395,6 +401,34 @@ local function Part(Kit, f, host, depth)
 	for _, c in ipairs({ f:GetChildren() }) do Part(Kit, c, host, depth + 1) end
 end
 
+-- Text boxes a page made after the pass below (5.5.6's Fillers box: Interface - Fillers.lua, in
+-- its Fill.DefinedSettings handler), as the page shows: the next frame, out of the game's showing.
+local function LateBoxes(Kit, f, host, depth)
+	if depth > 12 or not Usable(f) then return end
+	if Kind(f) == "EditBox" then
+		if host and not dressed[f] and IsTexture(f.Left) and IsTexture(f.Right) then
+			dressed[f] = true
+			Kit.EditBox(f, host)
+		end
+		return
+	end
+	for _, c in ipairs({ f:GetChildren() }) do LateBoxes(Kit, c, host, depth + 1) end
+end
+
+local function ShownPagesBoxes()
+	local Kit = ns.Kit
+	local panel = _G.SettingsPanel
+	if not Kit or not On() or not Controls() or not ns.Enabled("BlizzardSettings") or InCombatLockdown() then return end
+	if not Usable(panel) then return end
+	local app = App()
+	local settings = app and app.Settings
+	if type(settings) ~= "table" or type(settings.Objects) ~= "table" then return end
+	for _, page in ipairs(settings.Objects) do
+		if dressed[page] and Kind(page) == "Frame" and page:IsVisible() then LateBoxes(Kit, page, panel, 0) end
+	end
+end
+local function PageShown() ns.Queue("AllTheThings:pageboxes", ShownPagesBoxes, KEY) end
+
 local function OptionsPages()
 	local Kit = ns.Kit
 	local app = App()
@@ -408,6 +442,7 @@ local function OptionsPages()
 			dressed[page] = true
 			if IsTexture(page.separator) then page.separator:SetColorTexture(1, 1, 1, 0.12) end
 			Part(Kit, page, host, 0)
+			ns.ScriptOnce(page, "OnShow", PageShown, KEY)
 		end
 	end
 end
@@ -531,7 +566,7 @@ ns.Handover(KEY, {
 		s:SetTooltipSetting(SETTING[key], value)
 	end,
 	list = {
-		{ key = "cutscenes", label = L["Skip Cutscenes"], daylight = ns.In(L["skip cinematics"], "Quality of Life"),
+		{ key = "cutscenes", label = L["Skip Cutscenes"], daylight = ns.In(L["skip cinematics"], "QoL.qol"),
 		  ours = function() return ns.DaylightHas("QoL", "skipCinematics") end },
 	},
 })

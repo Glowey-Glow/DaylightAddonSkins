@@ -1,5 +1,18 @@
 # Addon Skins (DaylightUI Plugin)
 
+## 1.25.0
+- Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.
+- ALL THE THINGS 5.5.6: the new Ignore in Tooltip Fillers box on its Fillers options page is in the Daylight UI look.
+- Guildy 1.35: the Events tab's Sign-up hint box is dressed like its other boxes.
+- Kerzo Classic Quest Log 7.2: the Pin button on the ticked-quests bar is in the Daylight UI look.
+- Keep or Toss 2.11: its Field Notes look switches to Keep or Toss's game look, in the Daylight UI look, after a reload. Turn off Game Look for Field Notes (Journal Look), or the Keep or Toss skin, to get Field Notes back.
+- Daylight UI 3.0: options search on the new Home page finds and opens Addon Skins' settings when other Glowey plugins share its menu.
+- Daylight UI 3.0: the hints that say where Daylight UI does a feature (first-load choices, Overlaps With Other Addons) name its new options pages, such as Automations › Quality of Life or Minimap and info › Flight timer.
+- New: /skins audit (or Audit Open Windows on Help's Status card) lists the game art still showing on the open windows, with each frame's name, so a broken or partial skin is easy to find and report. Runs once per request.
+- New skin, off until turned on: What's Training? 12.0 (its /wt window, settings, menus, dropdowns, recipe sources, Train All question and tooltips). Its spellbook and profession pages keep their parchment look.
+- New skin, off until turned on: Simple Addon Manager 1.71 (its window, buttons, search, lists' scroll bars, menus and tooltip). The addon list's colors and check marks stay as drawn.
+- New skin, off until turned on: BetterFriendlist 3.2 (its window, tabs, dropdowns, buttons, inner windows and dialogs), while its Appearance theme is the game's look. Friend rows and cards keep their colors.
+
 ## 1.24.1
 - Questie 12.20: its new Journey window and note window in the Daylight UI look, with their lists, tabs, side tabs and details.
 - Keep or Toss 2.10: its new window, side tabs, lists, questions, Make Room and loot cards in the Daylight UI look. Its older looks are gone from Keep or Toss, so the Minimal switch no longer shows with 2.10.
