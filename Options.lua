@@ -282,7 +282,7 @@ end
 
 -- Help: where each addon stands, the report to copy and the way to retry broken skins (Status.lua)
 -- first, then the "Overlaps With Other Addons" window of every Glowey addon (GloweyLib Clash.lua;
--- rows: Clashes.lua), the "Tell me when a newer version is out" switch (Update.lua) with What's New
+-- rows: Clashes.lua), the Newer Version Alert switch (GloweyLib Update.lua) with What's New
 -- (SkinsGuide.lua) and the choice window again (Choices.lua).
 local help = {}
 if ns.StatusGroup then help[#help + 1] = ns.StatusGroup() end
