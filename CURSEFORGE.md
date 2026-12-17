@@ -6,11 +6,9 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.25.0
-- **/skins audit:** lists leftover game art on open windows, to find a broken skin.
-- **New Skins (off until turned on):** What's Training?, Simple Addon Manager and BetterFriendlist.
-- **Keep or Toss 2.11:** its Field Notes look in the Daylight UI look.
-- **Daylight UI 3.0:** search and hints match its new options pages.
+## New in 1.25.1
+- **Newer Version Alert:** the renamed update notice switch turns back on after being turned off.
+- **Welcome, Tours and What's New:** wait until a fight or another guide is over, with no timer.
 
 ## Addons it skins
 
