@@ -334,9 +334,7 @@ L["Window borders follow this addon's accent when it's a gradient."] = "此插�
 L["Custom Gradient"] = "自定义渐变"
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "有新版本时通知我"
 L["Updates"] = "更新"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "你安装的这个插件会向公会和队伍中的其他人告知其版本，有更新版本时也会通知你（每次登录一次）。关闭：不发送也不接收任何内容。"
 
 -- 1.14.0: OneForAll tooltip, Journey quests, Shortest Path Forever quest list
 L["Tooltip at the Mouse"] = "鼠标提示"

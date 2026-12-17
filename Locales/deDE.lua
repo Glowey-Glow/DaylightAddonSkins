@@ -334,9 +334,7 @@ L["Window borders follow this addon's accent when it's a gradient."] = "Fensterr
 L["Custom Gradient"] = "Benutzerdefinierter Verlauf"
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "Melden, wenn eine neuere Version da ist"
 L["Updates"] = "Aktualisierungen"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "Diese Kopie teilt Gilde und Gruppe mit, welche Version sie ist, und meldet eine neuere (einmal pro Sitzung). Aus: Nichts wird gesendet oder empfangen."
 
 -- 1.14.0: OneForAll tooltip, Journey quests, Shortest Path Forever quest list
 L["Tooltip at the Mouse"] = "Tooltip an der Maus"

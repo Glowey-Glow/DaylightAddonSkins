@@ -123,8 +123,13 @@ LOADED.Polestar = true
 -- The whole tour through the engine, Daylight UI's motion on.
 D.Motion.On = function() return true end
 local function start()
-	-- (Daylight UI's own first-run setup window comes up on a fresh profile: the guide waits behind it.)
-	if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
+	-- (Daylight UI's own first-run setup window comes up on a fresh profile: the guide waits behind it,
+	-- and the welcome waiting there shows in it a frame after it hides (GloweyLib Guide MINOR 7; the
+	-- old 5 s retry only by its timing): hidden until it stays hidden.)
+	for _ = 1, 3 do
+		if _G.DaylightUIInstaller and _G.DaylightUIInstaller:IsShown() then _G.DaylightUIInstaller:Hide() end
+		Advance(0.1)
+	end
 	Guide.News(true)
 	Advance(0.5)
 	return Guide.Run(Guide.NEWS_TOUR, false) == true

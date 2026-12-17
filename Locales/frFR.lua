@@ -334,9 +334,7 @@ L["Window borders follow this addon's accent when it's a gradient."] = "Les bord
 L["Custom Gradient"] = "Dégradé personnalisé"
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "Me prévenir quand une nouvelle version sort"
 L["Updates"] = "Mises à jour"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "Votre copie indique sa version aux membres de votre guilde et de votre groupe, et vous signale une version plus récente (une fois par session). Désactivé : rien n'est envoyé ni reçu."
 
 -- 1.14.0: OneForAll tooltip, Journey quests, Shortest Path Forever quest list
 L["Tooltip at the Mouse"] = "Infobulle à la souris"

@@ -1,5 +1,9 @@
 # Addon Skins (DaylightUI Plugin)
 
+## Unreleased
+- Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).
+- Welcome, tours and What's New: shown as soon as what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).
+
 ## 1.25.0
 - Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.
 - ALL THE THINGS 5.5.6: the new Ignore in Tooltip Fillers box on its Fillers options page is in the Daylight UI look.

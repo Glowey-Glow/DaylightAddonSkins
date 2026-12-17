@@ -334,9 +334,7 @@ L["Window borders follow this addon's accent when it's a gradient."] = "이 애�
 L["Custom Gradient"] = "사용자 그라데이션"
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "새 버전이 나오면 알림"
 L["Updates"] = "업데이트"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "설치된 애드온이 길드원과 파티원에게 자신의 버전을 알리고, 더 새로운 버전이 나오면 알려 줍니다(세션당 한 번). 끄면 아무것도 보내거나 받지 않습니다."
 
 -- 1.14.0: OneForAll tooltip, Journey quests, Shortest Path Forever quest list
 L["Tooltip at the Mouse"] = "마우스 위치에 툴팁"
