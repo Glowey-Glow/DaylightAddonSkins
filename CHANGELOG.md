@@ -1,5 +1,12 @@
 # Addon Skins (DaylightUI Plugin)
 
+## Unreleased
+- UnrealWorld 1.1.2: its new rounded boxes, close X, checkbox edges, scroll bars, map frame and title strips are in the Daylight UI look again, in its Warm and Neutral Black looks.
+- UnrealWorld 1.1.2: its windows keep the Daylight UI look when its look is switched without a reload. Its new "Like the game" look is left as UnrealWorld draws it.
+- Auto Skinner: no longer looks through every window at login while all its switches are off; it looks once a switch is on or its list on All Windows is opened.
+- LayerSwap: the Layer button on the minimap keeps reading the layer as long as LayerSwap does: after a landing, its panel opening or a click on the button, not only after a zone change.
+- Look and Feel: Daylight UI's own look settings on the General tab are saved through Daylight UI's settings, as its own options save them.
+
 ## 1.25.1
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).
 - Welcome, tours and What's New: shown once what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).

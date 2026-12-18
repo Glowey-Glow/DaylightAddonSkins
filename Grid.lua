@@ -857,8 +857,11 @@ local LOOK_ROWS = {
 	{ "Daylight UI Windows", { "windowAlpha", "windowTint", "windowTintColor", "borderPx", "borderAlpha" } },
 }
 
--- Read through API.GetSetting (public); DUI:Get / DUI:Set aren't in API.md (DaylightUI/Core.lua:814,
--- :915), so they're checked and pcall'd. There is no public setter for "general": no DUI:Set, no change.
+-- Read through API.GetSetting (public); saved through me.SetSetting (API 1.26, API.md "Daylight UI's
+-- settings in your own window"; DaylightUI/API.lua:3704 View.SetSetting): as a click on Daylight UI's
+-- own row, with its checks, and SettingChanged tells "plugin:DaylightAddonSkins". Only on a Daylight
+-- UI older than 1.26: DUI:Get / DUI:Set (not in API.md, DaylightUI/Core.lua:1000, :1104), checked
+-- and pcall'd.
 local function GeneralGet(key)
 	local ok, v = pcall(API.GetSetting, "general", key)
 	if ok then return v end
@@ -869,6 +872,11 @@ local function GeneralGet(key)
 end
 
 local function GeneralSet(key, v)
+	local me = ns.me
+	if me and type(me.SetSetting) == "function" then
+		pcall(me.SetSetting, "general", key, v)
+		return
+	end
 	if type(DUI.Set) == "function" then pcall(DUI.Set, DUI, "general", key, v) end
 end
 

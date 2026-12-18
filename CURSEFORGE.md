@@ -1,6 +1,6 @@
 # Addon Skins (DaylightUI Plugin)
 
-**Your other addons' windows in the Daylight UI look:** the window shell, your font, text colors and accent, and Daylight UI's buttons, boxes and scroll bars.
+**Other addons' windows in the Daylight UI look:** the window shell, Daylight UI's font, text colors and accent, and its buttons, boxes and scroll bars.
 
 A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its bugs here, not to Daylight UI). Requires **Daylight UI** with its **Window Skins** module on.
 
@@ -12,9 +12,11 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ## Addons it skins
 
-ALL THE THINGS · Altoholic · Auctionator · BetterFriendlist · BugSack · Camping Kit · Curator · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · OpenXP · Polestar · Questie · RareScanner · Shortest Path Forever · Simple Addon Manager · Spoken · Total RP 3 · TrueshotLodge · UnrealWorld · What's Training?
+ALL THE THINGS · Altoholic · AtlasLoot Continued · Auctionator · BetterFriendlist · BugSack · Camping Kit · Curator · Details! · Dialogue UI · DoesItDie · Dungeon Journal · Forever Fishing · Forever Leveling BiS · Guildy · High Fidelity World Map · Journey Guides · Keep or Toss · Kerzo Classic Quest Log · Kerzo Quest Expansion · LayerSwap · Leatrix Plus · LFG Forever · LootTriage · OneForAll · OpenMap · OpenXP · Pawn · Polestar · Questie · RareScanner · Shortest Path Forever · Simple Addon Manager · Spoken · Total RP 3 · TrueshotLodge · UnrealWorld · What's Training?
 
-Only the ones you have installed are skinned; the rest are skipped. Nothing to set up: each takes the Daylight UI look the next time you open its windows.
+Only installed addons are skinned. Each takes the Daylight UI look the next time its windows open. **What's Training?**, **Simple Addon Manager** and **BetterFriendlist** start off: turn each on under **All Windows** (see Settings), then reload.
+
+**Details!:** its meter windows take the look of Daylight UI's damage meter through Details' own window settings. Each setting's old value is kept; with its switch off, every setting still as Addon Skins left it goes back at the next login. A setting changed in Details afterwards stays as set there.
 
 **Polestar:** the Daylight UI look goes on Polestar's own "Polestar" skin only. Its other looks (Vellum, Beacon and the rest) are yours to use and stay as Polestar draws them.
 
@@ -22,7 +24,7 @@ Only the ones you have installed are skinned; the rest are skipped. Nothing to s
 
 ## The game's own windows
 
-The game windows Daylight UI's Window Skins leave bare get the same look: queue, invite and PvP popups, the color picker, the "Return to graveyard" button and death recap, the stopwatch and Quick Keybind, chat settings and the channels window, the zone map (Shift-M), alert and level-up toasts, help, report and friend windows, icon pickers, help tips and more. Also the **Options window** (Esc > Options), every setting in it and the addon pages inside it. New in 1.12.0: the **profession window**, the **character window** (and currency transfer), Collections tabs, the Calendar panels, Click Casting, the Cooldown Manager settings, guild bank tabs, confirm boxes' gold and item lines, the map pin button, and the game's own gossip, quest, vendor, trainer, mail, social, bag and bank windows whenever Daylight UI's own version is switched off. With Daylight UI 1.8.4, which dresses the gossip, quest, vendor, trainer, mail, social, character and spellbook windows itself when you pick them, those are left to Daylight UI so nothing is dressed twice. New in 1.12.2: new-player tutorials, battleground status bars, voice chat toasts, GM chat, the subscription offer, the game's damage meter and more. The ready and role checks get it while Daylight UI's own switch for each is off. Edit Mode stays the game's.
+The game windows Daylight UI's Window Skins leave bare get the same look: queue, invite and PvP popups, the color picker, the "Return to graveyard" button and death recap, the stopwatch and Quick Keybind, chat settings and the channels window, the zone map (Shift-M), alert and level-up toasts, help, report and friend windows, icon pickers, help tips, new-player tutorials, battleground status bars, voice chat toasts, GM chat, the subscription offer, the game's damage meter and more. Also the **Options window** (Esc > Options), every setting in it and the addon pages inside it, the **profession window**, the **character window** (and currency transfer), Collections tabs, the Calendar panels, Click Casting, the Cooldown Manager settings, guild bank tabs, confirm boxes' gold and item lines, the map pin button, and the game's own gossip, quest, vendor, trainer, mail, social, bag and bank windows whenever Daylight UI's own version is switched off. The windows Daylight UI's Window Skins dress themselves when picked (gossip, quest, vendor, trainer, mail, social, character and spellbook) are left to Daylight UI, so nothing is dressed twice. The ready and role checks get it while Daylight UI's own switch for each is off. Edit Mode stays the game's.
 
 All pop-up menus (right-click menus and dropdowns, any addon's) and every addon's AceConfig settings lose the game's gold.
 
@@ -38,7 +40,7 @@ Nothing is lost: the addon's own setting is switched off and kept, and can be gi
 
 ## Settings
 
-Daylight UI options > **Plugins > Addons**:
+Daylight UI options > **Plugins > Addon Skins**:
 - **All Windows:** switch the skin off for any one addon or any one game window; a broken skin shows **Try Again**;
 - **Guide Docks:** RestedXP Guides, OpenXP and Polestar under the quest tracker (shown while one is loaded);
 - **Look and Feel:** give an addon a look of its own (font, outline, shadow, size, window opacity, border, bevel, and for some its text colors and accent) with **Custom Settings**, or change Daylight UI's own look on its General tab; change the Override choices on the addon's **Extras** tab, or give all back;

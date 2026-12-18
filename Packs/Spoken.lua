@@ -28,7 +28,8 @@ local KEY = "Spoken"
 -- Daylight UI's Spoken skin off (it asks for a reload) to have this pack dress all of it again.
 local function DaylightDresses()
 	if not (ns.DaylightAtLeast(2, 5, 3) and ns.ModuleOn("Skins")) then return false end
-	if ns.DaylightHas("Skins", "packs.addons", function(v) return v == false end) then return false end
+	-- (Its own switch, addonSkins.spoken, DaylightUI_Skins/Packs/Addons/Spoken.lua:25. The old Addons
+	-- group switch, packs.addons, went in Daylight UI 2.8.3: its upgrade deletes packs, Defaults.lua:110-113.)
 	return ns.DaylightHas("Skins", "addonSkins.spoken")
 end
 

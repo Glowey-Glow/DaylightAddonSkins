@@ -19,6 +19,7 @@ read_globals = {
 	"C_Reputation",
 	"GetMaxPlayerLevel",
 	"UnitLevel",
+	"UnitOnTaxi",
 	"CreateFont",
 	"CreateFrame",
 	"GetCursorPosition",

@@ -240,8 +240,14 @@ local function FitStatus(fs, room)
 	end
 end
 
+local DockRestart             -- (below: LayerSwap's look for a layer started over)
+
 local function Panel(p, Kit)
 	if not ns.Once(p) then return end
+	-- (Its panel opening starts LayerSwap's look for a layer over: the button reads along. Shown
+	-- already: its first opening, dressed as it's made.)
+	ns.ScriptOnce(p, "OnShow", function() if DockRestart then DockRestart() end end, KEY)
+	if p:IsShown() and DockRestart then DockRestart() end
 	KillFlat(p:GetRegions())
 	ns.Shell(p, { window = true }, KEY)
 	-- (The status line's box is two lines of the game's font tall, set once by LayerSwap; the rows
@@ -569,7 +575,8 @@ end
 -- a layer on (the ones it listens to itself: a unit targeted, moused over or come into view, a
 -- creature speaking, a zone, a transfer between layers, a group joined or left), and as the
 -- taxi starts and lands ("in flight"); while it says no layer yet ("..." or "?") once a second as
--- well, for as long as LayerSwap keeps looking (its own look stops after 240 s). The queue eye is
+-- well, for as long as LayerSwap keeps looking (its own look stops after 240 s, and starts over on
+-- a new zone, a landing, its panel opening or a click here, as the button's count does). The queue eye is
 -- followed by its own showing, hiding and sizing. All of it only while the button shows.
 local function DockCheck()
 	if not (dock and dock:IsShown()) then return end
@@ -584,6 +591,18 @@ DockCheckSoon = function() C_Timer.After(0, DockCheck) end
 
 local UNKNOWN_FOR = 240      -- seconds the layer is looked for while unknown (LayerSwap's POLL_FOR)
 local unknownTicker, unknownSince
+
+-- A landing seen on a read (on a taxi at the last read, not now). LayerSwap starts its 240 s over
+-- on landing with the layer unread (1.14.85 LayerSwap.lua:5353-5364 Layer.flightWatch: the same
+-- UnitOnTaxi("player"), :5348-5352), so the button's count starts over with it.
+local onTaxi = false
+local function Landed()
+	local ok, taxi = pcall(UnitOnTaxi, "player")
+	taxi = ok and not ns.Secret(taxi) and taxi == true
+	local landed = onTaxi and not taxi
+	onTaxi = taxi
+	return landed
+end
 local function DockTick()
 	DockRead()
 	if EyeLift() ~= dockLift then DockPlace() end
@@ -607,6 +626,7 @@ end
 local function DockReadNow()
 	if not (dock and dock:IsShown()) then return end
 	DockTick()
+	if Landed() then unknownSince = nil end
 	if not Unknown() then
 		StopUnknown()
 		return
@@ -644,6 +664,14 @@ readEvents:SetScript("OnEvent", function(_, event)
 	if RESTART[event] then unknownSince = nil end
 	DockReadSoon()
 end)
+
+-- LayerSwap starts its look over (1.14.85 Layer.want, LayerSwap.lua:5398-5406: its panel opened,
+-- a layer asked for), so the button's 240 s start over too: before, a click or the panel after
+-- the first 240 s read the layer once and no more until the next event.
+DockRestart = function()
+	unknownSince = nil
+	DockReadSoon()
+end
 
 local eyeHooked = false
 local function HookEye()
@@ -687,6 +715,7 @@ local function Slash()
 end
 
 local function DockClick(self, button)
+	DockRestart()
 	local obj = Launcher()
 	if button == "RightButton" and not IsShiftKeyDown() then
 		local logo = _G.LayerSwapMiniLogo

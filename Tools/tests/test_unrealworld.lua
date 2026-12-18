@@ -125,6 +125,7 @@ if type(ns) ~= "table" then return finish() end
 local uw = {}
 uw.T = function(k) return k end
 uw.Log = function() end
+uw.Map = function() return nil end   -- (Core.lua's: its map window, not made here; Log.lua's watch reads it)
 local function Load(rel, src)
 	if not src then
 		local f = assert(io.open(UW .. rel, "rb"))
@@ -153,12 +154,20 @@ local function TabTwo(p)
 	s.add(U.Line(s, 8, U.Button(s, "Leave", "danger", function() end)))
 end
 uw.Tabs = {
-	{ id = "general", name = "tab_general", desc = "tabd_general", build = TabOne },
-	{ id = "map", name = "tab_map", desc = "tabd_map", build = TabTwo },
+	-- (The fields its rail reads, as Settings.lua:318-341 makes them.)
+	{ id = "general", group = "addon", pic = "#gear", name = "tab_general", desc = "tabd_general", build = TabOne,
+		new = function() return false end, reset = function() end, index = function() return {} end },
+	{ id = "map", group = "addon", pic = "#layers", name = "tab_map", desc = "tabd_map", build = TabTwo,
+		new = function() return false end, reset = function() end, index = function() return {} end },
 }
 local okLoad, errLoad = pcall(function()
+	-- (In its .toc's order: Util.lua holds ns.ScreenPx, Native.lua its game-art look, Log.lua ns.Safe.)
+	Load("Util.lua")
 	Load("Ui.lua")
 	U = uw.U
+	Load("Native.lua")
+	Load("Log.lua")
+	Load("Layers.lua")
 	Load("Api.lua")
 	Load("Options.lua")
 end)
@@ -166,8 +175,9 @@ check("UnrealWorld's Ui.lua, Api.lua and Options.lua run here", okLoad, errLoad)
 if not okLoad then return finish() end
 FireAddonLoaded("UnrealWorld")
 RunTimers(1)
-check("UnrealWorldAPI version 2 with Theme", type(UnrealWorldAPI) == "table" and UnrealWorldAPI.version == 2
-	and type(UnrealWorldAPI.Theme) == "function")
+check("UnrealWorldAPI version 2 or later with Theme (the pack's gate)", type(UnrealWorldAPI) == "table"
+	and type(UnrealWorldAPI.version) == "number" and UnrealWorldAPI.version >= 2 and type(UnrealWorldAPI.Theme) == "function",
+	type(UnrealWorldAPI) == "table" and UnrealWorldAPI.version)
 
 local Kit = ns.Kit
 local colors = ns.Colors()
@@ -204,13 +214,31 @@ local panel = _G.UnrealWorldSettings
 check("UnrealWorld built its settings window", type(panel) == "table")
 if type(panel) ~= "table" then return finish() end
 check("1. the settings window wears Daylight UI's shell", ShellOf(panel) ~= nil)
-local solid, ground
+-- (Since 1.1.2 its ground is rounded pieces, all BACKGROUND -8: U.Panel, Ui.lua:1356-1385.)
+local grounds, groundsOn = 0, 0
 for _, r in ipairs({ panel:GetRegions() }) do
-	if r:GetObjectType() == "Texture" and rawget(r, "__layer") == "BACKGROUND" then
-		if rawget(r, "__sub") == -8 then solid = r elseif rawget(r, "__sub") == -7 then ground = r end
+	if r:GetObjectType() == "Texture" and rawget(r, "__layer") == "BACKGROUND" and rawget(r, "__sub") == -8 then
+		grounds = grounds + 1
+		if not Hidden(r) then groundsOn = groundsOn + 1 end
 	end
 end
-check("1. ... its brown ground off", solid and ground and Hidden(solid) and Hidden(ground) or false)
+check("1. ... its brown ground off", grounds > 0 and groundsOn == 0, groundsOn .. " of " .. grounds .. " shown")
+local function IsleOn(f)
+	local on = 0
+	for _, r in ipairs({ f:GetRegions() }) do
+		if r:GetObjectType() == "Texture" and tostring(r:GetTexture() or ""):find("isle_", 1, true) and not Hidden(r) then
+			on = on + 1
+		end
+	end
+	return on
+end
+local x = panel.bar and panel.bar.x
+check("1. its title bar's X: Daylight UI's", x ~= nil and Kit.ButtonOf ~= nil)
+if x then
+	local left = IsleOn(x)
+	for _, c in ipairs({ x:GetChildren() }) do left = left + IsleOn(c) end
+	check("1. ... the X's red box off (U.PlainButtonSkin)", left == 0, left)
+end
 local edgeOn = 0
 for _, r in ipairs({ panel.edge:GetRegions() }) do if not Hidden(r) then edgeOn = edgeOn + 1 end end
 check("1. ... its gold edge and corners off", edgeOn == 0, edgeOn)
@@ -231,6 +259,7 @@ if reload and reset then
 	-- (Its own ground is the first texture U.Button makes, Ui.lua:205.)
 	local bg = ({ reload:GetRegions() })[1]
 	check("2. ... its red gradient off", bg and Hidden(bg) or false)
+	check("2. ... its rounded box (ground and edge) off", IsleOn(reload) == 0, IsleOn(reload))
 	check("2. main at rest: value ink (was gold)", TextIs(reload.label, "VALUE"))
 	reload.__scripts.OnEnter(reload)
 	check("2. main under the mouse (UnrealWorld paints cream): value ink", TextIs(reload.label, "VALUE"))
@@ -245,12 +274,14 @@ end
 local cb = Find(panel, function(f) return f:GetObjectType() == "CheckButton" and type(rawget(f, "sync")) == "function" end)
 check("3. found its checkbox", cb ~= nil)
 if cb then
+	-- (Since 1.1.2 its edge is nine rounded pieces tinted by SetVertexColor: U.Skin, Ui.lua:337-343.)
 	local e1 = cb.edge[1]
-	check("3. edge at rest: neutral line", Same(rawget(e1, "__ctex"), { 1, 1, 1 }) and rawget(e1, "__ctex")[4] < 0.2)
+	local function Tint() return { e1:GetVertexColor() } end
+	check("3. edge at rest: neutral line", Same(Tint(), { 1, 1, 1 }) and (Tint()[4] or 1) < 0.2, table.concat(Tint(), ","))
 	cb.__scripts.OnEnter(cb)
-	check("3. edge under the mouse (UnrealWorld sets gold): accent", Same(rawget(e1, "__ctex"), Accent()))
+	check("3. edge under the mouse (UnrealWorld sets gold): accent", Same(Tint(), Accent()))
 	cb.__scripts.OnLeave(cb)
-	check("3. edge after: neutral again", Same(rawget(e1, "__ctex"), { 1, 1, 1 }))
+	check("3. edge after: neutral again", Same(Tint(), { 1, 1, 1 }))
 	local mark
 	for _, r in ipairs({ cb:GetRegions() }) do
 		if r:GetObjectType() == "Texture" and tostring(r:GetTexture() or ""):find("signs") then mark = r end
@@ -299,9 +330,17 @@ end
 -- ---- 6. scroll bar and slider ----
 local scroll = Find(panel, function(f) return f:GetObjectType() == "ScrollFrame" and type(rawget(f, "setInner")) == "function" end)
 local bar = scroll and Find(scroll, function(f) return f:GetObjectType() == "Slider" and rawget(f, "uwSkip") end)
-local th = bar and bar:GetThumbTexture()
 local text = colors.TEXT
-check("6. scroll thumb in the text ink", th and Same({ th:GetVertexColor() }, text) or false)
+-- (Since 1.1.2 the thumb is rounded pieces on the client's clear thumb: U.Scroll, Ui.lua:1012-1016.)
+local thumb
+if bar then
+	for _, r in ipairs({ bar:GetRegions() }) do
+		if r:GetObjectType() == "Texture" and rawget(r, "__layer") == "ARTWORK" and tostring(r:GetTexture() or ""):find("isle_", 1, true) then
+			thumb = r
+		end
+	end
+end
+check("6. scroll thumb in the text ink", thumb and Same({ thumb:GetVertexColor() }, text) or false)
 local sl = Find(panel, function(f) return rawget(f, "slider") and rawget(f, "val") end)
 local fill
 if sl then
@@ -400,37 +439,41 @@ do
 	RunTimers(0.1)
 	check("the pack is not off after an error", not ns.Failed("UnrealWorld"), ns.Failed("UnrealWorld") and ns.Failed("UnrealWorld").err)
 	local back = ns.BackColor()
-	local bg
-	for _, r in ipairs({ frame:GetRegions() }) do if rawget(r, "__sub") == 0 then bg = r end end
+	-- (Since 1.1.2: one ground, frame.backing, Window.lua:25-32.)
+	local bg = rawget(frame, "backing")
 	check("8. the map's frame: Daylight UI's window color", bg and Same(rawget(bg, "__ctex"), back) or false)
-	local tt, tline
-	for _, r in ipairs({ title:GetRegions() }) do
-		if r:GetObjectType() == "Texture" then
-			if rawget(r, "__layer") == "BACKGROUND" then tt = r else tline = r end
+	-- (Its strips' grounds: four rounded pieces with gradients, U.BarGround, Ui.lua:346-386.)
+	local function Grounds(strip)
+		local n, ok, rule = 0, true, nil
+		for _, r in ipairs({ strip:GetRegions() }) do
+			if r:GetObjectType() == "Texture" then
+				if rawget(r, "__layer") == "BACKGROUND" then
+					n = n + 1
+					ok = ok and Same(rawget(r, "__ctex"), back) and rawget(r, "__grad") == nil
+				else
+					rule = r
+				end
+			end
 		end
+		return n > 0 and ok, rule, n
 	end
-	check("8. its title strip: the window color, the gradient gone", tt and Same(rawget(tt, "__ctex"), back)
-		and rawget(tt, "__grad") == nil or false)
+	local tOk, tline, tn = Grounds(title)
+	check("8. its title strip: the window color, the gradient gone", tOk, tn)
 	check("8. ... its bronze rule a hairline", tline and Same(rawget(tline, "__ctex"), { 1, 1, 1 }) or false)
 	check("8. ... the map's name in the value ink", TextIs(titleText, "VALUE"))
-	local fb
-	for _, r in ipairs({ foot:GetRegions() }) do if rawget(r, "__layer") == "BACKGROUND" then fb = r end end
-	check("8. the coordinates strip: the window color", fb and Same(rawget(fb, "__ctex"), back) or false)
+	local fOk, _, fn = Grounds(foot)
+	check("8. the coordinates strip: the window color", fOk, fn)
 	check("8. the grip at rest: text ink", Same(rawget(strokes[1], "__ctex"), text))
 	g.__scripts.OnEnter(g)
 	check("8. the grip under the mouse (UnrealWorld paints gold): accent", Same(rawget(strokes[1], "__ctex"), Accent()))
 	g.__scripts.OnLeave(g)
 	check("8. the grip after: text ink", Same(rawget(strokes[1], "__ctex"), text))
-	local ring, gground, gicon
-	for _, r in ipairs({ gear:GetRegions() }) do
-		local file = tostring(r:GetTexture() or "")
-		if file:find("TrackingBorder") then ring = r elseif file:find("Minimap%-Background") then gground = r
-		elseif file:find("OptionsButton") then gicon = r end
-	end
-	check("8. the gear's ring off", ring and (rawget(ring, "__alpha") or 1) == 0 or false)
-	local p1, rel
-	if gground then p1, rel = gground:GetPoint(1) end
-	check("8. the gear's ground centered on its icon", p1 == "CENTER" and rel == gicon)
+	-- (Since 1.1.2 the gear is one of its round map buttons, U.MapButton: left as drawn, like the rest.)
+	check("8. the gear: made by UnrealWorld, left as drawn", gear ~= nil and IsleOn(gear) + (function()
+		local n = 0
+		for _, c in ipairs({ gear:GetChildren() }) do n = n + IsleOn(c) end
+		return n
+	end)() > 0)
 	check("8. the pill's words in the value ink", TextIs(words, "VALUE"))
 	check("8. the pill's edge at rest: text ink", Same({ edge[1]:GetVertexColor() }, text))
 	me.__scripts.OnEnter(me)
@@ -450,6 +493,53 @@ do
 		end
 	end
 	check("9. no script hooked on a frame under the map", #under == 0, table.concat(under, ","))
+end
+
+-- ---- 10. its black look, taken with no reload (since 1.1.2: U.UseLook, Ui.lua:127-147) ----
+-- Its black look swaps some colors outright (Ui.lua BLACK: its cream ink f1e6cf is dcdcdc there),
+-- so the pack's palette must be the black one's, read again as its window opens.
+local tookBlack = U.UseLook("black")
+RunTimers(0.1)
+check("10. UnrealWorld took its black look", tookBlack and U.Look() == "black", U.Look())
+uw.ToggleOptions()
+Advance(0.2)
+RunTimers(0.1)
+local dark = _G.UnrealWorldSettings
+check("10. its settings window made again: Daylight UI's shell", dark ~= panel and ShellOf(dark) ~= nil)
+local drop2 = Find(dark, function(f) return type(rawget(f, "toggle")) == "function" and type(rawget(f, "pop")) == "function" end)
+if drop2 then
+	drop2:Click()
+	local picked, other
+	for _, r in ipairs(drop2.rows) do
+		if r.value == "en" then picked = r.text else other = r.text end
+	end
+	check("10. its black look's ink (dcdcdc) in the text ink, its gold in the value ink", picked and other
+		and TextIs(picked, "VALUE") and TextIs(other, "TEXT") or false,
+		other and table.concat({ other:GetTextColor() }, ","))
+	drop2.close()
+else
+	check("10. found its dropdown again", false)
+end
+uw.CloseOptions()
+
+-- ---- 11. "Like the game" (forever): the game's own pictures (Native.lua), left as it draws them ----
+do
+	local info = C_Texture and C_Texture.GetAtlasInfo
+	C_Texture = C_Texture or {}
+	C_Texture.GetAtlasInfo = function() return { width = 32, height = 32 } end   -- (its atlases are there)
+	local took = U.UseLook("forever")
+	RunTimers(0.1)
+	check("11. UnrealWorld took its game look", took and U.Look() == "forever", U.Look())
+	uw.ToggleOptions()
+	Advance(0.2)
+	RunTimers(0.1)
+	local game = _G.UnrealWorldSettings
+	check("11. its settings window made again, no Daylight UI shell on it", game ~= dark and ShellOf(game) == nil)
+	local shelled = 0
+	Each(game, function(f) if Kit.ButtonOf(f) then shelled = shelled + 1 end end)
+	check("11. ... no Daylight UI button look in it", shelled == 0, shelled)
+	uw.CloseOptions()
+	C_Texture.GetAtlasInfo = info
 end
 
 return finish()

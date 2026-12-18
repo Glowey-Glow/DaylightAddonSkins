@@ -516,7 +516,11 @@ local function Walk(budget, done)
 	Go()
 end
 
--- Once the world is up: the whole interface, 2,000 frames a frame (about 28,000 here). Then a
+-- Once the world is up, and only while it's wanted: the whole interface, 2,000 frames a frame
+-- (about 28,000 here). Wanted = one of its addon switches is on (a switch takes hold after a
+-- reload, so it is read at login), or the player opens what lists the addons found (the All
+-- Windows grid, Status, /skinsauto: ns.AutoAddons). With every switch off and the list never
+-- opened, nothing is walked and no frame is kept all session (audit OPT-B-3, 2026-12-17). Then a
 -- look at what's new only after something that can make a window, on the next frame: a click (a
 -- menu or window a click made), a frame made at the top (UIParent's child or one with no parent:
 -- a window a keybind or a slash command made, through Core.lua's CreateFrame hook), an addon
@@ -524,6 +528,27 @@ end
 function Check()
 	if caughtUp then Walk(BUDGET) end
 end
+
+local worldUp, asked, started = false, false, false
+local function AnyOn()
+	local known = Known()
+	if not known then return false end
+	for folder in pairs(known) do
+		if type(folder) == "string" and On(folder) then return true end
+	end
+	return false
+end
+local function Start()
+	if started then return end
+	started = true
+	Walk(2000, function() caughtUp = true end)
+end
+-- The list wanted (ns.AutoAddons): the first walk now, or once the world is up.
+local function Asked()
+	asked = true
+	if worldUp then Start() end
+end
+ns.AutoWalked = function() return started end   -- (for the test)
 
 if ns.OnFrameMade then
 	ns.OnFrameMade(function(_, _, parent)
@@ -541,7 +566,8 @@ events:SetScript("OnEvent", function(self, event)
 		elseif not self.started then
 			self.started = true
 			C_Timer.After(1, function()
-				Walk(2000, function() caughtUp = true end)
+				worldUp = true
+				if asked or AnyOn() then Start() end
 			end)
 		end
 	elseif event == "ADDON_LOADED" then
@@ -551,6 +577,7 @@ end)
 
 -- The addons found so far, for the All windows grid: { { folder, label, windows = n }, ... }.
 function ns.AutoAddons()
+	Asked()
 	local list = {}
 	for folder, e in pairs(found) do
 		local n = 0

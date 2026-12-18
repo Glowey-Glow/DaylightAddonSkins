@@ -1,24 +1,29 @@
--- UnrealWorld (checked against UnrealWorld 1.1.1, UnrealWorldAPI version 2). Its code is MIT; its
+-- UnrealWorld (checked against UnrealWorld 1.1.2a, UnrealWorldAPI version 4). Its code is MIT; its
 -- map art (tiles, name pictures, markers, fog, caves, the room and guild pictures, its logos and
 -- tab pictures) is the author's and is left exactly as it is drawn. Only UnrealWorld's own
 -- window chrome and controls are dressed.
 -- How it draws: every window and control comes from its private helpers (Ui.lua ns.U, out of
 -- reach), each painted by a local Paint() that sets colors again on hover, enable, sync and tab
--- pick (Ui.lua:217-226, 269-277, 300-301, 496-529, 681; Options.lua:97-110). So its pieces are
--- found by what they are (the fields its helpers leave on them: b.label / b.setText for a button,
--- b.sign, b.edge, f.slider, s.uwWhole, s.setInner, f.toggle, row.hover / row.found, f.edge for a
--- panel, f.bar for a title bar) and the colors it sets again are followed: the font string's,
--- texture's or line's own setter is hooked and its palette (Ui.lua:67-72, in its warm or black
--- look, UnrealWorldAPI.Theme().look) turned into Daylight UI's as it is set.
+-- pick (Ui.lua:613-631, 690-697, 721-722, 777-789; Options.lua:93-106). So its pieces are found by
+-- what they are (the fields its helpers leave on them: b.label / b.setText for a button, b.sign,
+-- b.edge, f.slider, s.uwWhole, s.setInner, f.toggle, row.hover / row.found, f.edge for a panel,
+-- f.bar for a title bar; since 1.1.2 its grounds and edges are rounded pieces of its isle_*.blp
+-- pictures, Ui.lua Nine :263-297, told by their file) and the colors it sets again are followed:
+-- the font string's, texture's or line's own setter is hooked and its palette (Ui.lua:163-168, in
+-- its warm or black look, UnrealWorldAPI.Theme().look) turned into Daylight UI's as it is set.
+-- Its looks: warm and black are dressed; "Like the game" (forever, BETA since 1.1.2: the game's own
+-- pictures, Native.lua) is left exactly as it draws it. A look is taken with no reload since 1.1.2
+-- (U.TakeLook, Ui.lua:127-143): its windows are made anew under the same names and dressed again,
+-- and the map's frame drawn anew is looked over again as the map opens.
 --   * Its windows on the screen (UnrealWorldSettings, UnrealWorldChangelog, UnrealWorldMarks and
 --     its professions menu, UnrealWorldRoom, UnrealWorldRoomAsk, UnrealWorldGuildAsk,
---     UnrealWorldAbandon, the Gamepad UI's UnrealWorldPadQuests): its brown ground, gold edge and
+--     UnrealWorldAbandon, the Gamepad UI's UnrealWorldPadQuests): its brown ground, edge and
 --     corners off, Daylight UI's window shell on; the title bar's warm fade off, its rule a
---     hairline, the X Daylight UI's.
+--     hairline, the X Daylight UI's (its red box off).
 --   * Text buttons (main, ghost, danger) and the dropdowns: Daylight UI's button look (Kit.Button),
---     its words' gold and cream in Daylight UI's inks (danger's red kept); a dropdown's list (made
---     on its first opening, Ui.lua:648-685) wears the shell as it opens, its rows' hover a quiet
---     wash, the picked one in the value ink.
+--     its rounded box off, its words' gold and cream in Daylight UI's inks (danger's red kept); a
+--     dropdown's list (made on its first opening, Ui.lua:1081-1115) wears the shell as it opens,
+--     its rows' hover a quiet wash, the picked one in the value ink.
 --   * Square icon buttons: the button look; bare icons and every sign (signs.blp) in Daylight UI's
 --     inks, the check mark in the accent.
 --   * Checkboxes: a neutral well, the edge a neutral line, the accent on hover.
@@ -34,24 +39,25 @@
 --     Daylight UI's tooltip look, as they are made.
 -- On the world map: UnrealWorld's Guard.lua hides (about every 0.3 s while the map is open) any
 -- drawn frame of 48 px or more that another addon puts directly under WorldMapFrame, its
--- BorderFrame or the ScrollContainer (Guard.lua:2-7, 70-78, 150-160). So nothing is made there:
--- only colors and textures on UnrealWorld's own frames, and no Show / Hide / size scripts hooked
--- under the map (gamepad taint). Found as the map opens (the game's EventRegistry
--- "WorldMapOnShow", Blizzard_WorldMap.lua:402, a frame later):
---   * its frame round the map (Window.lua Backing / TitleArt / FootArt, :19-48): the ground in
---     Daylight UI's window color, the title strip and the coordinates strip too, their bronze rules
---     hairlines, the title in the value ink;
---   * the resize grip's strokes (Window.lua:226-245): text ink, the accent under the mouse;
---   * the settings gear (Options.lua:459-491): its tracking ring off and its dark round ground
---     centered on the icon;
---   * the "Show me" pill (Nav.lua:836-890): its words in the value ink, its edge neutral and the
+-- BorderFrame or the ScrollContainer (Guard.lua:2-6). So nothing is made there: only colors and
+-- textures on UnrealWorld's own frames, and no Show / Hide / size scripts hooked under the map
+-- (gamepad taint). Found as the map opens (the game's EventRegistry "WorldMapOnShow",
+-- Blizzard_WorldMap.lua:402, a frame later):
+--   * its frame round the map (Window.lua Backing / TitleArt / FootArt, :25-32, 100-116): the
+--     ground in Daylight UI's window color, the title strip and the coordinates strip too, their
+--     bronze rules hairlines, the title in the value ink;
+--   * the resize grip's strokes (Window.lua:906-935): text ink, the accent under the mouse;
+--   * the "Show me" pill (Nav.lua:976-1037): its words in the value ink, its edge neutral and the
 --     accent under the mouse, its pulse in the accent;
 --   * the Gamepad UI's guild menu on the map (UnrealWorldGuildPadMenu): colors only, as above.
 -- The Gamepad UI's own map window (UnrealWorldPadBack, on the screen) is dressed like the map's
 -- frame, its two buttons in the button look; its quest box (UnrealWorldPadQuest) edged in the
--- accent. Left as UnrealWorld draws them: its map and everything on it, the map buttons (icons,
--- rooms: its own pictures), the "NEW" tag in What's new, the parchment of the Gamepad UI's quest
--- page, the gamepad focus frame (unnamed, made inside Pad.lua).
+-- accent. Left as UnrealWorld draws them: its map and everything on it, its round map buttons (the
+-- settings gear, icons, rooms, route, search: U.MapButton), the "NEW" and "BETA" badges, the
+-- parchment of the Gamepad UI's quest page, the gamepad focus frame (unnamed, made inside Pad.lua),
+-- and the windows new in 1.1.2: the look picker (UnrealWorldLookPick: it shows each look as it
+-- draws), the search over the map (UnrealWorldSearch), the route panel and the map filter menu
+-- (UnrealWorldMapFilter).
 -- Fast path: each window by name as it's made (the frame-made look, Core.lua) and again on each
 -- show (its OnShow, then once more a frame later for what it fills after showing: What's new's
 -- lines); a page of the settings made later (a tab picked, /uwf) through the frame-made look
@@ -90,9 +96,12 @@ local function Raw(hex)
 	return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
 end
 
--- Its black look turns a warm color gray (Ui.lua Tone, :20-26: red over blue and little color in
--- it); its colors are made through that (Ui.lua Hex / InLook, :30-42).
+-- Its black look swaps some colors outright (Ui.lua BLACK, :11-21; only the ones matched here) and
+-- turns the other warm ones gray (Ui.lua Tone, :36-42: red over blue and little color in it); its
+-- colors are made through that (Ui.lua Hex / InLook, :46-63).
+local BLACK = { f1e6cf = "dcdcdc", ["3a2f20"] = "2a2a2a", d8b063 = "c9a24f", ffd200 = "e6be32" }
 local function Toned(hex, look)
+	if look == "black" and BLACK[hex] then return Raw(BLACK[hex]) end
 	local r, g, b = Raw(hex)
 	if look == "black" and r >= b and math.max(r, g, b) - math.min(r, g, b) < 0.4 then
 		local y = 0.299 * r + 0.587 * g + 0.114 * b
@@ -102,28 +111,43 @@ local function Toned(hex, look)
 end
 
 -- Text: gold (names, headings, a picked row) the value ink, its cream the text ink, its tans the
--- label ink, its gray off. (Ui.lua C: gold ffd36b, gold2 c99a45, ink f1e6cf, dim b4a587, mute
--- 8d8069; the main button's hover words fff0c4.)
+-- label ink, its gray off. (Ui.lua C, :163-168: gold ffd36b, gold2 c99a45, ink f1e6cf, dim b4a587,
+-- mute 8d8069; the main button's hover words fff0c4, :585; the map's title in its black look
+-- ffd200, U.MAP_SIGN, Window.lua:176-180.)
 local TEXT_HEX = { ffd36b = "VALUE", fff0c4 = "VALUE", c99a45 = "LABEL", f1e6cf = "TEXT", b4a587 = "LABEL",
-	["8d8069"] = "OFF" }
--- Signs (its white glyphs, tinted): gold in the text ink, tans the label ink; the X's warm tones
--- (Ui.lua:965) and the slider and zoom thumbs (Ui.lua:334, 507) too.
+	["8d8069"] = "OFF", ffd200 = "VALUE" }
+-- Signs (its white glyphs, tinted): gold in the text ink, tans the label ink; the slider and zoom
+-- thumbs (Ui.lua:758, 932) too. (e8b07a / fff0c8: the X before 1.1.2.)
 local SIGN_HEX = { ffd36b = "TEXT", c99a45 = "LABEL", f1e6cf = "TEXT", b4a587 = "LABEL", ["8d8069"] = "OFF",
 	e8b07a = "LABEL", fff0c8 = "VALUE", ffe19a = "VALUE", d6b06a = "LABEL", ffe6a3 = "VALUE", d9b878 = "LABEL",
 	["7a6a50"] = "OFF" }
--- Edges it lights: the accent (gold, gold2).
-local LIT_HEX = { "ffd36b", "c99a45" }
+-- Edges it lights: the accent (gold, gold2; a focused box's d8b063, U.PILL.hi, Ui.lua:392).
+local LIT_HEX = { "ffd36b", "c99a45", "d8b063" }
 -- Colors that mean something: kept (bad, red, ok, blue, warn, beta).
 local KEEP_HEX = { "ff6f5f", "ff9b80", "5fd36f", "8fe0ff", "ffcc33", "ff9933", "c8f0ff", "e4f8ff" }
--- The zoom range: switched off (3a2f20) and its blue looks (Ui.lua:500-502) kept.
+-- The zoom range: switched off (3a2f20) and its blue looks (Ui.lua:925-927) kept.
 local ZOOM_KEEP_HEX = { "3a2f20", "8fe0ff", "4b95b8" }
 
+-- Its look (warm, black or forever: Ui.lua U.LOOKS, :70), switched with no reload since 1.1.2
+-- (U.TakeLook, :127-143: its windows made again, the map's frame drawn again). Read as a window or
+-- the map opens, through its public UnrealWorldAPI.Theme().look.
 local palette
-local function Palette()
-	if palette then return palette end
+local look = "warm"
+local function ReadLook()
 	local api = Api()
 	local ok, theme = pcall(api and api.Theme or error)
-	local look = ok and type(theme) == "table" and theme.look or "warm"
+	local now = ok and type(theme) == "table" and theme.look or "warm"
+	if now ~= look then
+		look = now
+		palette = nil
+	end
+	return look
+end
+-- "Like the game" (forever): drawn with the game's own pictures (Native.lua), left as it draws it.
+local function GameArt() return ReadLook() == "forever" end
+
+local function Palette()
+	if palette then return palette end
 	local function list(map)
 		local out = {}
 		for hex, name in pairs(map) do
@@ -140,7 +164,7 @@ local function Palette()
 	palette = { text = list(TEXT_HEX), sign = list(SIGN_HEX), lit = set(LIT_HEX), keep = set(KEEP_HEX),
 		zoomKeep = set(ZOOM_KEEP_HEX) }
 	-- Colors set as they are, not through its look: the game's gold (GameFontNormal, the "Show me"
-	-- words, Nav.lua:885), white (a sign under the mouse, Ui.lua:184), a wrong room code's edge
+	-- words, Nav.lua:1035), white (a sign under the mouse, Ui.lua:573), a wrong room code's edge
 	-- (Room.lua:526).
 	palette.text[#palette.text + 1] = { 1, 0.82, 0, "VALUE" }
 	palette.sign[#palette.sign + 1] = { 1, 1, 1, "VALUE" }
@@ -277,7 +301,32 @@ local function Edge(t)
 	EdgeColor(t, 0, 0, 0)
 end
 
--- The zoom range (U.Zoom's run and mix, Ui.lua:505-506): its gold in the accent, alphas kept.
+-- A rounded edge (since 1.1.2: Ui.lua Nine, :263-297, nine pieces of its isle_edge or isle_box_edge
+-- picture, tinted by SetVertexColor and tinted again on hover and focus, U.Skin / U.Isle, :299-343):
+-- the picture kept, its tint as EdgeColor's.
+local function EdgePieceColor(self, r, g, b)
+	if busy or type(r) ~= "number" then return end
+	local p = Palette()
+	busy = true
+	if Match(p.lit, r, g, b) then
+		local ar, ag, ab = ns.AccentOf(KEY)
+		self:SetVertexColor(ar, ag, ab, 1)
+		accented[self] = function(tex) local cr, cg, cb = ns.AccentOf(KEY) tex:SetVertexColor(cr, cg, cb, 1) end
+	elseif not Match(p.keep, r, g, b) then
+		self:SetVertexColor(1, 1, 1, 0.12)
+		accented[self] = nil
+	end
+	busy = false
+end
+
+local function EdgePiece(t)
+	if edged[t] then return end
+	edged[t] = true
+	ns.HookOnce(t, "SetVertexColor", EdgePieceColor, KEY)
+	EdgePieceColor(t, t:GetVertexColor())
+end
+
+-- The zoom range (U.Zoom's run and mix, Ui.lua:899-904): its gold in the accent, alphas kept.
 local function ZoomGradient(self, orient, from, to)
 	if busy or type(from) ~= "table" or type(to) ~= "table" then return end
 	local r, g, b = from.r, from.g, from.b
@@ -298,6 +347,9 @@ local function FileKind(tex)
 	if not FILES then
 		FILES = ns.FileIDs({
 			[PATH .. "signs.blp"] = "sign", [WHITE] = "white",
+			-- Its rounded grounds and edges (since 1.1.2, Ui.lua:263): its own drawing, not pictures.
+			[PATH .. "isle_fill.blp"] = "isle", [PATH .. "isle_edge.blp"] = "isle", [PATH .. "isle_shadow.blp"] = "isle",
+			[PATH .. "isle_box_fill.blp"] = "isle", [PATH .. "isle_box_red.blp"] = "isle", [PATH .. "isle_box_edge.blp"] = "isle",
 			["Interface\\Buttons\\UI-OptionsButton"] = "gear", ["Interface\\Minimap\\MiniMap-TrackingBorder"] = "ring",
 			["Interface\\Minimap\\UI-Minimap-Background"] = "ground", ["Interface\\Minimap\\MinimapArrow"] = "arrow",
 		})
@@ -335,6 +387,7 @@ local function Layer(tex)
 end
 
 local function IsTexture(r) return Usable(r) and r:GetObjectType() == "Texture" end
+local function IsIsle(r) return FileKind(r) == "isle" end
 
 local done = setmetatable({}, { __mode = "k" })   -- region or frame -> dressed
 local skip = setmetatable({}, { __mode = "k" })   -- Daylight UI's own frames inside its windows
@@ -379,8 +432,8 @@ local function Controls(ctx) return not ctx.quiet and ns.Controls(KEY) and ns.Ki
 -- Its pieces
 -- ---------------------------------------------------------------------------------------------
 
--- U.Panel (Ui.lua:921-941): solid and gradient ground, an edge frame above it (dark outline, bronze
--- edge, gold corners).
+-- U.Panel (Ui.lua:1356-1388): its ground (BACKGROUND -8; before 1.1.2 a solid and a gradient), an
+-- edge frame above it (its edge, gold corners).
 local function Panel(f, ctx)
 	local e = rawget(f, "edge")
 	for _, r in ipairs({ f:GetRegions() }) do
@@ -405,7 +458,7 @@ local function Panel(f, ctx)
 	if not ctx.quiet then Shell(f) end
 end
 
--- U.TitleBar (Ui.lua:950-972).
+-- U.TitleBar (Ui.lua:1423-1451).
 local function TitleBar(bar, ctx)
 	done[bar] = true
 	for _, r in ipairs({ bar:GetRegions() }) do
@@ -417,23 +470,35 @@ local function TitleBar(bar, ctx)
 	local x = rawget(bar, "x")
 	if Usable(x) and Controls(ctx) then
 		done[x] = true
+		-- (Since 1.1.2 its X is drawn by U.PlainButtonSkin, Ui.lua:521-551: a red rounded box in a
+		-- frame of its own inside the button, a highlight edge and the cross; all off for Daylight UI's.)
+		for _, r in ipairs({ x:GetRegions() }) do
+			if IsTexture(r) then Kill(r) end
+		end
+		for _, c in ipairs({ x:GetChildren() }) do
+			done[c] = true
+			for _, r in ipairs({ c:GetRegions() }) do
+				if IsTexture(r) then Kill(r) end
+			end
+		end
 		local had = Held(x)
 		ns.Kit.Close(x)
 		MarkNew(x, had)
 	end
 end
 
--- Its art on a button (ground, edges) off, for Daylight UI's button look.
+-- Its art on a button (ground, edges; since 1.1.2 a rounded box, U.Skin, Ui.lua:337-343) off, for
+-- Daylight UI's button look.
 local function Bare(b)
 	for _, r in ipairs({ b:GetRegions() }) do
 		if IsTexture(r) and not done[r] and Fill(r) then
 			local layer = Layer(r)
-			if layer == "BACKGROUND" or (layer == "BORDER" and Thin(r)) then Kill(r) end
+			if layer == "BACKGROUND" or (layer == "BORDER" and (Thin(r) or IsIsle(r))) then Kill(r) end
 		end
 	end
 end
 
--- U.Drop's list, made on its first opening (Ui.lua:650-655), parented to the settings window.
+-- U.Drop's list, made on its first opening (Ui.lua:1081-1087), parented to the settings window.
 local Walk, Dress
 local function DropList(f, ctx)
 	local ok, pop = pcall(f.pop)
@@ -446,7 +511,7 @@ local function DropList(f, ctx)
 	Walk(pop, ctx, 1)
 end
 
--- U.Button (Ui.lua:199-255) and U.Drop (:630-689).
+-- U.Button (Ui.lua:589-673) and U.Drop (:1060-1121).
 local function Button(b, ctx)
 	done[b] = true
 	if Controls(ctx) then
@@ -462,7 +527,7 @@ local function Button(b, ctx)
 	end
 end
 
--- U.IconButton (Ui.lua:257-280); the title bar's X is TitleBar's.
+-- U.IconButton (Ui.lua:675-702); the title bar's X is TitleBar's.
 local function IconButton(b, ctx)
 	done[b] = true
 	if type(rawget(b, "edge")) == "table" and Controls(ctx) then
@@ -474,7 +539,7 @@ local function IconButton(b, ctx)
 	Sign(b.sign)
 end
 
--- U.Check (Ui.lua:282-308).
+-- U.Check (Ui.lua:704-729).
 local function Check(b)
 	done[b] = true
 	for _, r in ipairs({ b:GetRegions() }) do
@@ -483,6 +548,12 @@ local function Check(b)
 			if FileKind(r) == "sign" then
 				done[r] = true
 				Sign(r, true)
+			elseif layer == "BACKGROUND" and IsIsle(r) then
+				done[r] = true
+				r:SetVertexColor(0, 0, 0, 0.35)
+			elseif layer == "BORDER" and IsIsle(r) then
+				done[r] = true
+				EdgePiece(r)
 			elseif layer == "BACKGROUND" and Fill(r) then
 				done[r] = true
 				r:SetColorTexture(0, 0, 0, 0.35)
@@ -495,15 +566,15 @@ local function Check(b)
 	end
 end
 
--- U.Slider (Ui.lua:310-401): a track frame beside the Slider.
+-- U.Slider (Ui.lua:731-836): a track frame beside the Slider.
 local function Slider(f)
 	done[f] = true
 	local val = rawget(f, "val")
-	local look = "gold"
+	local tone = "gold"
 	if Usable(val) then
 		local r, g, b = val:GetTextColor()
 		local hit = Match(Palette().keep, r, g, b)
-		if hit then look = "blue" elseif Match(Palette().text, r, g, b) == "LABEL" then look = "small" end
+		if hit then tone = "blue" elseif Match(Palette().text, r, g, b) == "LABEL" then tone = "small" end
 	end
 	for _, track in ipairs({ f:GetChildren() }) do
 		if track ~= f.slider and track:GetObjectType() == "Frame" then
@@ -516,9 +587,9 @@ local function Slider(f)
 						r:SetColorTexture(1, 1, 1, 0.08)
 					elseif layer == "BORDER" then
 						Hairline(r, 0.12)
-					elseif layer == "ARTWORK" and look ~= "blue" then
+					elseif layer == "ARTWORK" and tone ~= "blue" then
 						done[r] = true
-						local alpha = sub >= 1 and 0.55 or (look == "small" and 0.7 or 1)
+						local alpha = sub >= 1 and 0.55 or (tone == "small" and 0.7 or 1)
 						Accent(r, function(tex) ns.FillAccent(tex, alpha, "HORIZONTAL", KEY) end)
 					elseif layer == "OVERLAY" then
 						Hairline(r, 0.3)
@@ -534,7 +605,7 @@ local function Slider(f)
 	end
 end
 
--- U.Zoom (Ui.lua:459-569): a Slider drawn on itself.
+-- U.Zoom (Ui.lua:884-994): a Slider drawn on itself.
 local function Zoom(s)
 	done[s] = true
 	local th = s.GetThumbTexture and s:GetThumbTexture()
@@ -560,7 +631,7 @@ local function Zoom(s)
 			local a = big and 1 or 0.34
 			for _, t in ipairs({ s:GetRegions() }) do
 				if IsTexture(t) and t ~= th and Layer(t) == "BORDER" then
-					-- (The run is always shown; the mixed band, Ui.lua:518, only for a mixed range.)
+					-- (The run is always shown; the mixed band, Ui.lua:902, only for a mixed range.)
 					local a1, a2 = a, a
 					if not t:IsShown() then a1, a2 = a * 0.25, a * 0.6 end
 					Accent(t, function(tex)
@@ -574,19 +645,37 @@ local function Zoom(s)
 	end
 end
 
--- U.Scroll (Ui.lua:571-620): its bar is a Slider of its own (uwSkip).
+-- U.Scroll (Ui.lua:996-1050): its bar is a Slider of its own (uwSkip). Since 1.1.2 the bar is a
+-- rounded track (U.Isle) and its thumb rounded pieces (Nine, ARTWORK) on the client's thumb, which
+-- it leaves clear (:1014-1016).
 local function Scroll(s)
 	done[s] = true
 	for _, bar in ipairs({ s:GetChildren() }) do
 		if bar:GetObjectType() == "Slider" and rawget(bar, "uwSkip") and not done[bar] then
 			done[bar] = true
+			local th = bar.GetThumbTexture and bar:GetThumbTexture()
+			local rounded = false
 			for _, r in ipairs({ bar:GetRegions() }) do
-				if IsTexture(r) and not done[r] and Layer(r) == "BACKGROUND" and Fill(r) then
-					done[r] = true
-					r:SetColorTexture(1, 1, 1, 0.04)
+				if IsTexture(r) and not done[r] and r ~= th then
+					local layer = Layer(r)
+					if IsIsle(r) then
+						done[r] = true
+						if layer == "BACKGROUND" then
+							r:SetVertexColor(1, 1, 1, 0.04)
+						elseif layer == "BORDER" then
+							EdgePiece(r)
+						elseif layer == "ARTWORK" then
+							rounded = true
+							local cr, cg, cb = Ink("TEXT")
+							r:SetVertexColor(cr, cg, cb, 0.45)
+						end
+					elseif layer == "BACKGROUND" and Fill(r) then
+						done[r] = true
+						r:SetColorTexture(1, 1, 1, 0.04)
+					end
 				end
 			end
-			local th = bar.GetThumbTexture and bar:GetThumbTexture()
+			if rounded then th = nil end
 			if IsTexture(th) then
 				done[th] = true
 				local r, g, b = Ink("TEXT")
@@ -596,7 +685,7 @@ local function Scroll(s)
 	end
 end
 
--- U.Lit (Ui.lua:759-777): a row's hover and search-hit washes.
+-- U.Lit (Ui.lua:1192-1210): a row's hover and search-hit washes.
 local function Lit(row)
 	local hover, found = rawget(row, "hover"), rawget(row, "found")
 	if IsTexture(hover) and not done[hover] then
@@ -609,7 +698,7 @@ local function Lit(row)
 	end
 end
 
--- The settings rail's tabs (Options.lua:288-317): the picked one's wash and bar in the accent.
+-- The settings rail's tabs (Options.lua:448-493): the picked one's wash and bar in the accent.
 local function RailTab(b, ctx)
 	done[b] = true
 	local sel, bar = rawget(b, "sel"), rawget(b, "bar")
@@ -646,7 +735,13 @@ local function Region(r, ctx)
 	end
 	if not Fill(r) then return end
 	local layer = Layer(r)
-	if layer == "HIGHLIGHT" then
+	-- (A rounded edge, Ui.lua Nine: a card's, a box's, a hover's.)
+	if IsIsle(r) and (layer == "BORDER" or layer == "HIGHLIGHT") then
+		done[r] = true
+		EdgePiece(r)
+	elseif IsIsle(r) then
+		return
+	elseif layer == "HIGHLIGHT" then
 		done[r] = true
 		r:SetColorTexture(1, 1, 1, 0.06)
 		r:SetVertexColor(1, 1, 1, 1)
@@ -678,7 +773,7 @@ local function Frame(f, ctx)
 		elseif IsTexture(rawget(f, "sel")) and IsTexture(rawget(f, "bar")) then
 			RailTab(f, ctx)
 		elseif Usable(rawget(f, "Left")) and Usable(rawget(f, "Middle")) and Usable(rawget(f, "Right")) and Controls(ctx) then
-			-- (The game's UIPanelButtonTemplate: the Gamepad UI's quest page, Quests.lua:584.)
+			-- (The game's UIPanelButtonTemplate: the Gamepad UI's quest page, Quests.lua:608.)
 			done[f] = true
 			local had = Held(f)
 			ns.Kit.Button(f)
@@ -733,7 +828,7 @@ local function Shown(self)
 end
 
 Dress = function(root)
-	if not Usable(root) or not ns.Enabled(KEY) then return end
+	if not Usable(root) or not ns.Enabled(KEY) or GameArt() then return end
 	local quiet = UnderMap(root)
 	roots[root] = true
 	Walk(root, { root = root, quiet = quiet }, 0)
@@ -742,10 +837,15 @@ Dress = function(root)
 	ns.ScriptOnce(root, "OnShow", Shown, KEY)
 end
 
--- The map's frame (Window.lua Backing, :19-30): a ground and five shadow steps, all BACKGROUND.
+-- What is drawn now: a look taken again hides what it drew before (U.TakeLook, Ui.lua:139).
+local function Showing(r) return r.IsShown == nil or r:IsShown() end
+
+-- The map's frame (Window.lua Backing, :25-32): since 1.1.2 one ground, kept as f.backing (made again
+-- with the look); before, a ground and five shadow steps, all BACKGROUND.
 local BACKING_SUBS = { [0] = true, [-7] = true, [-6] = true, [-5] = true, [-4] = true, [-3] = true }
 local function IsBacking(f)
 	if f:GetObjectType() ~= "Frame" then return false end
+	if IsTexture(rawget(f, "backing")) then return true end
 	local n = 0
 	for _, r in ipairs({ f:GetRegions() }) do
 		if not IsTexture(r) then return false end
@@ -760,14 +860,15 @@ local function Backing(f)
 	done[f] = true
 	for _, r in ipairs({ f:GetRegions() }) do
 		local _, sub = Layer(r)
-		if sub == 0 then
+		if sub == 0 and Showing(r) then
 			done[r] = true
 			ns.PaintBack(r, 0.95)
 		end
 	end
 end
 
--- Its title and coordinates strips (TitleArt / FootArt, Window.lua:31-48): a ground and a rule.
+-- Its title and coordinates strips (TitleArt / FootArt, Window.lua:100-116): a ground (since 1.1.2
+-- four rounded pieces, U.BarGround, Ui.lua:346-386) and a rule.
 local function Strip(f, colorOnly)
 	done[f] = true
 	for _, r in ipairs({ f:GetRegions() }) do
@@ -791,15 +892,24 @@ local function Strip(f, colorOnly)
 end
 
 local function IsStrip(f)
-	local tex, text = 0, 0
+	local tex, text, isle = 0, 0, 0
 	for _, r in ipairs({ f:GetRegions() }) do
 		local kind = r:GetObjectType()
-		if kind == "Texture" then tex = tex + 1 elseif kind == "FontString" then text = text + 1 else return false end
+		-- (One not shown: left before a look was taken again.)
+		local shown = Showing(r)
+		if shown and kind == "Texture" then
+			tex = tex + 1
+			if Layer(r) == "BACKGROUND" and IsIsle(r) then isle = isle + 1 end
+		elseif shown and kind == "FontString" then
+			text = text + 1
+		elseif shown then
+			return false
+		end
 	end
-	return tex == 2, text
+	return tex == 2 or (isle >= 1 and tex == isle + 1), text
 end
 
--- The resize grip (Window.lua:218-245): three strokes, set again on enter and leave.
+-- The resize grip (Window.lua:906-935): three strokes, set again on enter and leave.
 local function GripColor(self, r, g, _, a)
 	if busy or type(r) ~= "number" then return end
 	busy = true
@@ -825,13 +935,16 @@ end
 local function IsGrip(f)
 	local lines = 0
 	for _, r in ipairs({ f:GetRegions() }) do
-		if r:GetObjectType() ~= "Line" then return false end
-		lines = lines + 1
+		if Showing(r) then
+			if r:GetObjectType() ~= "Line" then return false end
+			lines = lines + 1
+		end
 	end
 	return lines == 3
 end
 
--- The settings gear (Options.lua:461-479): ring off, its round ground under the icon.
+-- The settings gear before 1.1.2 (Options.lua 1.1.1:461-479): ring off, its round ground under the
+-- icon. (Since 1.1.2 it is one of its round map buttons, U.MapButton, left as drawn like the others.)
 local function Gear(b)
 	local icon, ring, ground
 	for _, r in ipairs({ b:GetRegions() }) do
@@ -850,7 +963,7 @@ local function Gear(b)
 	return true
 end
 
--- The "Show me" pill (Nav.lua:838-890): its edge set again on enter and leave.
+-- The "Show me" pill (Nav.lua:976-1037): its edge set again on enter and leave.
 local function PillEdge(self, r, g, _, a)
 	if busy or type(r) ~= "number" then return end
 	busy = true
@@ -889,10 +1002,28 @@ local function Pill(b)
 	end
 end
 
+-- A look taken again draws the map's frame anew on the same frames (U.Paint, Ui.lua:112-125):
+-- those are looked over again.
+local function Again(f, was)
+	if look == was then return was end
+	if was ~= nil and f then
+		done[f] = nil
+		for _, c in ipairs({ f:GetChildren() }) do
+			done[c] = nil
+			for _, cc in ipairs({ c:GetChildren() }) do done[cc] = nil end
+		end
+	end
+	return look
+end
+
 -- The world map's chrome: only UnrealWorld's own frames, only their colors.
+local chromeLook
 local function Chrome()
 	local map = _G.WorldMapFrame
 	if not Usable(map) or not Api() then return end
+	ReadLook()
+	chromeLook = Again(map, chromeLook)
+	if look == "forever" then return end
 	for _, c in ipairs({ map:GetChildren() }) do
 		if Usable(c) and not done[c] then
 			local kind = c:GetObjectType()
@@ -921,9 +1052,13 @@ local function Chrome()
 	end
 end
 
--- The Gamepad UI's map window (Window.lua:767-828): the map's frame on a window of its own.
+-- The Gamepad UI's map window (Window.lua:1015-1070): the map's frame on a window of its own.
+local padLook
 local function PadBack(pad)
 	if not Usable(pad) or not ns.Enabled(KEY) then return end
+	ReadLook()
+	padLook = Again(pad, padLook)
+	if look == "forever" then return end
 	if not done[pad] then Backing(pad) end
 	local title, foot = rawget(pad, "title"), rawget(pad, "foot")
 	if Usable(title) and not done[title] then Strip(title) end
@@ -938,12 +1073,20 @@ local TIPS = { "UnrealWorldExitTip", "UnrealWorldPoiTip", "UnrealWorldShipTip", 
 	"UnrealWorldQuestTip", "UnrealWorldPadTip", "UnrealWorldPadMarkTip" }
 
 local mapOwner = {}
+-- Its windows by name, for when they are made again: a look taken again with no reload (since 1.1.2,
+-- U.TakeLook, Ui.lua:127-143) puts each window away (U.Away) and makes it anew under the same name
+-- (Options.lua:598-620), after its watch (once) has found the first one.
+local AGAIN = {}
 
 ns.Pack(KEY, "UnrealWorld", function()
 	if not Api() then return end
-	for _, name in ipairs(WINDOWS) do ns.Watch(KEY, name, Dress) end
+	for _, name in ipairs(WINDOWS) do
+		ns.Watch(KEY, name, Dress)
+		AGAIN[name] = { fn = Dress }
+	end
 	for _, name in ipairs(TIPS) do ns.Watch(KEY, name, function(tip) ns.SkinTip(tip) end) end
 	ns.Watch(KEY, "UnrealWorldPadBack", PadBack)
+	AGAIN.UnrealWorldPadBack = { fn = PadBack }
 	ns.Watch(KEY, "UnrealWorldPadQuest", function(box)
 		if not box.SetBackdropBorderColor then return end
 		Accent(box, function(f) local ar, ag, ab = ns.AccentOf(KEY) f:SetBackdropBorderColor(ar, ag, ab, 1) end)
@@ -952,7 +1095,12 @@ ns.Pack(KEY, "UnrealWorld", function()
 	-- rail, /uwf; a dropdown's list) or a room's row (by name, made as people come): that window
 	-- once more on the next frame. (A table lookup: this runs for every frame made.)
 	ns.OnFrameMade(function(_, name, parent)
-		if parent ~= nil and roots[parent] then
+		local again = name ~= nil and AGAIN[name]
+		if again then
+			-- (Made now, filled right after: looked at on the next frame, as the first time. Dressing
+			-- is kept once per piece, so the first one, also found by its watch, isn't done twice.)
+			ns.Queue(again, function() local f = _G[name] if f then again.fn(f) end end, KEY)
+		elseif parent ~= nil and roots[parent] then
 			ns.Queue(parent, function() Dress(parent) end, KEY)
 		elseif type(name) == "string" and string.find(name, "^UnrealWorldRoom[RC]") then
 			local room = _G.UnrealWorldRoom
