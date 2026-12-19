@@ -41,4 +41,14 @@ check("2. an addon loading, a click, a window made: still no walk", calls == 0, 
 ns.AutoAddons()
 RunTimers(1)
 check("3. the list opened: the walk runs", calls > 0, calls)
+-- 4. An addon found in an earlier session, loaded, no window of it seen yet: /skinsauto names it.
+local auto = ns.AutoAddons
+ns.AutoAddons = function()
+	local list = auto()
+	list[#list + 1] = { folder = "KnownFromBefore", label = "Known From Before", windows = 0 }
+	return list
+end
+local ran, err = pcall(SlashCmdList.DAYLIGHTSKINSAUTO)
+ns.AutoAddons = auto
+check("4. /skinsauto with an addon known from before: no error", ran, err)
 return finish()

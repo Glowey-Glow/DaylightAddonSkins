@@ -1054,9 +1054,12 @@ end
 
 -- The Gamepad UI's map window (Window.lua:1015-1070): the map's frame on a window of its own.
 local padLook
-local function PadBack(pad)
+local PadBack
+function PadBack(pad)
 	if not Usable(pad) or not ns.Enabled(KEY) then return end
 	ReadLook()
+	-- (Kept by UnrealWorld for the session and drawn anew on a new look: looked over as it opens.)
+	ns.ScriptOnce(pad, "OnShow", function(f) ns.Queue(f, function() PadBack(f) end, KEY) end, KEY)
 	padLook = Again(pad, padLook)
 	if look == "forever" then return end
 	if not done[pad] then Backing(pad) end
@@ -1100,6 +1103,9 @@ ns.Pack(KEY, "UnrealWorld", function()
 			-- (Made now, filled right after: looked at on the next frame, as the first time. Dressing
 			-- is kept once per piece, so the first one, also found by its watch, isn't done twice.)
 			ns.Queue(again, function() local f = _G[name] if f then again.fn(f) end end, KEY)
+			-- (Its windows made again can mean a new look: the Gamepad UI's, if up, isn't made again.)
+			local pad = _G.UnrealWorldPadBack
+			if pad and name ~= "UnrealWorldPadBack" then ns.Queue(pad, function() PadBack(pad) end, KEY) end
 		elseif parent ~= nil and roots[parent] then
 			ns.Queue(parent, function() Dress(parent) end, KEY)
 		elseif type(name) == "string" and string.find(name, "^UnrealWorldRoom[RC]") then

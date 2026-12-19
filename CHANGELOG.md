@@ -6,6 +6,8 @@
 - Auto Skinner: no longer looks through every window at login while all its switches are off; it looks once a switch is on or its list on All Windows is opened.
 - LayerSwap: the Layer button on the minimap keeps reading the layer as long as LayerSwap does: after a landing, its panel opening or a click on the button, not only after a zone change.
 - Look and Feel: Daylight UI's own look settings on the General tab are saved through Daylight UI's settings, as its own options save them.
+- Auto Skinner: /skinsauto no longer errors while an addon found in an earlier session hasn't opened a window yet.
+- UnrealWorld 1.1.2: the Gamepad UI's map window keeps the Daylight UI look too when UnrealWorld's look is switched.
 
 ## 1.25.1
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).

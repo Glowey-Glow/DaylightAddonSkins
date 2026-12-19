@@ -611,7 +611,9 @@ SlashCmdList.DAYLIGHTSKINSAUTO = function()
 	print("|cffa335eeAddon Skins|r: " .. string.format(L["%d other addons with windows found."], #list))
 	for _, a in ipairs(list) do
 		local names = {}
-		for frame in pairs(found[a.folder].windows) do
+		-- (One known from an earlier session has no windows found yet: its name alone.)
+		local e = found[a.folder]
+		for frame in pairs(e and e.windows or {}) do
 			local name = Call(frame, "GetName")
 			local how = (IsMenu(frame) and " (menu)") or (Templated(frame) and "") or " (backdrop)"
 			names[#names + 1] = (type(name) == "string" and name or "?") .. how

@@ -495,6 +495,35 @@ do
 	check("9. no script hooked on a frame under the map", #under == 0, table.concat(under, ","))
 end
 
+-- ---- 10a. the Gamepad UI's map window: one frame for the session, drawn anew on a new look ----
+local PadShow, PadGround, PadBar
+do
+	local f = assert(io.open(UW .. "Window.lua", "rb"))
+	local src = f:read("*a")
+	f:close()
+	src = src:sub(1, (src:find("\nlocal kept = {}", 1, true))) .. "\nreturn Backing, TitleArt, FootArt\n"
+	local Backing, TitleArt, FootArt = Load("Window.lua", src)
+	-- (As ns.PadWindow makes it, Window.lua:1015-1072.)
+	local pad = CreateFrame("Frame", "UnrealWorldPadBack", UIParent)
+	pad:Hide()
+	U.Paint(pad, Backing)
+	pad.title = CreateFrame("Frame", nil, pad)
+	U.Paint(pad.title, TitleArt)
+	pad.foot = CreateFrame("Frame", nil, pad)
+	U.Paint(pad.foot, FootArt)
+	function PadShow() pad:Show() RunTimers(0.2) end
+	function PadGround() return Same(rawget(pad.backing, "__ctex"), ns.BackColor()) end
+	function PadBar()
+		for _, r in ipairs({ pad.title:GetRegions() }) do
+			if r:GetObjectType() == "Texture" and rawget(r, "__layer") == "BACKGROUND" and r:IsShown()
+				and not Same(rawget(r, "__ctex"), ns.BackColor()) then return false end
+		end
+		return true
+	end
+	PadShow()
+	check("10a. the Gamepad UI's map window: Daylight UI's window color", PadGround() and PadBar())
+end
+
 -- ---- 10. its black look, taken with no reload (since 1.1.2: U.UseLook, Ui.lua:127-147) ----
 -- Its black look swaps some colors outright (Ui.lua BLACK: its cream ink f1e6cf is dcdcdc there),
 -- so the pack's palette must be the black one's, read again as its window opens.
@@ -504,6 +533,14 @@ check("10. UnrealWorld took its black look", tookBlack and U.Look() == "black", 
 uw.ToggleOptions()
 Advance(0.2)
 RunTimers(0.1)
+check("10. the Gamepad UI's map window, up all along: still Daylight UI's, its title strip too", PadGround() and PadBar())
+U.UseLook("warm") RunTimers(0.2)
+check("10. ... and through a look whose ground is another color, its settings open", PadGround() and PadBar())
+U.UseLook("black") RunTimers(0.2)
+_G.UnrealWorldPadBack:Hide()
+U.UseLook("warm") RunTimers(0.1) PadShow()
+check("10. ... and opened after a look taken while it was hidden", U.Look() ~= "black" and PadGround() and PadBar(), U.Look())
+U.UseLook("black") RunTimers(0.1)
 local dark = _G.UnrealWorldSettings
 check("10. its settings window made again: Daylight UI's shell", dark ~= panel and ShellOf(dark) ~= nil)
 local drop2 = Find(dark, function(f) return type(rawget(f, "toggle")) == "function" and type(rawget(f, "pop")) == "function" end)
