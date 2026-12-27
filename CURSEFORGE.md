@@ -6,9 +6,14 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.25.1
-- **Newer Version Alert:** the renamed update notice switch turns back on after being turned off.
-- **Welcome, Tours and What's New:** wait until a fight or another guide is over, with no timer.
+## New in 1.25.2
+- **UnrealWorld 1.1.2:** its new boxes, scroll bars, map frame and title strips are in the Daylight UI look again, and its windows keep it when UnrealWorld's look is switched. Its "Like the game" look stays as UnrealWorld draws it.
+- **Polestar:** the guide window's background opacity follows its slider again, and switching profiles no longer carries over the docked window's position and width.
+- **Polestar Profiles:** what is handed to Daylight UI is remembered for each profile, so each gets its own settings back.
+- **Dungeon Journal with OpenMap:** outside a dungeon, a click on a dungeon entrance on the world map shows the journal's map again.
+- **LayerSwap:** the minimap's Layer button also reads the layer after a landing, its panel opening or a click, not only after a zone change.
+- **Start Tour:** pressed in a fight or behind another guide, the What's New tour starts afterward, for ten minutes at most.
+- **Settings Pages:** on Daylight UI 3.0.1 and later, every Addon Skins page shows again under Plugins > Addon Skins, also with other Glowey's addons installed.
 
 ## Addons it skins
 

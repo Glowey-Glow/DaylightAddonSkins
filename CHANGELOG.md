@@ -1,6 +1,6 @@
 # Addon Skins (DaylightUI Plugin)
 
-## Unreleased
+## 1.25.2
 - UnrealWorld 1.1.2: its new rounded boxes, close X, checkbox edges, scroll bars, map frame and title strips are in the Daylight UI look again, in its Warm and Neutral Black looks.
 - UnrealWorld 1.1.2: its windows keep the Daylight UI look when its look is switched without a reload. Its new "Like the game" look is left as UnrealWorld draws it.
 - Auto Skinner: no longer looks through every window at login while all its switches are off; it looks once a switch is on or its list on All Windows is opened.
@@ -8,6 +8,17 @@
 - Look and Feel: Daylight UI's own look settings on the General tab are saved through Daylight UI's settings, as its own options save them.
 - Auto Skinner: /skinsauto no longer errors while an addon found in an earlier session hasn't opened a window yet.
 - UnrealWorld 1.1.2: the Gamepad UI's map window keeps the Daylight UI look too when UnrealWorld's look is switched.
+- Dungeon Journal with OpenMap: outside a dungeon, a click on the journal's dungeon entrance on the world map shows its map again. The journal's map steps aside only while OpenMap's dungeon view is up.
+- Polestar: the guide window's background opacity changes with its slider again, without a reload.
+- Polestar docked at the quest tracker: switching Polestar profiles no longer saves the old profile's window position and width into the new one.
+- Polestar: what is handed to Daylight UI (sell junk, auto repair and the like) is remembered for each Polestar profile, so each gets its own settings back. What was remembered before is copied to every existing profile once, so giving a feature back can also turn it on in a profile where it was off. A profile copied from another takes over what is remembered for that one.
+- Game windows: a Daylight UI profile that had the old "Game windows" switch off gets every game window's switch turned off once, at its first login. Before, only the first profile did.
+- Welcome and What's New: they wait while Daylight UI's question box is up. Start Tour, pressed in a fight or while another guide or that box is up, now starts the tour afterward, for ten minutes at most, and a chat line says it waits. Before, the tour never came.
+- Welcome: a fight no longer answers it in Daylight UI's setup window. Before, once the fight ended, it counted as declined and its buttons did nothing.
+- Settings pages: on Daylight UI 3.0.1 and later, with another of Glowey's plugins on, every Addon Skins page shows again in its own Addon Skins section (it showed one overview row, with an empty "Glowey's" entry beside it).
+- Newer Version Alert: rewritten, with a new message format; releases before this one and this one no longer hear each other's version.
+- The Mastercraft notice now reads "Mastercraft will not be supported."
+- Shared code: GloweyLib 1.7.2.
 
 ## 1.25.1
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).

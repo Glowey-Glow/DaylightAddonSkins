@@ -3025,6 +3025,16 @@ me.On("SettingChanged", function(scope) if scope == ADDON then PaintTilesSoon() 
 -- ns.Handover(addon, { list = { { key = "x", label = "Loot feed", daylight = "Loot feed (Quality of
 --   Life)", ours = function() return DaylightUI's copy is on end, off = false }, ... },
 --   ready = function() end, get = function(key) end, set = function(key, value) end })
+-- Optional: scope = function() return name end, for an addon that keeps its settings per profile. What
+-- was taken is then kept per name (took["<addon>/<key>@<name>"]) and only given back under it; nil =
+-- not ready yet. With it, required: scopes = function() return { name, ... } end, every one there is,
+-- the one in use among them (else not ready yet): a record from before the names is copied to each
+-- that has none of its own, once, so each starts where the shared record had it. The pack calls
+-- ns.HandoverScopeChanged() when the name changes, and ns.HandoverScopeCopied(addon, from, to) when
+-- one was copied. Optional: renamed = function(old) return new end, the new name of a renamed one
+-- (nil: not renamed): what was kept under the old name then goes to the new one, in use or not.
+-- What was kept under any other name scopes() doesn't list is dropped.
+-- Accepted limit: after that copy to each, giving back can switch a setting on in a profile where the player had it off (no saved data tells the two apart).
 -- An entry with `switch` instead is a plain option of the pack's (look.<addon>.<switch>), not a
 -- conflict: not asked about, applied while that switch is on.
 -- An entry marked `gone` is one DaylightUI no longer does: never asked about or listed, only kept so
@@ -3063,12 +3073,40 @@ end
 local Hand = {}
 do
 	local OWNER = ADDON
-	local function Key(addon, key) return addon .. "/" .. tostring(key) end
+	-- (With a scope: "<addon>/<key>@<scope>". No item's key has an "@".)
+	local function Key(addon, key, scope)
+		local k = addon .. "/" .. tostring(key)
+		return scope and (k .. "@" .. scope) or k
+	end
+	-- Every scope there is, as a set, or nil when the pack can't say (an error in it is reported),
+	-- leaves out the one in use, or gives anything but a plain list of names: records are dropped by it.
+	local function Scopes(h, scope)
+		if type(h.scopes) ~= "function" then return nil end
+		local ok, all = xpcall(h.scopes, geterrorhandler())
+		if not ok or type(all) ~= "table" then return nil end
+		local exists, listed, held = {}, 0, 0
+		for _, name in ipairs(all) do
+			if type(name) ~= "string" then return nil end
+			exists[name] = true
+			listed = listed + 1
+		end
+		for _ in pairs(all) do held = held + 1 end
+		return listed == held and exists[scope] and exists or nil
+	end
+	-- Whether the records can be used now, and the scope they're under (nil: the pack names none).
+	-- A pack with scope() that has no answer yet, or whose scopes() has none with it, isn't ready:
+	-- nothing is taken, given or moved.
+	function Hand.Scope(h)
+		if type(h.scope) ~= "function" then return true end
+		local scope = h.scope()
+		if type(scope) ~= "string" or not Scopes(h, scope) then return false end
+		return true, scope
+	end
 	local failed
 	-- (One spec per pack definition and key: Define again only when the pack registered anew.)
 	local specs = setmetatable({}, { __mode = "k" })
-	local function Spec(addon, h, item)
-		local k = Key(addon, item.key)
+	local function Spec(addon, h, item, scope)
+		local k = Key(addon, item.key, scope)
 		local byKey = specs[h]
 		if not byKey then
 			byKey = {}
@@ -3097,27 +3135,94 @@ do
 		if err ~= nil then error(err, 0) end
 	end
 
+	-- The scope a name that is none now was renamed to, and how many renames away; nil when they lead
+	-- to none there is, or round in a loop. (A scope there is now is never a former name.)
+	local function Latest(h, name, exists)
+		local seen, steps = {}, 0
+		while not exists[name] do
+			if seen[name] or type(h.renamed) ~= "function" then return nil end
+			seen[name] = true
+			name, steps = h.renamed(name), steps + 1
+			if type(name) ~= "string" then return nil end
+		end
+		return name, steps
+	end
+	-- Every record under a name that is no scope now: moved to the scope it was renamed to, else
+	-- dropped (deleted: a new one of that name starts without it). `prefix` is "<addon>/<key>@", the
+	-- rest of a record's key is the whole name (which may hold an "@"). One still under the former
+	-- name is newer than any under the new one, which is then a deleted scope's of that name: it
+	-- takes its place. Of several for one scope, the fewest renames away, then by name. (An error in
+	-- renamed() ends it before anything is changed.)
+	local function Settle(took, prefix, h, exists)
+		local best, least, gone = {}, {}, {}
+		for k, rec in pairs(took) do
+			local old = type(k) == "string" and k:sub(1, #prefix) == prefix and k:sub(#prefix + 1)
+			if old and not exists[old] then
+				gone[#gone + 1] = k
+				local name, steps = Latest(h, old, exists)
+				if name and type(rec) == "table" then
+					local had = best[name]
+					if not had or steps < least[name] or (steps == least[name] and k < had) then
+						best[name], least[name] = k, steps
+					end
+				end
+			end
+		end
+		for name, k in pairs(best) do took[prefix .. name] = took[k] end
+		for _, k in ipairs(gone) do took[k] = nil end
+	end
+
 	-- Records kept the old way moved in, once per addon (an addon whose pack doesn't register
 	-- keeps its old ones, as before; Mastercraft's are deleted at login).
-	function Hand.Migrate(addon)
+	-- With a scope: first the records under a former name moved and a deleted scope's dropped, then a
+	-- record kept before without a scope copied to every scope that has none of its own, and dropped.
+	function Hand.Migrate(addon, h, scope)
 		local db = SV()
 		local old = type(db.handed) == "table" and db.handed[addon] or nil
-		if old == nil then return end
-		if type(old) == "table" then
-			for k, v in pairs(old) do ns.Handovers.Adopt(OWNER, Key(addon, k), v) end
+		if old ~= nil then
+			if type(old) == "table" then
+				for k, v in pairs(old) do ns.Handovers.Adopt(OWNER, Key(addon, k), v) end
+			end
+			db.handed[addon] = nil
+			if next(db.handed) == nil then db.handed = nil end
 		end
-		db.handed[addon] = nil
-		if next(db.handed) == nil then db.handed = nil end
+		local store = scope and ns.Handovers.Store(OWNER)
+		local exists = store and Scopes(h, scope)
+		if not exists then return end
+		local took = store.took
+		for _, item in ipairs(h.list) do
+			local from = Key(addon, item.key)
+			Settle(took, from .. "@", h, exists)
+			local rec = took[from]
+			if type(rec) == "table" then
+				for name in pairs(exists) do
+					local to = Key(addon, item.key, name)
+					if took[to] == nil then took[to] = { v = rec.v, at = rec.at } end
+				end
+				took[from] = nil
+			end
+		end
 	end
-	function Hand.Taken(addon, key) return (ns.Handovers.Taken(OWNER, Key(addon, key))) end
-	function Hand.Take(addon, h, item)
+	-- `to`'s settings were replaced by a copy of `from`'s: its records become exactly from's, none
+	-- where `from` has none.
+	function Hand.Copied(addon, h, from, to)
+		local store = ns.Handovers.Store(OWNER)
+		if not store then return end
+		local took = store.took
+		for _, item in ipairs(h.list) do
+			local rec = took[Key(addon, item.key, from)]
+			took[Key(addon, item.key, to)] = type(rec) == "table" and { v = rec.v, at = rec.at } or nil
+		end
+	end
+	function Hand.Taken(addon, key, scope) return (ns.Handovers.Taken(OWNER, Key(addon, key, scope))) end
+	function Hand.Take(addon, h, item, scope)
 		failed = nil
-		ns.Handovers.Take(OWNER, Spec(addon, h, item))
+		ns.Handovers.Take(OWNER, Spec(addon, h, item, scope))
 		Rethrow()
 	end
-	function Hand.Give(addon, h, item)
+	function Hand.Give(addon, h, item, scope)
 		failed = nil
-		ns.Handovers.Give(OWNER, Spec(addon, h, item))
+		ns.Handovers.Give(OWNER, Spec(addon, h, item, scope))
 		Rethrow()
 	end
 end
@@ -3138,7 +3243,9 @@ end
 
 local function ApplyHandover(addon, h, repair)
 	if type(h.ready) == "function" and not h.ready() then return false end
-	Hand.Migrate(addon)
+	local known, scope = Hand.Scope(h)
+	if not known then return false end
+	Hand.Migrate(addon, h, scope)
 	local asked = Asked(addon)
 	-- (The switch alone: a pack off after an error keeps the player's handover choices.)
 	local enabled = SwitchedOn(addon)
@@ -3155,16 +3262,16 @@ local function ApplyHandover(addon, h, repair)
 		local off = item.off
 		if off == nil then off = false end
 		if want then
-			if not Hand.Taken(addon, item.key) then
+			if not Hand.Taken(addon, item.key, scope) then
 				local cur = h.get(item.key)
-				if cur and cur ~= off then Hand.Take(addon, h, item) end
+				if cur and cur ~= off then Hand.Take(addon, h, item, scope) end
 			elseif repair then
 				-- (Once: before 1.5.0's fix these were left empty, and the addon read its default.)
 				local cur = h.get(item.key)
 				if cur and cur ~= off then h.set(item.key, off) end
 			end
-		elseif Hand.Taken(addon, item.key) then
-			Hand.Give(addon, h, item)
+		elseif Hand.Taken(addon, item.key, scope) then
+			Hand.Give(addon, h, item, scope)
 		end
 	end
 	return true
@@ -3196,6 +3303,23 @@ local function QueueHandovers()
 	if handQueued then return end
 	handQueued = true
 	C_Timer.After(0.3, ApplyAllHandovers)
+end
+-- For a pack with scope(): its scope changed (another profile), so the new one's settings are looked at.
+function ns.HandoverScopeChanged()
+	if ready then QueueHandovers() end
+end
+-- For a pack with scope(): `to` was just made or replaced as a copy of `from` (scope names). Called
+-- right after the copy, before either's settings change again; a second call does nothing more.
+function ns.HandoverScopeCopied(addon, from, to)
+	local h = handovers[addon]
+	if not h or type(from) ~= "string" or type(to) ~= "string" or from == to then return end
+	if type(h.ready) == "function" and not h.ready() then return end
+	local known, scope = Hand.Scope(h)
+	if not known or not scope then return end
+	-- (Renames and a record without a scope first, so `from` has what is its own.)
+	Hand.Migrate(addon, h, scope)
+	Hand.Copied(addon, h, from, to)
+	if ready then QueueHandovers() end
 end
 
 function ns.Handover(addon, def)
@@ -3321,15 +3445,22 @@ function ns.Conflicts(all)
 	local out = {}
 	for _, addon in ipairs(ns.order) do
 		local h = handovers[addon]
+		local known, scope = false, nil
 		if h and SwitchedOn(addon) and (type(h.ready) ~= "function" or h.ready()) then
+			-- (An error in the pack's scope() or renamed() is reported, and the pack left out as not ready.)
+			local ok
+			ok, known, scope = xpcall(Hand.Scope, geterrorhandler(), h)
+			known = ok and known
+			if known then known = xpcall(Hand.Migrate, geterrorhandler(), addon, h, scope) end
+		end
+		if known then
 			local asked = Asked(addon)
-			Hand.Migrate(addon)
 			for _, item in ipairs(h.list) do
 				if not item.switch and not item.gone then
 					local live = false
 					if Ours(item) then
 						local ok, cur = pcall(h.get, item.key)
-						live = Hand.Taken(addon, item.key) or (ok and cur and cur ~= item.off) and true or false
+						live = Hand.Taken(addon, item.key, scope) or (ok and cur and cur ~= item.off) and true or false
 					end
 					if live and (all or not asked[item.key]) then
 						out[#out + 1] = { addon = addon, item = item, daylight = not asked[item.key] or Chosen(addon, item) }

@@ -110,6 +110,10 @@ local function Copy(v)
 	return c
 end
 
+local function ReadHome(p)
+	state.home = { pos = Copy(p.GetStored and p.GetStored("ui.pos")), width = p.GetStored and p.GetStored("ui.width") }
+end
+
 -- (Put away and given back the way Daylight UI's watchdog accepts: Packs/RXPGuides.lua PutAway.)
 local function TrackerBack()
 	if not state.away then return end
@@ -243,8 +247,7 @@ local function Dock(f, t, mode)
 	local ground = N(UIParent:GetBottom(), 0) * N(UIParent:GetEffectiveScale(), 1)
 	if topAt - above - minH * px - below < ground then return false end
 	if not state.docked then
-		local p = P()
-		state.home = { pos = Copy(p.GetStored and p.GetStored("ui.pos")), width = p.GetStored and p.GetStored("ui.width") }
+		ReadHome(P())
 		state.docked = true
 	end
 	local widthChanged = not state.across or math.abs(state.across - across) >= 0.5 or state.fitW ~= fitW
@@ -401,6 +404,17 @@ ns.Pack(KEY, nil, function()
 		writing = false
 		Soon()
 	end)
+	-- Another Polestar profile in use, or its settings replaced or reset (SETTING_CHANGED "", or "ui"
+	-- for that section: Core/Profiles.lua changed, Core/Init.lua ResetSettings): the spot and width to
+	-- keep are the new settings' own, read before a drag can write over them.
+	if type(p.On) == "function" then
+		p.On("SETTING_CHANGED", function(path)
+			if (path == "" or path == "ui") and state.docked then
+				ReadHome(p)
+				Soon()
+			end
+		end)
+	end
 	HookWindow()
 	-- (Its window is made once Polestar's ready: hooked then.)
 	ns.OnFrameMade(function(_, name)

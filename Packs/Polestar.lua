@@ -183,6 +183,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local shelled = setmetatable({}, { __mode = "k" })   -- frame -> "on" | "bare"
+local shellAlpha = setmetatable({}, { __mode = "k" })   -- window -> the psBgAlpha its shell was laid on with
 local BARE = { noBorder = true, noBackground = true, noBevel = true }
 
 local function HideHouse(f)
@@ -270,8 +271,9 @@ local function Window(f)
 		return
 	end
 	HideHouse(f)
-	if shelled[f] ~= "on" then
-		shelled[f] = "on"
+	-- (Its own opacity, guideWindow.bgOpacity, comes with a repaint: laid on again when it changed.)
+	if shelled[f] ~= "on" or shellAlpha[f] ~= f.psBgAlpha then
+		shelled[f], shellAlpha[f] = "on", f.psBgAlpha
 		ns.Shell(f, { window = true, bgAlpha = f.psBgAlpha }, KEY)
 	end
 end
@@ -696,6 +698,36 @@ if type(P.Get) == "function" and type(P.Set) == "function" then
 	}
 	ns.Handover(KEY, {
 		ready = function() return type(_G.PolestarDB) == "table" end,
+		-- The Polestar profile the values belong to (its Core/Profiles.lua P.Active: PolestarDB.profileActive,
+		-- "Default" until it's set).
+		scope = function()
+			local db = _G.PolestarDB
+			if type(db) ~= "table" then return nil end
+			return type(db.profileActive) == "string" and db.profileActive or "Default"
+		end,
+		-- Every profile's name, the one in use included: its own P.List, else what that reads
+		-- (PolestarDB.profiles holds the others by name; a version without profiles has just the one).
+		scopes = function()
+			local db = _G.PolestarDB
+			if type(db) ~= "table" then return nil end
+			local list = type(P.Profiles) == "table" and P.Profiles.List
+			if type(list) == "function" then
+				local ok, names = pcall(list)
+				return ok and type(names) == "table" and names or nil
+			end
+			local active = type(db.profileActive) == "string" and db.profileActive or "Default"
+			local names = { active }
+			for name, t in pairs(type(db.profiles) == "table" and db.profiles or {}) do
+				if type(name) == "string" and type(t) == "table" and name ~= active then names[#names + 1] = name end
+			end
+			return names
+		end,
+		-- A renamed profile's new name (PolestarDB.profileRenamed, old name -> new name).
+		renamed = function(old)
+			local db = _G.PolestarDB
+			local names = type(db) == "table" and db.profileRenamed
+			return type(names) == "table" and names[old] or nil
+		end,
 		get = function(key) return P.Get(PATH[key]) end,
 		set = function(key, value) P.Set(PATH[key], value) end,
 		list = {
@@ -733,4 +765,33 @@ if type(P.Get) == "function" and type(P.Set) == "function" then
 			  ours = function() return has("QoL", "flightTimer") end },
 		},
 	})
+	-- Another profile picked, or one renamed (Core/Profiles.lua changed).
+	if type(P.On) == "function" and type(ns.HandoverScopeChanged) == "function" then
+		P.On("PROFILES_CHANGED", function() ns.HandoverScopeChanged() end)
+	end
+	-- A profile copied, or made from another: its settings are the other's now, so its records become
+	-- exactly the other's too, none where that has none (ns.HandoverScopeCopied).
+	-- Wrapped, not hooked: only their results say whether it was made and under which (cleaned) name.
+	-- Polestar's own code calls both through the table, and P.Copy to a new name goes through P.New.
+	-- PROFILES_CHANGED has fired inside them by then, but the pass it asks for runs 0.3 s later, and a
+	-- new profile is only switched to after P.New returns: the records are there before either.
+	local Profiles = P.Profiles
+	if type(Profiles) == "table" and type(Profiles.New) == "function" and type(Profiles.Copy) == "function"
+		and type(Profiles.Exists) == "function" then
+		local function Copied(from, to)
+			if type(ns.HandoverScopeCopied) == "function" then ns.Guard(ns.HandoverScopeCopied, KEY, from, to) end
+		end
+		local origNew, origCopy = Profiles.New, Profiles.Copy
+		Profiles.New = function(name, copyFrom)
+			local made, why = origNew(name, copyFrom)
+			if made and copyFrom ~= nil then Copied(copyFrom, made) end
+			return made, why
+		end
+		Profiles.Copy = function(from, to)
+			local replaced = from ~= to and Profiles.Exists(to)
+			local ok, why = origCopy(from, to)
+			if ok and replaced then Copied(from, to) end
+			return ok, why
+		end
+	end
 end

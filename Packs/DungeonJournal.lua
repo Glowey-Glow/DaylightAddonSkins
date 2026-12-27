@@ -1141,47 +1141,87 @@ ns.Pack(KEY, nil, function(Kit)
 			if ns.Enabled(KEY) and ns.Usable(strip) and strip:IsShown() then ns.Guard(SetStrip, strip, owner) end
 		end, KEY)
 	end
-	-- Inside a dungeon, both Dungeon Journal and OpenMap lay a dungeon map over the world map, one on
-	-- top of the other (its floor buttons, its "World Map" toggle and its boss icon size poking
-	-- through OpenMap's). The player picked OpenMap's (2026-11-12): while OpenMap is loaded, each
-	-- time the journal puts its overlay up it's taken back down at once (through its own
-	-- DetachWorldMapOverlay, so its map panel goes home to the journal), and its toggle and Scarlet
-	-- Monastery wing buttons are hidden. Its own setting is left as it is: without OpenMap its
-	-- overlay works as before.
-	-- Since OpenMap 0.8.10 OpenMap steps aside inside a dungeon Dungeon Journal knows (its #302), so
-	-- in a dungeon the journal's overlay stays (else there'd be no dungeon map at all); OpenMap's
-	-- map of a dungeon opened there (its view up) still wins.
+	-- Both Dungeon Journal and OpenMap lay a dungeon map over the world map, one on top of the other
+	-- (its floor buttons, its "World Map" toggle and its boss icon size poking through OpenMap's).
+	-- The player picked OpenMap's (2026-11-12): while OpenMap's dungeon view is up, each time the
+	-- journal puts its overlay up it's taken back down at once (through its own DetachWorldMapOverlay,
+	-- so its map panel goes home to the journal), and its toggle and Scarlet Monastery wing buttons
+	-- are hidden. Its own setting is left as it is.
+	-- While OpenMap's view isn't up the journal's overlay stays, in a dungeon (OpenMap steps aside
+	-- there since 0.8.10, its #302) and outside one: a left click on the journal's own entrance
+	-- marker shows only the journal's map (FDJ.PeekDungeonMap), nothing of OpenMap's.
 	if type(FDJ.RefreshWorldMapOverlay) == "function" and type(FDJ.DetachWorldMapOverlay) == "function" then
-		-- (Whether OpenMap is loaded is asked until it is, then kept: an addon loaded stays loaded.)
-		local openMap = false
 		local function hideWings(...)
 			for i = 1, select("#", ...) do
 				local child = select(i, ...)
 				if ns.Usable(child) and child.fdjWing then child:Hide() end
 			end
 		end
-		-- (Plain hooksecurefunc: not looks but the overlay handed to OpenMap, so it follows the
-		-- Skins module alone, not this pack's switch or its errors.)
-		hooksecurefunc(FDJ, "RefreshWorldMapOverlay", function()
-			if not ns.Enabled() then return end
-			if not openMap then
-				openMap = (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("OpenMap")) and true or false
-				if not openMap then return end
-			end
-			local inDungeon = IsInInstance and select(2, IsInInstance())
-			if (inDungeon == "party" or inDungeon == "raid") then
-				local view = _G.OpenMapDungeonView
-				if not (ns.Usable(view) and view:IsShown()) then return end
-			end
-			pcall(FDJ.DetachWorldMapOverlay)
+		local function viewUp()
+			local view = _G.OpenMapDungeonView
+			return ns.Usable(view) and view:IsShown()
+		end
+		-- (Its map panel is moved between frames: never in a fight, should anything have made it protected.)
+		local function panelFree()
+			local journal = _G.ForeverDungeonJournalFrame
+			local panel = type(journal) == "table" and journal.dungeonMapPanel
+			return not panel or not InCombatLockdown() or ns.Unprotected(panel)
+		end
+		local putAway = false   -- something of the journal's was up and went for OpenMap's view
+		local function PutAway()
+			if not ns.Enabled() or not viewUp() or not panelFree() then return end
 			local toggle = _G.ForeverDungeonJournalWorldMapToggle
+			-- (Its toggle is up whenever its overlay is, and alone while the player picked the world map.)
+			if ns.Usable(toggle) and toggle:IsShown() then putAway = true end
+			pcall(FDJ.DetachWorldMapOverlay)
 			if ns.Usable(toggle) then toggle:Hide() end
 			-- (3.0.3) Its Minimize button beside the toggle (shown while its overlay was up).
 			local small = _G.ForeverDungeonJournalSmallMapButton
 			if ns.Usable(small) then small:Hide() end
 			local map = _G.WorldMapFrame
 			if ns.Usable(map) then hideWings(map:GetChildren()) end
-		end)
+		end
+		-- (Plain hooksecurefunc and HookScript: not looks but the overlay handed to OpenMap, so they
+		-- follow the Skins module alone, not this pack's switch or its errors.)
+		hooksecurefunc(FDJ, "RefreshWorldMapOverlay", PutAway)
+		-- The journal only refreshes on its own events, not as OpenMap's view opens over what it already
+		-- has up: the same step as that view shows. The view gone with the map still open, in a dungeon:
+		-- the journal puts back what was up (its map, or its toggle alone). Outside one it stays away.
+		-- Not while the journal's own window is shown: it keeps its map and toggle off the world map then,
+		-- and refreshes itself as that window closes (WorldMapOverlay.lua, the journal's OnHide).
+		local function BringBack()
+			if viewUp() or not putAway then return end
+			putAway = false
+			local journal = _G.ForeverDungeonJournalFrame
+			if ns.Usable(journal) and journal:IsShown() then return end
+			local map = _G.WorldMapFrame
+			if not (ns.Usable(map) and map:IsShown()) or not IsInInstance() or not panelFree() then return end
+			pcall(FDJ.RefreshWorldMapOverlay)
+		end
+		local hideHooked = false
+		local function Shown(view)
+			-- (Hooked at its first show, not as it's made: OpenMap sets its own OnHide while building it,
+			-- Map/Dungeons.lua BuildView, which would drop a hook put on before.)
+			if not hideHooked then
+				hideHooked = true
+				view:HookScript("OnHide", function() C_Timer.After(0, function() ns.Guard(BringBack) end) end)
+			end
+			ns.Guard(PutAway)
+		end
+		-- (Made once, by the click or map opening that first shows it: heard as it's made.)
+		local function Follow(view) view:HookScript("OnShow", Shown) end
+		local made = _G.OpenMapDungeonView
+		if ns.Usable(made) then
+			Follow(made)
+			if made:IsShown() then Shown(made) end
+		else
+			local followed = false
+			ns.OnFrameMade(function(_, name)
+				if followed or name ~= "OpenMapDungeonView" or not ns.Usable(_G[name]) then return end
+				followed = true
+				Follow(_G[name])
+			end)
+		end
 	end
 
 	-- What its exported functions make or show: dressed right after they run, in the frame it first

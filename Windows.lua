@@ -139,14 +139,16 @@ end
 
 -- Before these switches there was one "Game windows" switch (key "Blizzard") for all of them. A
 -- player who had it off gets every window's switch off once, and the old switch (no longer
--- shown) back on, so the windows' own switches decide from now on.
+-- shown) back on, so the windows' own switches decide from now on. The old switch is kept in each
+-- Daylight UI profile, so it is that profile's mark too: off, the profile is still to be converted;
+-- back on, it is done. (Another profile takes a reload, so each gets its login.) blizzSplit, account
+-- wide, only says this ran once: SkinsGuide.lua takes it as the sign of an existing player.
 ns.me.On("Login", function()
 	local db = _G.DaylightAddonSkinsDB
 	if type(db) ~= "table" then
 		db = {}
 		_G.DaylightAddonSkinsDB = db
 	end
-	if db.blizzSplit then return end
 	db.blizzSplit = true
 	local ok, old = pcall(ns.API.GetSetting, "DaylightAddonSkins", "Blizzard")
 	if not ok or old ~= false then return end
