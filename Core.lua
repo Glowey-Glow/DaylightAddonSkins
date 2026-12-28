@@ -134,6 +134,12 @@ local function IsGame(key)
 end
 ns.IsGameTarget = IsGame
 
+-- Retail (Daylight UI 3.4 runs on both games: DaylightUI\Core.lua:16, DUI.IS_RETAIL). The packs for
+-- other addons are the same there. The game window packs (Packs\Blizzard*.lua) aren't used: they were
+-- built against WoW: Forever's own window files (its character, bank, group finder and tutorial
+-- windows are different files on retail), so there the game's windows are Daylight UI's alone.
+ns.RETAIL = DUI.IS_RETAIL == true
+
 function ns.GameVersion()
 	local version, build = _G.GetBuildInfo()
 	return string.format("%s (%s)", tostring(version), tostring(build))
@@ -859,6 +865,7 @@ local function SwitchedOn(key)
 		if ready then skinsOn = on end
 	end
 	if not on then return false end
+	if ns.RETAIL and IsGame(key) then return false end
 	return not key or Setting(key) ~= false
 end
 ns.SwitchedOn = SwitchedOn

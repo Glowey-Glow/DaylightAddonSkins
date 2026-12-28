@@ -55,6 +55,26 @@ ns.LINKS = {
 	["WhatsTraining"] = "https://www.curseforge.com/wow/addons/whats-training",
 }
 
+-- The addons above with a retail release (their CurseForge files, 2026-12-27). On retail only these
+-- are listed, and any other that is installed all the same.
+local ON_RETAIL = {}
+for _, key in ipairs({ "AllTheThings", "Altoholic", "Auctionator", "BetterFriendlist", "BugSack", "Details",
+	"DialogueUI", "Kerzo Classic Quest Log", "Kerzo Quest Expansion", "Leatrix_Plus", "LootTriage", "OpenMap",
+	"Pawn", "RareScanner", "RXPGuides", "SimpleAddonManager", "Spoken", "totalRP3" }) do
+	ON_RETAIL[key] = true
+end
+
+-- Whether `key` belongs in this game's lists (the grids, Look and Feel, the status report).
+function ns.Listed(key)
+	if not ns.RETAIL then return true end
+	if ns.IsGameTarget(key) then return false end
+	if ON_RETAIL[key] then return true end
+	for _, folder in ipairs(ns.Folders(key)) do
+		if ns.AddonExists(folder) then return true end
+	end
+	return false
+end
+
 -- The game's windows: id, the label in the grid, the global names of the frames in it.
 ns.BLIZZ = {
 	{ id = "alerts", label = L["Alerts"], frames = { "EventToastManagerFrame", "VoiceChatPromptActivateChannel",
@@ -134,6 +154,7 @@ end
 
 -- Whether the game window `id` is to be dressed (its switch; on unless turned off).
 function ns.BlizzOn(id)
+	if ns.RETAIL then return false end
 	return ns.Setting("blizz." .. (id or "misc")) ~= false
 end
 

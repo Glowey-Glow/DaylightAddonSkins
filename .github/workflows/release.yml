@@ -1,8 +1,8 @@
 name: Package and release
 
 # A tag (v1.5.0) builds the addon's zip and uploads it to CurseForge and to a GitHub release
-# (with release.json, which WowUp reads). The game flavor (WoW: Forever) comes from the .toc's
-# Interface 16001.
+# (with release.json, which WowUp reads). The game flavors (WoW: Forever and retail) come
+# from the .toc's Interface line, 16001 and 120107.
 # The release notes are only the tag's own CHANGELOG.md section: the whole file nears GitHub's
 # 125,000-character limit on a release body (Recipes v5.3.0 failed on it). CHANGELOG.md is never
 # in the zip (.pkgmeta ignore), so cutting it here changes nothing a player downloads.

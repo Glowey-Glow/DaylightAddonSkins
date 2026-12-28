@@ -1240,6 +1240,7 @@ local function OnOpen()
 end
 
 function WatchPanel()
+	if ns.RETAIL then return end   -- (never dressed there: Core.lua, ns.RETAIL)
 	local p = _G.SettingsPanel
 	if watching or not Usable(p) then return end
 	watching = true

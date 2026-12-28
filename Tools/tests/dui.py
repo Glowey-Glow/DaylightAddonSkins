@@ -51,12 +51,16 @@ def toc_files(folder, name):
 
 def run(test_path, mods):
     src = text(test_path)
+    # A "-- client: retail" line plays the retail client (DaylightUI/Core.lua:15 reads the toc number).
+    retail = re.search(r"^--\s*client:\s*retail", src, re.M) is not None
     L = l51.LuaRuntime(unpack_returned_tuples=True)
     comp = L.eval("function(src, n) local f, e = loadstring(src, n) if not f then error(e, 0) end return f end")
     g = L.globals()
     g.ADDON_ROOT = ROOT.replace("\\", "/")
     comp(text(os.path.join(HARNESS, "wow.lua")), "@wow.lua")()
     comp(text(os.path.join(HERE, "stand_in.lua")), "@stand_in.lua")()
+    if retail:
+        L.execute('function GetBuildInfo() return "12.1.7", "71586", "Dec 22 2026", 120107 end')
     call = L.eval("function(f, a, ns, rel) local ok, e = pcall(f, a, ns) if not ok then LOADERR[#LOADERR+1] = rel .. ': ' .. tostring(e) end end")
     L.execute("LOADERR = {} NSOF = {}")
 

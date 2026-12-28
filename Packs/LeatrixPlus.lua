@@ -1004,7 +1004,8 @@ ns.Handover(KEY, {
 			ns.In(L["DELETE filled in for you"], "QoL.qol"),
 			function() return has("QoL", "autoDelete") end),
 		C("ShowFlightTimes", L["Flight Timer"], ns.In(L["the flight timer"], "QoL.flight"),
-			function() return has("QoL", "flightTimer") end),
+			-- (Forever only: DaylightUI_QoL\Flight.lua:68. On retail its setting is on and nothing runs.)
+			function() return not ns.RETAIL and has("QoL", "flightTimer") end),
 		-- Interface: DaylightUI's own minimap, tooltip and unit frames.
 		C("MinimapModder", L["Enhanced Minimap"], ns.In(L["its own square minimap"], "InfoPanel.map"),
 			function() return has("InfoPanel", "map.enabled") end),

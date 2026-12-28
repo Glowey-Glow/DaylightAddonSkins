@@ -1,5 +1,11 @@
 # Addon Skins (DaylightUI Plugin)
 
+## 1.26.0
+- Retail (new): Addon Skins runs on retail WoW too, with Daylight UI 3.4 or later. It dresses the addons that have a retail version: ALL THE THINGS, Altoholic, Auctionator, BetterFriendlist, BugSack, Details!, Dialogue UI, Kerzo Classic Quest Log, Kerzo Quest Expansion, Leatrix Plus, LootTriage, OpenMap, Pawn, RareScanner, RestedXP Guides, Simple Addon Manager, Spoken and Total RP 3. All Windows lists only those.
+- Retail: the game's own windows are left to Daylight UI. The Blizzard switches are for WoW: Forever only.
+- Retail: Leatrix Plus's flight timer stays on, since Daylight UI has none there.
+- What's Training? 12.1.1: the tooltip for a warlock tome's spell is in the Daylight UI look.
+
 ## 1.25.2
 - UnrealWorld 1.1.2: its new rounded boxes, close X, checkbox edges, scroll bars, map frame and title strips are in the Daylight UI look again, in its Warm and Neutral Black looks.
 - UnrealWorld 1.1.2: its windows keep the Daylight UI look when its look is switched without a reload. Its new "Like the game" look is left as UnrealWorld draws it.

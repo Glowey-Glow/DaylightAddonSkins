@@ -190,6 +190,9 @@ local pages = {
 	  } },
 }
 
+-- (Retail: the game's windows are Daylight UI's alone, Core.lua ns.RETAIL.)
+if ns.RETAIL then table.remove(pages[1].groups, 3) end
+
 -- Look and Feel: every addon's look on one page, in DaylightUI's page tabs (only the open tab's
 -- cards are drawn, under the tab row). General: the switch for all windows and DaylightUI's own
 -- look (its font, accent and window rows, on its own settings: Grid.lua, ns.DaylightLookGroups).
@@ -205,7 +208,7 @@ local TAB_ORDER = { TAB_TEXT, TAB_WINDOW, TAB_CONTROLS, TAB_EXTRAS }
 local byTab = { [TAB_TEXT] = {}, [TAB_WINDOW] = {}, [TAB_CONTROLS] = {}, [TAB_EXTRAS] = {} }
 local picks = {}
 for _, addon in ipairs(ns.order) do
-	local page = addonPage(addon)
+	local page = ns.Listed(addon) and addonPage(addon)
 	if page then
 		picks[#picks + 1] = addon
 		for _, g in ipairs(page.groups) do

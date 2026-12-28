@@ -302,6 +302,7 @@ end
 
 local left = 0
 local function HookAll()
+	if ns.RETAIL then return end   -- (never dressed there: Core.lua, ns.RETAIL)
 	left = 0
 	for i = 1, #defs do
 		local d = defs[i]

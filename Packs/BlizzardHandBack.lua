@@ -156,6 +156,7 @@ local function Later(f)
 end
 
 local function Hook(f, e)
+	if ns.RETAIL then return end   -- (never dressed there: Core.lua, ns.RETAIL)
 	if hooked[f] or not Usable(f) or not f.HookScript then return end
 	-- (A protected window can't be hooked in a fight: Frame:HookScript is blocked there. HookAll
 	-- asks again as the fight ends.)
@@ -165,6 +166,7 @@ local function Hook(f, e)
 end
 
 local function HookAll()
+	if ns.RETAIL then return end   -- (never dressed there: Core.lua, ns.RETAIL)
 	for name, e in pairs(WINDOWS) do
 		local f = _G[name]
 		if type(f) == "table" and not hooked[f] then Hook(f, e) end

@@ -224,7 +224,8 @@ local function Confirmation(f, Kit)
 end
 
 local TIPS = { "WhatsTrainingTooltip", "WhatsTrainingForeverTooltip", "WhatsTrainingMenuTooltip",
-	"WhatsTrainingCompareTooltip", "WhatsTrainingTrainerTooltip" }
+	"WhatsTrainingCompareTooltip", "WhatsTrainingTrainerTooltip",
+	"WhatsTrainingTomeSpellTooltip" }   -- (12.1.1: a warlock tome's spell, Classes/WarlockTomes.lua:313)
 
 local function Tip(tip, Kit)
 	if not Usable(tip) or tip:GetObjectType() ~= "GameTooltip" or not ns.ModuleOn("Tooltip") then return end

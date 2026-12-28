@@ -182,7 +182,7 @@ local function ByLabel(a, b) return a.label:lower() < b.label:lower() end
 local function AddonList()
 	local game, list = GameKeys(), {}
 	for _, addon in ipairs(ns.order) do
-		if not game[addon] then
+		if not game[addon] and ns.Listed(addon) then
 			local have = Installed(addon)
 			-- (Installed but not ticked for this character: dimmed, no link.)
 			local here = false

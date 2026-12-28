@@ -29,14 +29,14 @@ local function ByLabel(a, b) return a.label:lower() < b.label:lower() end
 local function Entries()
 	local list, game, seen = {}, {}, {}
 	for _, key in ipairs(ns.order) do
-		if ns.targets[key] and not seen[key] then
+		if ns.targets[key] and not seen[key] and ns.Listed(key) then
 			seen[key] = true
 			local e = { key = key, label = ns.targets[key] }
 			if ns.IsGameTarget(key) then game[#game + 1] = e else list[#list + 1] = e end
 		end
 	end
 	for key in pairs(ns.LINKS or {}) do
-		if not seen[key] then
+		if not seen[key] and ns.Listed(key) then
 			seen[key] = true
 			list[#list + 1] = { key = key, label = key }
 		end

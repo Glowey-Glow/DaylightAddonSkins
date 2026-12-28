@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 120107
 ## Title: Addon |cffa335eeSkins|r (DaylightUI Plugin)
 ## IconTexture: Interface\AddOns\DaylightAddonSkins\Media\icon.png
 ## Category: DaylightUI Plugins
