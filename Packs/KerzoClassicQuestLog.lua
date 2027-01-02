@@ -57,6 +57,21 @@
 --     label ink.
 --   * Its tooltip and compare tooltips: made as it loads so DaylightUI's tooltip skin takes them
 --     (DaylightUI only finds tooltips that exist at the first loading screen).
+-- 8.0 (settings, What's New, About, copy box, questions and menus moved to KerzoInternalLibrary:
+-- dressed by that library's dressing, KerzoQuestExpansion.lua's ns.KerzoLibrary; the older windows
+-- above stay for 7.x):
+--   * The side tabs (Quests / History) as DaylightUI's side tiles, the picked one's edge in the
+--     accent; the History button on the top bar; the minimize button a chevron, and the small bar it
+--     leaves (KQL_BarraMinimizada) the window shell.
+--   * History (KQLPanelHistorial): both wells, its three scroll bars, the filter, order, search,
+--     Wowhead and map buttons, the expand-all tab, rows (the picked one in the accent, groups in the
+--     label ink), the statistics box, the alts table, the quest's own page. The status colors and
+--     icons, class colors and quest difficulty stay. Put back after each of its refreshes.
+--   * The timed-quest banner: a flat dark red box, its edge brighter in the last minute; its glass,
+--     sweeping light and pulsing glow off; the alert icon and the time's own colors stay.
+--   * The map beside the log (KQLVentanaMapaLateral), the button that moves it there and the
+--     coordinates by the mouse over it (KQLTooltipCoordsMapa). The map itself and its pins stay.
+--   * The quest list's filter button, magnifier, clear mark and search strip.
 -- Not here: the minimap button (DaylightUI's addon button drawer), the copy / chain popups
 -- (the game's StaticPopup, DaylightUI's), the quest marks over nameplates and the lines it adds
 -- to item tooltips (its content), Spoken's play buttons (Spoken's), the campaign panel and weekly
@@ -150,6 +165,40 @@ local function Box(f, inset)
 	return box
 end
 
+-- One of its boxes that colors its backdrop again itself (on hovers, on each opening): flat, in
+-- colors of ours after each of those.
+local function KeepBox(f, paint)
+	if not Usable(f) or not f.SetBackdrop or not ns.Once(f) then return end
+	f:SetBackdrop(FLAT)
+	local busy = false
+	local function again()
+		if busy or not On() then return end
+		busy = true
+		paint(f)
+		busy = false
+	end
+	ns.HookOnce(f, "SetBackdropColor", again, KEY)
+	ns.HookOnce(f, "SetBackdropBorderColor", again, KEY)
+	again()
+end
+
+-- A small gold picture it tints again on each hover: the text ink, the value ink under the mouse.
+-- (Green is its sign for a filter that's on: left.)
+local function KeepTint(tex, over)
+	if not IsTexture(tex) or not ns.Once(tex) then return end
+	local busy = false
+	local function again()
+		if busy or not On() then return end
+		local r, g = tex:GetVertexColor()
+		if g > r + 0.1 then return end
+		busy = true
+		Tint(tex, Usable(over) and over:IsMouseOver() and "VALUE" or "TEXT")
+		busy = false
+	end
+	ns.HookOnce(tex, "SetVertexColor", again, KEY)
+	again()
+end
+
 -- A flat dark box in place of a tooltip-border backdrop.
 local function FlatBox(f, alpha)
 	if not Usable(f) or not f.SetBackdrop then return end
@@ -214,7 +263,8 @@ end
 
 local WINDOW_ART = { "Bg", "TopTileStreaks", "IconLibro", "ElvuiFondo", "ElvuiBarraSuperior",
 	"VanillaBgTopLeft", "VanillaBgTopRight", "VanillaBgBotLeft", "VanillaBgBotRight" }
-local ICON_BUTTONS = { "BotonConfig", "BotonMapaMundi", "BotonFastAbandon", "BotonShowNameplates", "BotonWeeklyTracker" }
+local ICON_BUTTONS = { "BotonConfig", "BotonMapaMundi", "BotonFastAbandon", "BotonShowNameplates", "BotonWeeklyTracker",
+	"BotonHistorial" }   -- (8.0, interfaz/marco.xml)
 
 local function CloseArt(btn)
 	if not Usable(btn) then return end
@@ -293,6 +343,51 @@ local function Bar(kql, Kit)
 	end
 end
 
+-- The side tabs (8.0: marco.lua CrearBotonPestanaLateral, and the pass that sizes, moves and grays
+-- them, ActualizarPestanasLaterales).
+local SIDE_TABS = { "PestanaPersonales", "PestanaMundo", "PestanaWeekly", "PestanaHistorial" }
+local function SideTabs(kql)
+	local holder = kql.ContenedorPestanasLaterales
+	if not Usable(holder) or not On() then return end
+	for _, k in ipairs(SIDE_TABS) do
+		local tab = holder[k]
+		if Usable(tab) and IsTexture(tab.Icono) then
+			if ns.Once(tab) then
+				for _, art in ipairs({ "FondoPestana", "BrilloSeleccion", "Highlight" }) do Erase(tab[art]) end
+				ns.SideTile(tab, { icon = tab.Icono, key = KEY, picked = function()
+					local now = type(kql.cfg) == "table" and kql.cfg.PestanaRegistro or "personal"
+					return now == tab.tipoPestana
+				end })
+			end
+			-- (It grays the others' pictures; the tile dims them.)
+			tab.Icono:SetVertexColor(1, 1, 1, 1)
+			ns.SideTilePaint(tab)
+		end
+	end
+end
+
+-- Its library's minimize button and the small bar it leaves (AttachMinimizeBar: arrow art or, in its
+-- flat themes, a box and a dash, put back to full on each of its passes).
+local function MiniButton(b, Kit, dir)
+	if not Usable(b) or type(b.AplicarEstiloPlano) ~= "function" or not ns.Once(b) then return end
+	CloseArt(b)
+	EraseAll(b)
+	if Kind(b._fsX) == "FontString" then b._fsX:SetAlpha(0) end
+	if dir then Kit.BareButton(b, dir) else Kit.Close(b) end
+end
+local function MiniBar(Kit)
+	local bar = _G.KQL_BarraMinimizada
+	if not Usable(bar) or not On() or not ns.Once(bar) then return end
+	ns.NoBackdrop(bar)
+	ns.Shell(bar, { window = true }, KEY)
+	Ink(bar._lblTitulo, "VALUE")
+	Ink(bar._lblResumen, "TEXT")
+	if Usable(bar._btnCerrarBlizz) then Kit.Close(bar._btnCerrarBlizz) end
+	MiniButton(bar._btnCerrarPlano, Kit)
+	MiniButton(bar._btnAmpliar, Kit, "up")
+	if not ns.PlainText(KEY) then ns.FontsIn(bar, KEY) end
+end
+
 local function Chrome(kql, Kit)
 	if not On() then return end
 	EraseNine(kql)
@@ -312,6 +407,8 @@ local function Chrome(kql, Kit)
 	Bar(kql, Kit)
 	Divider(kql)
 	VanillaBand(kql)
+	SideTabs(kql)
+	MiniButton(kql.BotonCompactar, Kit, "down")
 	local news = kql.BotonNovedadesCabecera
 	if Usable(news) then
 		TextButton(news, Kit)
@@ -390,6 +487,43 @@ local function Track(sf)
 	for _, k in ipairs({ "Begin", "Middle", "End" }) do Erase(track[k]) end
 end
 
+-- The timed-quest banner over the list (8.0, registroMisiones.lua "BannerTemporizador").
+local function Timer(p)
+	local b = p.BannerTemporizador
+	if not Usable(b) or not b.SetBackdrop then return end
+	if not ns.Once(b) then return end
+	b:SetBackdrop(FLAT)
+	for _, r in ipairs({ b:GetRegions() }) do
+		if IsTexture(r) and r ~= b.Icono then
+			if r:GetDrawLayer() == "HIGHLIGHT" then
+				r:SetBlendMode("BLEND")
+				Wash(r, 0.06)
+			else
+				Erase(r)
+			end
+		end
+	end
+	-- Its glass, the light that sweeps over it and the glow that pulses in the last minute.
+	local function glass(f)
+		for _, c in ipairs({ f:GetChildren() }) do
+			ns.NoBackdrop(c)
+			EraseAll(c)
+			glass(c)
+		end
+	end
+	glass(b)
+	local urgent = false
+	local function paint()
+		if not On() then return end
+		b:SetBackdropColor(0.16, 0.05, 0.05, 0.95)
+		if urgent then b:SetBackdropBorderColor(1, 0.3, 0.25, 1) else b:SetBackdropBorderColor(0.6, 0.2, 0.18, 1) end
+	end
+	ns.HookOnce(b, "FijarLatidoUrgente", function(_, on) urgent = on and true or false paint() end, KEY)
+	Ink(b.Titulo, "LABEL")
+	Ink(b.NombreMision, "VALUE")
+	paint()
+end
+
 local function List(kql, Kit)
 	local p = kql.RegistroMisiones
 	if not Usable(p) or not On() then return end
@@ -440,10 +574,38 @@ local function Search(kql, Kit)
 			if n then Erase(_G[n .. k]) end
 		end
 	end
-	TextButton(p.BotonLimpiar, Kit)
+	-- (8.0's is a bare mark inside the box, .Icono; before, a text button beside it.)
+	local clear = p.BotonLimpiar
+	if Usable(clear) and IsTexture(clear.Icono) then KeepTint(clear.Icono, clear) else TextButton(clear, Kit) end
 	Ink(p.SearchLabel, "LABEL")
 	local eye = p.BotonOcultas
-	if Usable(eye) and eye.GetHighlightTexture then Wash(eye:GetHighlightTexture(), 0.1) end
+	if Usable(eye) then
+		if eye.GetHighlightTexture then Wash(eye:GetHighlightTexture(), 0.1) end
+		KeepTint(eye.Icono, eye)
+	end
+	-- 8.0: the magnifier and hint in the box, the filter button (its own gold while a filter is on,
+	-- here the accent), the strip they all sit on.
+	if Usable(eb) then
+		KeepTint(eb.IconoLupa)
+		Ink(eb.Placeholder, "OFF")
+	end
+	local filter = p.BotonFiltroBusqueda
+	if Usable(filter) then
+		TextButton(filter, Kit)
+		KeepTint(filter.FlechaMenu, filter)
+		local fs = filter.GetFontString and filter:GetFontString()
+		if Kind(fs) == "FontString" then
+			local text = fs:GetText()
+			if type(text) == "string" and text:find("|c", 1, true) then
+				Plain(fs)
+				fs:SetTextColor(ns.AccentOf(KEY))
+			else
+				Ink(fs, "VALUE")
+			end
+		end
+	end
+	Erase(p.BarraBusquedaFondo)
+	Quiet(p.BarraBusquedaLinea)
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -489,7 +651,12 @@ end
 local function AuxBar(v)
 	local aux = _G.KQL_BarraAuxiliarDetalle or v.BarraAuxiliar
 	if Usable(aux) then
-		if IsTexture(aux.Fondo) and ns.Once(aux.Fondo) then aux.Fondo:SetColorTexture(0.1, 0.1, 0.11, 1) end
+		-- (8.0 puts the ground's picture, gray and tint back on every theme pass,
+		-- visorDetalle.lua AplicarTemaBarraAuxiliar.)
+		if IsTexture(aux.Fondo) then
+			aux.Fondo:SetColorTexture(0.1, 0.1, 0.11, 1)
+			aux.Fondo:SetVertexColor(1, 1, 1, 1)
+		end
 		for _, r in ipairs({ aux:GetRegions() }) do
 			if IsTexture(r) and r ~= aux.Fondo and r:GetDrawLayer() == "BORDER" then
 				Quiet(r)
@@ -546,6 +713,218 @@ local function Detail(kql, Kit)
 	end
 	local item = _G.KQLBotonObjetoMision
 	if Usable(item) and IsTexture(item.Border) then item.Border:SetVertexColor(0.5, 0.5, 0.5) end
+end
+
+-- (Further down, with the rest of its fonts.)
+local WindowFonts, FollowWindowFonts
+
+-- ---- The map, 8.0 ----
+
+-- The button on the detail panel's map that moves it beside the window (its colors are set again on
+-- the mouse's coming and going and on every map drawn).
+local function MapButton(host)
+	local b = Usable(host) and host.BotonSepararMapa
+	if not Usable(b) then return end
+	KeepBox(b, function(self)
+		self:SetBackdropColor(0.06, 0.06, 0.07, 0.85)
+		self:SetBackdropBorderColor(1, 1, 1, self:IsMouseOver() and 0.3 or 0.12)
+	end)
+	KeepTint(b.Icono, b)
+end
+
+-- That map's own window.
+local function MapWindow()
+	local f = _G.KQLVentanaMapaLateral
+	if not Usable(f) or not On() then return end
+	if ns.Once(f) then
+		ns.NoBackdrop(f)
+		ns.Shell(f, { window = true }, KEY)
+		for _, r in ipairs({ f:GetRegions() }) do
+			if IsTexture(r) and r:GetDrawLayer() == "ARTWORK" and (r:GetHeight() or 0) <= 1.5 then Quiet(r) end
+		end
+		for _, k in ipairs({ "BotonReintegrar", "BotonToggleMapaActual" }) do
+			if Usable(f[k]) then KeepTint(f[k].Icono, f[k]) end
+		end
+		FollowWindowFonts(f)
+	end
+	for _, k in ipairs({ "TituloZona", "TituloZonaActual" }) do
+		Ink(f[k], "VALUE")
+		Recode(f[k], "|cffd6ccb8", "TEXT")
+	end
+end
+
+-- The coordinates by the mouse over a map (made on the first hover, colored again on each).
+local function CoordsTip(f)
+	KeepBox(f, function(self)
+		self:SetBackdropColor(0.06, 0.06, 0.07, 0.94)
+		self:SetBackdropBorderColor(1, 1, 1, 0.12)
+	end)
+	FollowWindowFonts(f)
+end
+
+-- ---- History, 8.0 (panelHistorial.lua) ----
+
+-- Words it colored gold (or one of its pale golds): told from the status and class colors, which stay.
+local function IsGold(fs)
+	local r, g, b = fs:GetTextColor()
+	return r >= 0.82 and g / r > 0.72 and g / r < 0.95 and b / r < 0.72
+end
+
+local function HistoryRow(row)
+	local d = row.datosFila
+	if type(d) ~= "table" then return end
+	if ns.Once(row) then
+		if IsTexture(row.Highlight) then
+			row.Highlight:SetBlendMode("BLEND")
+			row.Highlight:SetVertexColor(1, 1, 1, 1)
+			Wash(row.Highlight, 0.06)
+		end
+		if IsTexture(row.Seleccion) then row.Seleccion:SetBlendMode("BLEND") end
+	end
+	if IsTexture(row.Seleccion) then ns.FillAccent(row.Seleccion, 0.2, nil, KEY) end
+	Tint(row.IconoExp)
+	if d.tipo == "raiz_actual" or d.tipo == "raiz_alters" then
+		Ink(row.TextoIzq, "VALUE")
+	elseif d.tipo == "nodo_grupo" then
+		Ink(row.TextoIzq, "LABEL")
+	end
+end
+
+local function HistoryStats(box)
+	if not Usable(box) then return end
+	if ns.Once(box) then
+		local function grounds(f, a)
+			for _, r in ipairs({ f:GetRegions() }) do
+				if IsTexture(r) then
+					if r:GetDrawLayer() == "BACKGROUND" then
+						r:SetColorTexture(1, 1, 1, a)
+					elseif (r:GetHeight() or 0) <= 1.5 then
+						Quiet(r)
+					end
+				end
+			end
+		end
+		grounds(box, 0.03)
+		for _, c in ipairs({ box:GetChildren() }) do
+			if Kind(c) == "Button" then
+				grounds(c, 0.05)
+				local w = c:CreateTexture(nil, "HIGHLIGHT")
+				w:SetAllPoints(c)
+				w:SetColorTexture(1, 1, 1, 0.05)
+			end
+		end
+		if type(box.Filas) == "table" then
+			for _, row in ipairs(box.Filas) do
+				grounds(row, 0.03)
+				Ink(row.Clave, "LABEL")
+			end
+		end
+	end
+	Tint(box.IconoExp)
+	Ink(box.Titulo, "LABEL")
+	if type(box.Filas) == "table" then
+		for _, row in ipairs(box.Filas) do
+			if Kind(row.Valor) == "FontString" and IsGold(row.Valor) then Ink(row.Valor, "VALUE") end
+		end
+	end
+end
+
+local HISTORY_INKS = { DetalleTitulo = "TITLE", DetalleMeta = "TEXT", DetalleMetaDer = "TEXT", DetalleCuerpo = "TEXT",
+	CabeceraInfoHist = "LABEL", CabeceraCadenaHist = "LABEL", CabeceraAltsHist = "LABEL", CabeceraMapaHist = "LABEL",
+	TextoCadenaHist = "TEXT" }
+local function HistoryOnce(p, Kit)
+	for _, k in ipairs({ "PanelIzq", "PanelDer" }) do
+		if Usable(p[k]) then Kit.Inset(p[k]) end
+	end
+	local stats = p.PanelEstadisticas
+	for _, sf in ipairs({ p.ScrollFrame or false, p.ScrollDetalle or false, Usable(stats) and stats.ScrollFrame or false }) do
+		if Usable(sf) then
+			local name = sf:GetName()
+			local bar = sf.ScrollBar or (name and _G[name .. "ScrollBar"])
+			if Usable(bar) then Kit.ScrollBar(bar) end
+		end
+	end
+	local order = p.BotonOrden
+	KeepBox(order, function(self)
+		self:SetBackdropColor(1, 1, 1, 0.05)
+		self:SetBackdropBorderColor(1, 1, 1, 0.14)
+	end)
+	if Usable(order) then
+		local w = order:CreateTexture(nil, "HIGHLIGHT")
+		w:SetAllPoints(order)
+		w:SetColorTexture(1, 1, 1, 0.08)
+		KeepTint(order.Icono, order)
+	end
+	local eb = p.CajaBuscar
+	if Usable(eb) then
+		-- (Its magnifier is an unnamed texture over the box's own art.)
+		for _, r in ipairs({ eb:GetRegions() }) do
+			if IsTexture(r) and r:GetDrawLayer() == "OVERLAY" then KeepTint(r) end
+		end
+		Kit.EditBox(eb)
+		for _, k in ipairs({ "Left", "Middle", "Right" }) do Erase(eb[k]) end
+		Ink(eb.Placeholder, "OFF")
+	end
+	local clear = p.BotonLimpiar
+	if Usable(clear) then
+		for _, r in ipairs({ clear:GetRegions() }) do
+			if IsTexture(r) then KeepTint(r, clear) end
+		end
+	end
+	Quiet(p.LineaSepDetalle)
+	KeepBox(p.TablaAltsHist, function(self)
+		self:SetBackdropColor(0, 0, 0, 0.28)
+		self:SetBackdropBorderColor(1, 1, 1, 0.08)
+	end)
+end
+
+local function History(kql, Kit)
+	local p = kql.PanelHistorial
+	if not Usable(p) or not On() then return end
+	if ns.Once(p) then HistoryOnce(p, Kit) end
+	for _, k in ipairs({ "PanelIzq", "PanelDer" }) do EraseNine(p[k]) end
+	Erase(p.FondoIzq)
+	Erase(p.FondoDer)
+	Erase(p.FondoBarraBusqueda)
+	for _, sf in ipairs({ p.ScrollFrame or false, p.ScrollDetalle or false }) do Track(sf) end
+	local all = p.BotonExpandirTodo
+	if Usable(all) then
+		if type(all.TexturasTab) == "table" then
+			for _, t in ipairs(all.TexturasTab) do Erase(t) end
+		end
+		Tint(all:GetNormalTexture())
+		Tint(all:GetPushedTexture())
+		Wash(all:GetHighlightTexture(), 0.08)
+		Ink(all.Text, "LABEL")
+	end
+	if Usable(p.ScrollChild) then
+		for _, row in ipairs({ p.ScrollChild:GetChildren() }) do
+			if Usable(row) and row:IsShown() then HistoryRow(row) end
+		end
+	end
+	HistoryStats(p.PanelEstadisticas)
+	local filter = p.BotonFiltroEstado
+	if Usable(filter) then
+		TextButton(filter, Kit)
+		KeepTint(filter.FlechaMenu, filter)
+		-- (Green while a filter is on, its own sign for it: kept.)
+		local fs = filter.GetFontString and filter:GetFontString()
+		if Kind(fs) == "FontString" then
+			local r, g = fs:GetTextColor()
+			if g <= r + 0.05 then Ink(fs, "VALUE") end
+		end
+	end
+	TextButton(p.BotonWowheadDetalle, Kit)
+	TextButton(p.BotonMapaDetalle, Kit)
+	for k, ink in pairs(HISTORY_INKS) do Ink(p[k], ink) end
+	local alts = p.TablaAltsHist
+	if Usable(alts) then
+		Quiet(alts.DivisorCentro)
+		if type(alts.Celdas) == "table" then
+			for _, cell in ipairs(alts.Celdas) do Ink(cell.Nivel, "TEXT") end
+		end
+	end
+	WindowFonts(p)
 end
 
 -- A reward button (pooled; filled one by one): its parchment name plate off, a flat box under it.
@@ -804,7 +1183,7 @@ end
 -- Every string in one of its windows, Kerzo's own font calls or not (its settings checkboxes,
 -- the URL box, menu rows, What's New): only while its pick is "Default" (a font picked there
 -- stays on what it reaches).
-local function WindowFonts(f)
+function WindowFonts(f)
 	local kql = _G.KerzosQuestLog
 	if Usable(f) and Usable(kql) and type(kql.ObtenerFuenteSeleccionada) == "function" and Ours(kql) then
 		ns.FontsIn(f, KEY)
@@ -813,7 +1192,7 @@ end
 
 -- Now and on every show (rows and boxes it fills in late). Once per window.
 local fontsFollowed = setmetatable({}, { __mode = "k" })
-local function FollowWindowFonts(f)
+function FollowWindowFonts(f)
 	if not Usable(f) then return end
 	WindowFonts(f)
 	if fontsFollowed[f] then return end
@@ -1139,11 +1518,20 @@ local function Setup(kql, Kit)
 		if On() and Usable(tc) and Kind(tc.TitleText) == "FontString" then Kit.Title(kql, tc.TitleText) end
 	end)
 	Hook(kql, "ActualizarVisibilidadBotonNovedades", chrome)
+	-- 8.0: the side tabs, and the minimize button (made and refreshed by the header pass).
+	Hook(kql, "ActualizarPestanasLaterales", function() SideTabs(kql) end)
+	Hook(kql, "AsegurarBotonMinimizarCabecera", function() if On() then MiniButton(kql.BotonCompactar, Kit, "down") end end)
+	local windows = type(kql.KIL) == "table" and type(kql.KIL.UI) == "table" and kql.KIL.UI.Windows
+	if type(windows) == "table" then Hook(windows, "UpdateMinimizeBar", function() MiniBar(Kit) end) end
+	MiniBar(Kit)
 	if not ns.ScriptOnce(kql, "OnShow", chrome, KEY) then kql:HookScript("OnShow", chrome) end
 	chrome()
 
 	-- The list and detail panels.
-	local function list() List(kql, Kit) end
+	local function list()
+		List(kql, Kit)
+		if On() and Usable(kql.RegistroMisiones) then Timer(kql.RegistroMisiones) end
+	end
 	local function search() Search(kql, Kit) end
 	local function detail() Detail(kql, Kit) end
 	if Usable(kql.RegistroMisiones) then
@@ -1158,6 +1546,30 @@ local function Setup(kql, Kit)
 		Hook(v, "RenderizarCadenaMisiones", function() if On() then Chain(v) end end)
 		Hook(v, "AplicarTemaBarraAuxiliar", function() if On() then AuxBar(v) end end)
 		Hook(v, "MostrarTooltipCardQuestie", Card)
+		-- 8.0's map: drawn on the detail panel, or in the window beside the log.
+		Hook(v, "DibujarMiniMapa", function(_, _, _, _, _, host)
+			if not On() then return end
+			local c = v.ScrollFrame and v.ScrollFrame.Content
+			MapButton(Usable(c) and c.MarcoMapaZona)
+			MapButton(host)
+		end)
+		Hook(v, "MostrarMapaEnVentanaLateral", MapWindow)
+		local c = v.ScrollFrame and v.ScrollFrame.Content
+		MapButton(Usable(c) and c.MarcoMapaZona)
+	end
+	Hook(kql, "AsegurarVentanaMapaLateral", MapWindow)
+	MapWindow()
+	ns.Watch(KEY, "KQLTooltipCoordsMapa", CoordsTip)
+	-- 8.0's history page: every refresh paints all of it again.
+	if Usable(kql.PanelHistorial) then
+		Hook(kql.PanelHistorial, "Refrescar", function() History(kql, Kit) end)
+		History(kql, Kit)
+	end
+	-- 8.0's tooltip keeps a dark ground of its own under the words, shown again on each opening:
+	-- over DaylightUI's.
+	if type(kql.ObtenerTooltipAddon) == "function" then
+		local ok, tip = pcall(kql.ObtenerTooltipAddon, kql)
+		if ok and type(tip) == "table" then Erase(tip._kilFondoOpaco) end
 	end
 	list()
 	search()
@@ -1261,6 +1673,8 @@ ns.Pack(KEY, "Kerzo Classic Quest Log", function()
 	-- Made now, while it loads: DaylightUI's tooltip skin takes the tooltips that exist at the
 	-- first loading screen.
 	if kql and On() and type(kql.ObtenerTooltipAddon) == "function" then pcall(kql.ObtenerTooltipAddon, kql) end
+	-- 8.0: its settings, What's New, About, questions and menus are its library's.
+	ns.KerzoLibrary(KEY, "KCQL", "Kerzo Classic Quest Log")
 	-- The rest once it has set itself up at login (its settings, bar and panels).
 	ns.Watch(KEY, function()
 		local k = _G.KerzosQuestLog

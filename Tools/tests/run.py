@@ -35,6 +35,9 @@ def main():
             src = fh.read()
         comp = L.eval("function(src, n) local f, e = loadstring(src, n) if not f then error(e, 0) end return f end")
         mods = dui.mods_of(src)
+        if not dui.needs(src):
+            print("=== %s SKIP (the addon it runs on isn't installed)" % os.path.basename(path))
+            continue
         if mods is not None and not dui.available():
             print("=== %s SKIP (no Daylight UI at %s)" % (os.path.basename(path), dui.ADDONS))
             continue

@@ -14,7 +14,8 @@
 --     page), CuratorGift (/curator gift), CuratorMandatory and CuratorNews (/curator news),
 --     CuratorPatternView (author tests), CuratorSite (/curator site), CuratorSuspended,
 --     CuratorBetTable, CuratorPoker and CuratorSlots (the Gambler's talents, 1.15.10),
---     CuratorSouvenirs (its souvenir packages, 1.15.10). The
+--     CuratorSouvenirs (its souvenir packages, 1.15.10), CuratorLevelCut (a level corrected, at
+--     login, 1.16.0). The
 --     textures Curator put on the window itself (the tavern's wall, lamp and table, the card view's
 --     halo and gem, the coin of All In, the alert icons, the news bullets, the site's crosses) are
 --     kept as they were: only the game template's own ground goes.
@@ -316,6 +317,20 @@ C.Area(function(Kit)
 	-- (1.15.8) The lounge's question (Channel.lua CH:AskWindow; /curator test salon): its chat bubble
 	-- icon is the window's own texture, kept.
 	TrackWindow("CuratorSalon")
+	-- (1.16.0) A level corrected (UI/LevelCut.lua:23): its rank emblem is the window's own, kept.
+	TrackWindow("CuratorLevelCut")
+	-- The lounge's tab after the chat's last one (Channel.lua CH:Tab, :1044; on the game's
+	-- ChatTabArtTemplate): its art off where Daylight UI's chat takes it off the others
+	-- (DaylightUI_Chat Chat.lua TAB_ART), its word in the inks. Its emblem stays. Looks only:
+	-- Curator lays its secure key over it.
+	ns.Watch(KEY, "CuratorSalonTab", function(tab)
+		if not C.On() or not ns.ModuleOn("Chat") then return end
+		for _, k in ipairs({ "Left", "Middle", "Right", "ActiveLeft", "ActiveMiddle", "ActiveRight",
+			"HighlightLeft", "HighlightMiddle", "HighlightRight" }) do
+			Kit.Hide(Own(tab, k))
+		end
+		C.Text(Own(tab, "label"))
+	end)
 
 	-- (1.15.10) The Gambler's gaming table, poker and slot machine (UI/Wheel.lua): the rows are the
 	-- core's list buttons, the cards and the gold buttons content. The results keep Curator's colors

@@ -805,6 +805,14 @@ local function StyleEntry(item)
 	end
 end
 
+local EXIT_ART = "128-redbutton-exit"   -- BigRedExitButtonTemplate's buttonArtKit
+local function ExitButtons(Kit, ...)
+	for i = 1, select("#", ...) do
+		local b = select(i, ...)
+		if ns.Usable(b) and b.buttonArtKit == EXIT_ART and ns.Once(b) then ns.Guard(Kit.Close, b) end
+	end
+end
+
 local function StyleSection(module, Kit)
 	if not ns.Usable(module) or not Dressed() then return end
 	local head = module.Header
@@ -837,6 +845,9 @@ local function StyleSection(module, Kit)
 		if Kit and ns.Usable(head.MinimizeButton) and ns.Controls(KEY) and ns.Once(head.MinimizeButton) then
 			ns.Guard(Kit.CollapseButton, head.MinimizeButton)
 		end
+		-- "Clear journey" (1.62, UI/Tracker.lua ShowClearButton): a red exit button of the game's beside
+		-- it, unnamed, made on the head with the first journey, before the layout this follows.
+		if Kit and ns.Controls(KEY) then ExitButtons(Kit, head:GetChildren()) end
 	end
 	-- A section taller than its room scrolls, with the game's minimal scroll bar (made the first
 	-- time it's needed).

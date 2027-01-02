@@ -42,6 +42,15 @@
 -- chevron turned the way it acts; its warning triangle stays. Every listing's details line (no
 -- longer only Quests & Zones) takes the text look as before; a whisper's Location link now shows
 -- the player's zone in place, in the same link inks.
+-- 4.8.0: the invite details box (core/invitepopup.lua) under the game's party invite: a flat ground
+-- and line of its own beside an invite a skin has dressed (Daylight UI's are), here the window
+-- shell; its Edit Mode sample the shell too, in place of the game's dialog border. Beside an invite
+-- left as the game draws it the box keeps the game's border, to match. Its title in the value ink,
+-- its labels and Location link in the label ink, its gold rules faint lines. Class colors, icons,
+-- stars, the red warnings and the Edit Mode highlight stay.
+-- 4.8.0: its dropdown rows on the game's Settings page (core/settings.lua, art of its own rather than
+-- the game's dropdown template, which the Game settings window pack goes by): Daylight UI's dropdown
+-- and arrows, while that pack is on.
 local _, ns = ...
 if not ns.ok then return end
 
@@ -102,9 +111,9 @@ local function FontLike(base, ink)
 	return f
 end
 
-local function LinkFonts(btn)
+local function LinkFonts(btn, base)
 	if Kind(btn) ~= "Button" or not ns.Once(btn) then return end
-	local small = _G.GameFontNormalSmall
+	local small = base or _G.GameFontNormalSmall
 	btn:SetNormalFontObject(FontLike(small, "LABEL"))
 	btn:SetHighlightFontObject(FontLike(small, "VALUE"))
 	btn:SetDisabledFontObject(FontLike(small, "OFF"))
@@ -483,6 +492,118 @@ Toggle = function(f, Kit)
 	Follow()
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- The invite details box (4.8.0, core/invitepopup.lua Build :349-409, Draw :585-630)
+-- ---------------------------------------------------------------------------------------------
+
+-- It has no name and is kept to LFG Forever's own table. Each Draw picks the look (its Border or its
+-- Flat shown), then sets the box's scale, and only after that measures its words, sizes and shows it:
+-- dressed from that SetScale, before it is laid out and before it is drawn.
+local INVITE_INSET = 6   -- the room the game's dialog border leaves round its line
+local sampleShells = setmetatable({}, { __mode = "k" })
+
+local function InviteLook(box, Kit)
+	local lines = box.Lines
+	local flat = box.Flat
+	for _, r in ipairs({ flat:GetRegions() }) do
+		if IsTexture(r) then Kit.Hide(r) end
+	end
+	ns.Shell(flat, { window = true }, KEY)
+	local sample = CreateFrame("Frame", nil, box)
+	sample:SetFrameLevel(box.Border:GetFrameLevel())
+	sample:SetPoint("TOPLEFT", box, "TOPLEFT", INVITE_INSET, -INVITE_INSET)
+	sample:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -INVITE_INSET, INVITE_INSET)
+	sample:Hide()
+	ns.Shell(sample, { window = true }, KEY)
+	sampleShells[box] = sample
+	ns.FontsIn(box, KEY)
+	Ink(box.Title, "VALUE")
+	Rule(box.TopRule)
+	for _, line in pairs(lines) do
+		if Kind(line.Label) == "FontString" then Ink(line.Label, "LABEL") end
+		if line.Link then LinkFonts(line.Link, _G.GameFontNormal) end
+		Rule(line.Texture)
+	end
+end
+
+local function InviteBox(box)
+	local Kit = ns.Kit
+	if not Kit or not On() or type(box.Lines) ~= "table" then return end
+	if not (Usable(box.Flat) and Usable(box.Border) and Usable(box.Sample) and Usable(box.Content)) then return end
+	if ns.Once(box) then ns.Guard(InviteLook, box, Kit) end
+	local shell = sampleShells[box]
+	if not shell then return end
+	-- (Its Sample is shown or hidden first thing in Draw.)
+	local isSample = box.Sample:IsShown() == true
+	shell:SetShown(isSample)
+	box.Border:SetAlpha(isSample and 0 or 1)
+end
+
+-- Its border is the first frame made on it: that tells the box. (A string compare for every other
+-- frame made, and nothing once it's found.)
+local inviteFound = false
+local function InviteMade(_, name, parent, template)
+	if inviteFound or template ~= "DialogBorderDarkTemplate" or name ~= nil then return end
+	if not Usable(parent) or parent:GetName() or parent:GetParent() ~= UIParent or not On() then return end
+	-- (Filled right after: told apart by its Lines and Sample as it is drawn.)
+	ns.HookOnce(parent, "SetScale", function(box)
+		if type(box.Lines) == "table" and box.Sample and box.Flat then
+			inviteFound = true
+			InviteBox(box)
+		end
+	end, KEY)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Its dropdown rows on the game's Settings page (4.8.0, core/settings.lua :351-510)
+-- ---------------------------------------------------------------------------------------------
+
+-- A plain DropdownButton with art and a label of its own, an arrow button on each side. The row is
+-- built inside the game's protected settings call and carries no script of its own there, by its
+-- author's rule: dressed on the next frame, nothing put on the row itself or on any showing.
+local function ArrowInk(arrow, chevron)
+	local c = ns.Colors()
+	local ink = arrow:IsEnabled() and c.TEXT or c.OFF
+	if ink then chevron:SetVertexColor(ink[1], ink[2], ink[3], arrow:IsEnabled() and 1 or 0.5) end
+end
+
+local function SettingsRow(row, Kit)
+	local dd = row.Dropdown
+	if not Usable(dd) or not Usable(row.Previous) or not Usable(row.Next) or not ns.Once(dd) then return end
+	local label = dd.Label
+	Kit.Strip(dd)
+	local s = Kit.Shell(dd, "input")
+	ns.ScriptOnce(dd, "OnEnter", function() Kit.Paint(s, Kit.ROW_HOVER) end, KEY)
+	ns.ScriptOnce(dd, "OnLeave", function() Kit.Paint(s, nil) end, KEY)
+	if Kind(label) == "FontString" then
+		ns.FollowFont(label, KEY)
+		Ink(label, "VALUE")
+	end
+	for key, dir in pairs({ Previous = "left", Next = "right" }) do
+		local arrow = row[key]
+		local chevron = Kit.BareButton(arrow, dir)
+		-- (Its icon and ground get their atlas again on every draw: their alpha outlasts that.)
+		if IsTexture(arrow.Icon) then arrow.Icon:SetAlpha(0) end
+		if IsTexture(arrow.Background) then arrow.Background:SetAlpha(0) end
+		if chevron then
+			ns.HookOnce(arrow, "SetEnabled", function(b) ArrowInk(b, chevron) end, KEY)
+			ns.ScriptOnce(arrow, "OnLeave", function(b) ArrowInk(b, chevron) end, KEY)
+			ArrowInk(arrow, chevron)
+		end
+	end
+end
+
+local SETTINGS = "BlizzardSettings"
+local function SettingsRows()
+	local mixin = _G.LFGForeverSettingsDropdownRowMixin
+	if type(mixin) ~= "table" or type(mixin.Init) ~= "function" then return end
+	-- (Rows copy the mixin as they're made, on the page's first opening: hooked before that.)
+	ns.HookOnce(mixin, "Init", function(row)
+		if not On() or not Controls() or not ns.Enabled(SETTINGS) or not ns.Controls(SETTINGS) then return end
+		ns.Queue(row, function() if ns.Kit then SettingsRow(row, ns.Kit) end end, KEY)
+	end, KEY)
+end
+
 -- The window as soon as it's there (built and shown in one call): from each way it opens, then a
 -- watch for anything else.
 local function Now()
@@ -493,6 +614,8 @@ local function Now()
 end
 
 ns.Pack(KEY, "LFG Forever", function()
+	ns.OnFrameMade(InviteMade)
+	SettingsRows()
 	for _, name in ipairs({ "LFGForever_ToggleWindow", "LFGForever_OnAddonCompartmentClick" }) do
 		if type(_G[name]) == "function" then ns.HookOnce(nil, name, Now, KEY) end
 	end

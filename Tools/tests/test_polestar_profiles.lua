@@ -205,13 +205,14 @@ Took()["Polestar/autoRepair@Raid"] = { v = "own", at = 5 }
 
 -- The pack read now that Polestar is there; Daylight UI does its two bag switches, none of the others.
 do
-	local daylightHas = ns.DaylightHas
+	local daylightHas, daylightRepairs = ns.DaylightHas, ns.DaylightRepairs
 	ns.DaylightHas = function(scope, path) return scope == "Bags" and (path == "sellJunk" or path == "autoRepair") end
+	ns.DaylightRepairs = function() return true end
 	local fh = assert(io.open(ADDON_ROOT .. "/Packs/Polestar.lua", "rb"))
 	local src = fh:read("*a"):gsub("^\239\187\191", "")
 	fh:close()
 	assert(loadstring(src, "@DaylightAddonSkins/Packs/Polestar.lua"))("DaylightAddonSkins", ns)
-	ns.DaylightHas = daylightHas
+	ns.DaylightHas, ns.DaylightRepairs = daylightHas, daylightRepairs
 end
 check("Polestar's settings are registered for the hand-over", ns.handovers.Polestar ~= nil)
 if not ns.handovers.Polestar then return finish() end

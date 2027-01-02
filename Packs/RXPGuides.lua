@@ -10,6 +10,9 @@
 -- The tracker is Daylight UI's (DaylightUI.API GetFrame "questtracker"), else the game's
 -- (ObjectiveTrackerFrame). The guide is RestedXP's new window (its "V2" interface, a beta setting:
 -- addon.v2:GetGuideWindowAnchorFrame) when that's on, else its classic one (RXPFrame).
+-- Docked, the window is RestedXP's own or, by a second choice, Glowey's Docker: a window of ours in
+-- the tracker's look, drawn from RestedXP's steps (Packs/RXPDocker.lua). RestedXP's classic window
+-- is then parked past the screen's edge, still on: hidden, it would stop its guide.
 --
 -- How: the guide is anchored to the tracker's frames by two points (its top corners), so it moves
 -- and sizes with them by itself: nothing is watched over time. It is laid out again only when
@@ -35,6 +38,7 @@ local L = ns.L
 local KEY = "RXPGuides"
 local PATH = "look." .. KEY .. ".dock"
 local FADE_PATH = "look." .. KEY .. ".fade"
+local WINDOW_PATH = "look." .. KEY .. ".window"
 local GAP = 6              -- between the tracker's list and the guide
 -- Of the guide's own scale, the smallest it's shrunk to fit. Low enough that the guide fits the
 -- narrowest minimap Daylight UI allows (its Minimap Size slider starts at 120 px, the tracker matching
@@ -42,7 +46,7 @@ local GAP = 6              -- between the tracker's list and the guide
 -- minimap all the way down instead of leaving the dock.
 local MIN_SCALE = 0.4
 
-ns.Target(KEY, "RestedXP Guides", { defaults = { dock = "off", fade = true } })
+ns.Target(KEY, "RestedXP Guides", { defaults = { dock = "off", window = "rxp", fade = true } })
 
 -- The dock's setting, on the Guide Docks page in a section of its own (Options.lua), shown while
 -- RestedXP Guides is loaded: a setting of what the guide does, not of its look, so not buried in
@@ -60,6 +64,14 @@ function ns.RXPGroup()
 			  order = { "off", "under", "replace" },
 			  desc = string.format(L["%s: same width as the quest tracker. %s: tracker hidden. Off: stays where placed."], ns.Pop(L["Under Tracker"]), ns.Pop(L["Replace Tracker"]))
 				.. " " .. string.format(L["Needs RestedXP Guides switched on in %s."], ns.Pop(L["All Windows"])) },
+			{ type = "dropdown", key = WINDOW_PATH, label = L["Docked Window"],
+			  hidden = function()
+				local A = C_AddOns
+				return not (A and A.IsAddOnLoaded and A.IsAddOnLoaded("RXPGuides"))
+			  end,
+			  values = { rxp = "RestedXP", docker = "Glowey's Docker" },
+			  order = { "rxp", "docker" },
+			  desc = string.format(L["%s: the guide redrawn like the quest tracker, at its text size. Needs RestedXP's classic window."], ns.Pop("Glowey's Docker")) },
 			{ type = "toggle", key = FADE_PATH, label = L["Fade with the Quest Tracker"],
 			  hidden = function()
 				local A = C_AddOns
@@ -204,6 +216,8 @@ local state = {
 	name = nil,     -- its name in RestedXP's saved spots
 	home = nil,     -- { points = { {...}, ... }, width, scale }: where it was before
 	away = nil,     -- the tracker put away: { holder, items }
+	ours = false,   -- that guide is parked off the screen, Glowey's Docker in its place
+	clamped = nil,  -- whether RestedXP kept it on the screen, while parked
 	pending = false,
 }
 
@@ -331,15 +345,56 @@ local function TrackerAway(t)
 	state.away = a
 end
 
+-- RestedXP's party steps window starts beside its own window (GuideWindow.lua:2763), and its saved spot
+-- names that window too: with it parked, off the screen. Beside ours meanwhile; one the player moved
+-- hangs from the screen and is left alone. Called on every dock, so also once it is made or loaded
+-- (LoadFramePosition, hooked below).
+local party = nil   -- { frame, points, win }: that window while beside ours, and its own points
+local function PartyBeside()
+	if not (party and ns.Usable(party.frame)) then return false end
+	local have = ns.SafePoints(party.frame)
+	return have ~= nil and #have == 1 and have[1][2] == party.win
+end
+local function PartyOut(rxp, win)
+	if PartyBeside() then return end
+	party = nil
+	local v2 = rxp.v2
+	local w = type(v2) == "table" and type(v2.state) == "table" and v2.state.activePartyStepFrame
+	local p = type(w) == "table" and w.frame
+	if not ns.Usable(p) or ns.Locked(p) then return end
+	local points = ns.SafePoints(p)
+	local first = points and points[1]
+	local rel = first and first[2]
+	if type(rel) == "string" then rel = _G[rel] end
+	if not rel or rel ~= state.frame then return end
+	local N = ns.SafeNumber
+	local left, px, wide, scale = N(win:GetLeft()), N(win:GetEffectiveScale()), N(p:GetWidth()), N(p:GetEffectiveScale())
+	local right = left and px and wide and scale and left * px < (wide + GAP) * scale
+	party = { frame = p, points = points, win = win }
+	p:ClearAllPoints()
+	if right then p:SetPoint("TOPLEFT", win, "TOPRIGHT", GAP, 0) else p:SetPoint("TOPRIGHT", win, "TOPLEFT", -GAP, 0) end
+end
+local function PartyHome()
+	if PartyBeside() then
+		party.frame:ClearAllPoints()
+		for _, p in ipairs(party.points) do pcall(party.frame.SetPoint, party.frame, unpack(p, 1, 5)) end
+	end
+	party = nil
+end
+
 local function Undock()
-	local f, home = state.frame, state.home
+	local f, home, clamped = state.frame, state.home, state.clamped
 	state.frame, state.name, state.home, state.across, state.scale = nil, nil, nil, nil, nil
+	state.ours, state.clamped, state.reload = false, nil, false
+	PartyHome()
+	if ns.RXPDocker then ns.RXPDocker.Hide(RXP()) end
 	if not (ns.Usable(f) and home) then return end
 	f:SetScale(home.scale)
 	f:ClearAllPoints()
 	for _, p in ipairs(home.points) do pcall(f.SetPoint, f, unpack(p, 1, 5)) end
 	if #home.points == 0 then f:SetPoint("LEFT", UIParent, "LEFT", 0, 35) end
 	f:SetWidth(home.width)
+	if clamped then f:SetClampedToScreen(true) end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -370,8 +425,10 @@ local function FollowFade(rxp)
 	if rxp and ns.Enabled(KEY) and ns.Setting(FADE_PATH) ~= false then
 		local f = Guide(rxp)
 		local steps = Steps(rxp)
-		for _, c in ipairs({ rxp.RXPFrame or _G.RXPFrame, f, steps }) do
-			if ns.Usable(c) then
+		-- (Each checked on its own: one that isn't there leaves no hole in the list.)
+		local all = { rxp.RXPFrame or _G.RXPFrame or false, f or false, steps or false, ns.RXPDocker and ns.RXPDocker.Frame() or false }
+		for _, c in ipairs(all) do
+			if c and ns.Usable(c) then
 				local dup = false
 				for _, g in ipairs(want) do if g == c then dup = true end end
 				if not dup then want[#want + 1] = c end
@@ -599,26 +656,10 @@ ns.TrackerDock = { Tracker = Tracker, TrackerWanted = TrackerWanted, PutAway = P
 	PanelSpan = PanelSpan, SnapPx = SnapPx, Anchored = Anchored, OnHolder = OnHolder,
 	FadeSource = FadeSource, Inside = Inside, Claim = Claim, Release = Release, FollowMap = FollowMap }
 
--- The guide on the tracker. Returns false when it doesn't fit, worked out before anything moves:
--- the guide is never put there to be measured and taken back (that swing resized it, which asked
--- for another try, every frame). Its height doesn't follow its width, so the answer holds.
-local function Dock(f, name, window, t, mode, steps, stepsBelow)
-	local anchor = mode == "replace" and t.top or t.list
-	-- (A size, scale or spot the game hides: nothing measured from it; a guide docked already
-	-- stays as it is, one that isn't waits.)
+-- The docked guide's edges: how wide it is, and how far its left, right and top lie from the
+-- anchor's, all in screen pixels.
+local function Edges(t, mode, anchor, left, right, aScale)
 	local N = ns.SafeNumber
-	local left, right, top, bottom = N(anchor:GetLeft()), N(anchor:GetRight()), N(anchor:GetTop()), N(anchor:GetBottom())
-	-- (Put away, the tracker's frames may not measure: a guide docked on them stays.)
-	if not (left and right and top and bottom and right > left) then return state.frame == f and state.away ~= nil end
-	local home = (state.frame == f and state.home) or { points = Points(f), width = N(f:GetWidth()), scale = N(f:GetScale()) }
-	if not (home.points and home.width and home.scale) then return false end
-	local fScale, fEffective, fHeight = N(f:GetScale()), N(f:GetEffectiveScale()), N(f:GetHeight())
-	if not (fScale and fEffective and fHeight and fScale > 0) then return state.frame == f end
-	-- Wide enough: the tracker's width in the guide's own units, at most its own scale. The scale is
-	-- kept while the tracker's width is the same (the guide's narrowest width follows its title,
-	-- which is laid out at the width it gets).
-	local aScale = N(anchor:GetEffectiveScale())
-	if not aScale then return state.frame == f end
 	local across = (right - left) * aScale
 	-- Edge to edge with the tracker: Daylight UI's box keeps its own edges (on the minimap's when
 	-- it's lined up under it; a box elsewhere below the minimap is never pulled to the panel's
@@ -649,6 +690,30 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 			across = spanR - spanL
 		end
 	end
+	return across, padL, padR, padT
+end
+
+-- The guide on the tracker. Returns false when it doesn't fit, worked out before anything moves:
+-- the guide is never put there to be measured and taken back (that swing resized it, which asked
+-- for another try, every frame). Its height doesn't follow its width, so the answer holds.
+local function Dock(f, name, window, t, mode, steps, stepsBelow)
+	local anchor = mode == "replace" and t.top or t.list
+	-- (A size, scale or spot the game hides: nothing measured from it; a guide docked already
+	-- stays as it is, one that isn't waits.)
+	local N = ns.SafeNumber
+	local left, right, top, bottom = N(anchor:GetLeft()), N(anchor:GetRight()), N(anchor:GetTop()), N(anchor:GetBottom())
+	-- (Put away, the tracker's frames may not measure: a guide docked on them stays.)
+	if not (left and right and top and bottom and right > left) then return state.frame == f and state.away ~= nil end
+	local home = (state.frame == f and state.home) or { points = Points(f), width = N(f:GetWidth()), scale = N(f:GetScale()) }
+	if not (home.points and home.width and home.scale) then return false end
+	local fScale, fEffective, fHeight = N(f:GetScale()), N(f:GetEffectiveScale()), N(f:GetHeight())
+	if not (fScale and fEffective and fHeight and fScale > 0) then return state.frame == f end
+	-- Wide enough: the tracker's width in the guide's own units, at most its own scale. The scale is
+	-- kept while the tracker's width is the same (the guide's narrowest width follows its title,
+	-- which is laid out at the width it gets).
+	local aScale = N(anchor:GetEffectiveScale())
+	if not aScale then return state.frame == f end
+	local across, padL, padR, padT = Edges(t, mode, anchor, left, right, aScale)
 	local parent = fEffective / fScale
 	local scale
 	if state.frame == f and state.across and math.abs(state.across - across) < 0.5 then
@@ -693,10 +758,78 @@ local function Dock(f, name, window, t, mode, steps, stepsBelow)
 	return true
 end
 
-function Apply()
-	state.pending = false
-	local rxp = RXP()
-	FollowFade(rxp)
+-- Glowey's Docker on the tracker: the tracker's own scale, so its text is the tracker's at any UI
+-- scale and minimap size, as wide as a docked guide is and as tall as it needs, down to the
+-- screen's edge or the tracker's height limit (then it scrolls). RestedXP's window is parked.
+-- Returns false when there's no room for it.
+local PARK = 400
+local function DockOurs(rxp, f, name, t, mode)
+	local D = ns.RXPDocker
+	local anchor = mode == "replace" and t.top or t.list
+	local N = ns.SafeNumber
+	local left, right, top, bottom = N(anchor:GetLeft()), N(anchor:GetRight()), N(anchor:GetTop()), N(anchor:GetBottom())
+	local px, ui = N(anchor:GetEffectiveScale()), N(UIParent:GetEffectiveScale())
+	if not (left and right and top and bottom and right > left and px and ui) then return state.ours and state.away ~= nil end
+	-- (In a fight that locks RestedXP's window it stays where it is, and ours, no secure frame, goes
+	-- on following the guide.)
+	local locked = ns.Locked(f)
+	if locked and not (state.ours and state.frame == f) then
+		state.pending = true
+		return false
+	end
+	local across, padL, padR, padT = Edges(t, mode, anchor, left, right, px)
+	local gap = SnapPx(px, GAP)
+	local topAt = mode == "replace" and top * px + padT or bottom * px - gap * px
+	local room = (topAt - N(UIParent:GetBottom(), 0) * ui) / px - GAP
+	if room < D.MIN_HEIGHT then return false end
+	local okL, limit = pcall(API.GetSetting, "Quests", "maxHeight")
+	if okL and type(limit) == "number" and limit > 0 then room = math.min(room, math.max(limit, D.MIN_HEIGHT)) end
+	if state.frame and not (state.ours and state.frame == f) then Undock() end
+	if not state.frame then
+		local home = { points = Points(f), width = N(f:GetWidth()), scale = N(f:GetScale()) }
+		if not (home.points and home.width and home.scale) then return false end
+		state.frame, state.name, state.home, state.ours = f, name, home, true
+		-- (Kept on the screen, it couldn't be parked.)
+		if state.clamped == nil then state.clamped = ns.SafeBool(f:IsClampedToScreen(), true) end
+	end
+	local out = { { "TOPRIGHT", UIParent, "BOTTOMLEFT", -PARK, 0 } }
+	if state.reload then
+		state.reload = false
+		-- (With no spot saved for it, RestedXP left it parked: the spot known stays.)
+		local points, width, scale = Points(f), N(f:GetWidth()), N(f:GetScale())
+		if points and #points > 0 and width and scale and not Anchored(f, out) then
+			state.home = { points = points, width = width, scale = scale }
+		end
+	end
+	local win = D.Place(rxp, across / px, room, px / ui, px)
+	local want
+	if mode == "replace" then
+		want = OnHolder({ { "TOPLEFT", anchor, "TOPLEFT", padL / px, padT / px }, { "TOPRIGHT", anchor, "TOPRIGHT", padR / px, padT / px } }, t, px)
+	else
+		want = { { "TOPLEFT", anchor, "BOTTOMLEFT", padL / px, -gap }, { "TOPRIGHT", anchor, "BOTTOMRIGHT", padR / px, -gap } }
+	end
+	if not Anchored(win, want) then
+		win:ClearAllPoints()
+		for _, w in ipairs(want) do win:SetPoint(w[1], w[2], w[3], w[4], w[5]) end
+	end
+	if locked then
+		state.pending = state.pending or not Anchored(f, out)
+	elseif not Anchored(f, out) then
+		f:SetClampedToScreen(false)
+		f:ClearAllPoints()
+		f:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", -PARK, 0)
+	end
+	D.Show(rxp)
+	PartyOut(rxp, win)
+	return true
+end
+
+-- Whether the docked window is Glowey's Docker.
+local function Ours(rxp)
+	return ns.RXPDocker ~= nil and ns.Setting(WINDOW_PATH) == "docker" and ns.RXPDocker.Can(rxp)
+end
+
+local function ApplyDock(rxp)
 	local mode = rxp and Mode() or "off"
 	local f, name, window
 	if rxp then f, name, window = Guide(rxp) end
@@ -707,14 +840,29 @@ function Apply()
 		Release(KEY)
 		return
 	end
-	local steps, stepsBelow = Steps(rxp)
-	if not Dock(f, name, window, t, mode, steps, stepsBelow) then
+	local docked
+	if Ours(rxp) then
+		docked = DockOurs(rxp, f, name, t, mode)
+	else
+		if state.ours then Undock() end
+		local steps, stepsBelow = Steps(rxp)
+		docked = Dock(f, name, window, t, mode, steps, stepsBelow)
+	end
+	if not docked then
 		Undock()
 		TrackerBack()
 		Release(KEY)
 		return
 	end
 	if mode == "replace" then TrackerAway(t) else TrackerBack() end
+end
+
+function Apply()
+	state.pending = false
+	local rxp = RXP()
+	ApplyDock(rxp)
+	-- (After it: Glowey's Docker is made as it is first docked.)
+	FollowFade(rxp)
 end
 
 -- Once per burst: several of the hooks below fire for one change.
@@ -730,18 +878,24 @@ end
 ns.RXPDockSoon = Soon
 
 -- What RestedXP saves while the guide is docked: the spot, width and scale it had before.
+local function Saved(points)
+	local saved = {}
+	for i, p in ipairs(points) do
+		local rel = p[2]
+		if type(rel) == "table" then rel = rel.GetName and rel:GetName() or nil end
+		saved[i] = { p[1], rel, p[3], p[4], p[5] }
+	end
+	return saved
+end
 local function KeepHome(rxp)
 	local f, home, name = state.frame, state.home, state.name
 	local profile = rxp.settings and rxp.settings.profile
 	if not (f and home and name and type(profile) == "table") then return end
 	if type(profile.framePositions) == "table" then
-		local saved = {}
-		for i, p in ipairs(home.points) do
-			local rel = p[2]
-			if type(rel) == "table" then rel = rel.GetName and rel:GetName() or nil end
-			saved[i] = { p[1], rel, p[3], p[4], p[5] }
+		profile.framePositions[name] = Saved(home.points)
+		if PartyBeside() and profile.framePositions.RXPActivePartyStepsFrame then
+			profile.framePositions.RXPActivePartyStepsFrame = Saved(party.points)
 		end
-		profile.framePositions[name] = saved
 	end
 	local sizes = profile.frameSizes
 	if type(sizes) == "table" and type(sizes[name]) == "table" then
@@ -828,6 +982,12 @@ ns.Pack(KEY, nil, function()
 			hooksecurefunc(settings, "LoadFramePosition", function()
 				local f, home = state.frame, state.home
 				if f and home then pcall(f.SetScale, f, home.scale) end
+				-- (Parked for Glowey's Docker: it is parked again, and the new spot is the one to go back to.)
+				if state.ours then
+					state.reload = true
+					Soon()
+					return
+				end
 				state.frame, state.home, state.name, state.across, state.scale = nil, nil, nil, nil, nil
 				Soon()
 			end)
@@ -865,7 +1025,7 @@ ns.Pack(KEY, nil, function()
 	end)
 
 	ns.me.On("SettingChanged", function(scope, path)
-		if scope == "DaylightAddonSkins" and (path == PATH or path == FADE_PATH or path == KEY) then
+		if scope == "DaylightAddonSkins" and (path == PATH or path == WINDOW_PATH or path == FADE_PATH or path == KEY) then
 			WatchTracker()
 			Soon()
 		elseif scope == "Quests" then
@@ -875,6 +1035,7 @@ ns.Pack(KEY, nil, function()
 		end
 	end)
 	FollowMap(Soon)
+	if ns.RXPDocker and ns.Usable(rxp.RXPFrame) then ns.Guard(ns.RXPDocker.Hook, rxp) end
 	WatchTracker()
 	Soon()
 end)

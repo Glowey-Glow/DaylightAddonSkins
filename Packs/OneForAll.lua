@@ -442,7 +442,7 @@ ns.Handover(KEY, {
 		C("resizeWindows", L["Resize the Game's Windows"], ns.In(L["Ctrl + wheel sizing"], "Skins.skins"),
 			function() return ns.Enabled() end),
 		-- Vendors
-		C("autoRepair", L["Repair at Vendors"], ns.In(L["auto repair"], "Bags.bags"), function() return has("Bags", "autoRepair") end),
+		C("autoRepair", L["Repair at Vendors"], ns.In(L["auto repair"], ns.RepairPage()), ns.DaylightRepairs),
 		C("sellJunk", L["Sell Junk at Vendors"], ns.In(L["sell junk"], "Bags.bags"), function() return has("Bags", "sellJunk") end),
 		-- Tooltip, nameplates, info
 		C("unitTarget", L["\"Target:\" Line in Unit Tooltips"], ns.In(L["the target line"], "Tooltip.tooltip"),

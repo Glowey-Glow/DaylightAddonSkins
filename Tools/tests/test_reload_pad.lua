@@ -23,6 +23,9 @@ end
 if DaylightUI.Welcome and DaylightUI.Welcome.VERSION and DaylightUI.DB and DaylightUI.DB.Root then
 	DaylightUI.DB.Root().welcome = DaylightUI.Welcome.VERSION
 end
+-- (Daylight UI 3.6 asks once per account whether to try its Classic theme, 8 s after login, in its
+-- question box (Gilt.lua Gilt.Ask), which ours waits behind too. Answered already.)
+if DaylightUI.DB and DaylightUI.DB.Root then DaylightUI.DB.Root().classicAsked = true end
 Advance(3)
 if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
 Advance(0.5)

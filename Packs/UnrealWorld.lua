@@ -17,7 +17,8 @@
 -- and the map's frame drawn anew is looked over again as the map opens.
 --   * Its windows on the screen (UnrealWorldSettings, UnrealWorldChangelog, UnrealWorldMarks and
 --     its professions menu, UnrealWorldRoom, UnrealWorldRoomAsk, UnrealWorldGuildAsk,
---     UnrealWorldAbandon, the Gamepad UI's UnrealWorldPadQuests): its brown ground, edge and
+--     UnrealWorldAbandon, the Gamepad UI's UnrealWorldPadQuests and, since 1.1.3c, its Questie
+--     menu UnrealWorldQuestieMenu, PadQuestie.lua:199-222): its brown ground, edge and
 --     corners off, Daylight UI's window shell on; the title bar's warm fade off, its rule a
 --     hairline, the X Daylight UI's (its red box off).
 --   * Text buttons (main, ghost, danger) and the dropdowns: Daylight UI's button look (Kit.Button),
@@ -54,7 +55,8 @@
 -- frame, its two buttons in the button look; its quest box (UnrealWorldPadQuest) edged in the
 -- accent. Left as UnrealWorld draws them: its map and everything on it, its round map buttons (the
 -- settings gear, icons, rooms, route, search: U.MapButton), the "NEW" and "BETA" badges, the
--- parchment of the Gamepad UI's quest page, the gamepad focus frame (unnamed, made inside Pad.lua),
+-- parchment of the Gamepad UI's quest page, the gamepad focus frame (unnamed, made inside Pad.lua;
+-- with its key hint in PadSettings.lua since 1.1.3c),
 -- and the windows new in 1.1.2: the look picker (UnrealWorldLookPick: it shows each look as it
 -- draws), the search over the map (UnrealWorldSearch), the route panel and the map filter menu
 -- (UnrealWorldMapFilter).
@@ -820,6 +822,10 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local roots = setmetatable({}, { __mode = "k" })
+-- A page of its Questie menu -> the menu: a page keeps its controls and makes more as a longer list
+-- asks for them (PadQuestie.lua New / p.fill, :71-170), on the page, not on the window.
+local PAGED = "UnrealWorldQuestieMenu"
+local pageOf = setmetatable({}, { __mode = "k" })
 
 local function Shown(self)
 	Dress(self)
@@ -831,6 +837,9 @@ Dress = function(root)
 	if not Usable(root) or not ns.Enabled(KEY) or GameArt() then return end
 	local quiet = UnderMap(root)
 	roots[root] = true
+	if root:GetName() == PAGED then
+		for _, page in ipairs({ root:GetChildren() }) do pageOf[page] = root end
+	end
 	Walk(root, { root = root, quiet = quiet }, 0)
 	if quiet then return end
 	ns.FontsIn(root, KEY)
@@ -1071,7 +1080,7 @@ end
 
 local WINDOWS = { "UnrealWorldSettings", "UnrealWorldChangelog", "UnrealWorldMarks", "UnrealWorldMarksProfs",
 	"UnrealWorldRoom", "UnrealWorldRoomAsk", "UnrealWorldGuildAsk", "UnrealWorldAbandon", "UnrealWorldPadQuests",
-	"UnrealWorldGuildPadMenu" }
+	"UnrealWorldGuildPadMenu", PAGED }
 local TIPS = { "UnrealWorldExitTip", "UnrealWorldPoiTip", "UnrealWorldShipTip", "UnrealWorldGuildTip",
 	"UnrealWorldQuestTip", "UnrealWorldPadTip", "UnrealWorldPadMarkTip" }
 
@@ -1108,6 +1117,9 @@ ns.Pack(KEY, "UnrealWorld", function()
 			if pad and name ~= "UnrealWorldPadBack" then ns.Queue(pad, function() PadBack(pad) end, KEY) end
 		elseif parent ~= nil and roots[parent] then
 			ns.Queue(parent, function() Dress(parent) end, KEY)
+		elseif parent ~= nil and pageOf[parent] then
+			local menu = pageOf[parent]
+			ns.Queue(menu, function() Dress(menu) end, KEY)
 		elseif type(name) == "string" and string.find(name, "^UnrealWorldRoom[RC]") then
 			local room = _G.UnrealWorldRoom
 			if room then ns.Queue(room, function() Dress(room) end, KEY) end

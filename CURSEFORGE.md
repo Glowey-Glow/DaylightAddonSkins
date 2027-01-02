@@ -6,11 +6,12 @@ A plugin for Daylight UI, by Glowey (not part of Daylight UI itself: report its 
 
 ---
 
-## New in 1.26.0
-- **Retail (New):** with Daylight UI 3.4 or later, Addon Skins runs on retail WoW too and dresses the 18 addons listed under Retail below. It is the first retail version: report anything that looks wrong with **Copy Report** on the Help page.
-- **Game Windows on Retail:** left to Daylight UI. The Blizzard switches are for WoW: Forever only.
-- **Leatrix Plus on Retail:** its flight timer stays on, since Daylight UI has none there.
-- **What's Training? 12.1.1:** the tooltip for a warlock tome's spell is in the Daylight UI look.
+## New in 1.27.0
+- **Glowey's Docker for Polestar:** a new skin in Polestar's settings (Theme > Skin > More looks). The guide window is laid out like Daylight UI's quest tracker, at its text size, at any UI scale and minimap size.
+- **Glowey's Docker for RestedXP Guides:** the docked guide redrawn the same way (Guide Docks page > Docked Window). Needs RestedXP's classic window.
+- **Vendor Repairs:** with Daylight UI 3.5 or later, Leatrix Plus, OneForAll and Polestar hand repairs to Daylight UI again.
+- **Leatrix Plus on Retail:** its flight timer can be handed to Daylight UI, which has its own there since 3.5.2.
+- **Addon Updates:** the newest windows of Camping Kit, Keep or Toss, Forever Leveling BiS, Curator, LFG Forever, Shortest Path Forever, UnrealWorld, Kerzo Classic Quest Log and Kerzo Quest Expansion match Daylight UI.
 
 ## Addons it skins
 
@@ -20,9 +21,9 @@ Only installed addons are skinned. Each takes the Daylight UI look the next time
 
 **Details!:** its meter windows take the look of Daylight UI's damage meter through Details' own window settings. Each setting's old value is kept; with its switch off, every setting still as Addon Skins left it goes back at the next login. A setting changed in Details afterwards stays as set there.
 
-**Polestar:** the Daylight UI look goes on Polestar's own "Polestar" skin only. Its other looks (Vellum, Beacon and the rest) are yours to use and stay as Polestar draws them.
+**Polestar:** the Daylight UI look goes on Polestar's own "Polestar" skin and on Glowey's Docker, a skin this plugin adds to Polestar's Theme settings: the guide window laid out like Daylight UI's quest tracker. Its other looks (Vellum, Beacon and the rest) are yours to use and stay as Polestar draws them.
 
-**Guide docks:** RestedXP Guides' guide, OpenXP's guide card and Polestar's guide window can hang under Daylight UI's quest tracker at its width, or take its place (Guide Docks page). Glowey's Essentials' XP Bar goes under the docked guide.
+**Guide docks:** RestedXP Guides' guide, OpenXP's guide card and Polestar's guide window can hang under Daylight UI's quest tracker at its width, or take its place (Guide Docks page). RestedXP's guide can also be redrawn there as Glowey's Docker, a window laid out like the tracker, at its text size. Glowey's Essentials' XP Bar goes under the docked guide.
 
 ## Retail
 

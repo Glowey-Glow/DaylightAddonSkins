@@ -12,11 +12,15 @@
 --   * The Professions art on every row and heading: the picked row the accent wash, the row under
 --     the mouse a white one, heading bars a quiet strip, gold dividers a faint line.
 --   * Its boxes: the questions (the "Dialog" frame, Native.DialogFrame), the "are you sure" boxes
---     with the gold tooltip edge.
+--     with the gold tooltip edge. (2.12.0) They can come with none of its windows open, from a bag
+--     item's menu or the button below: the question is waited for by name.
+--   * Its New marks (2.12.0): the word in your accent, the gold glow under it off.
+--   * Its sell button on the vendor window (2.12.0, KeepOrTossMerchantSell): an item button like the
+--     vendor's own, its gray slot edge off; its coin and count stay.
 -- Left as they are: item slots and their quality colors, its marks and meanings, its inks for them,
 -- its Field Notes look (2.11.0, a notebook drawn from its own art, like the book look before 2.10;
 -- Packs/KeepOrToss.lua hands it over to the game look while skinned, so it shows only with that off),
--- its bag on the vendor window, and the secure covers over "use" rows (on UIParent, never touched).
+-- its tab on the vendor window, the short gold flash where Show Me lands, and the secure covers over "use" rows (on UIParent, never touched).
 -- Rows are drawn by functions private to it. The journal's list is a ScrollBox (the Kit follows
 -- it); every other list is filled after a click or as the search is typed: the walk runs again the
 -- frame after a click while one of its windows is open, and after the search changes.
@@ -96,6 +100,7 @@ local function Repaint()
 	for tex, kind in pairs(painted) do
 		if kind == "picked" then Paint(tex, kind) end
 	end
+	for words in pairs(ns.KeepOrTossNative.news) do words:SetTextColor(ns.AccentOf(KEY)) end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -146,9 +151,20 @@ local function Box(f)
 	ns.Shell(f, { window = true }, KEY)
 end
 
+-- A New mark (2.12.0, Native.lua NewMark): a gold word on the game's gold glow.
+local news = setmetatable({}, { __mode = "k" })   -- its word -> true
+local function NewMark(mark)
+	local words, glow = rawget(mark, "words"), rawget(mark, "glow")
+	if not (Usable(words) and words.GetText and IsTexture(glow)) or not once(mark, "new") then return end
+	ns.Kit.Erase(glow)
+	news[words] = true
+	words:SetTextColor(ns.AccentOf(KEY))
+end
+
 -- Every frame a walk passes.
 local function Each(f)
 	Art(f)
+	NewMark(f)
 	if rawget(f, "dialogSliced") then Box(f) end
 	local ask = rawget(f, "nativeAsk") or rawget(f, "ask")
 	if type(ask) == "table" and Usable(ask) and ask.SetBackdrop then Box(ask) end
@@ -254,7 +270,35 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 
-ns.KeepOrTossNative = { Retired = Retired }
+-- Its question: named since 2.11, so found with none of its windows open. (Made, given the game's
+-- frame and shown in one call, Dialog.lua ns.Ask: it has that frame when it's found.)
+local function Question(f, Kit)
+	if dialog or not Dressed() or not rawget(f, "dialogSliced") then return end
+	dialog = f
+	Box(f)
+	Walked(f, Kit)
+end
+
+-- (2.12.0) One click sells what Keep or Toss would toss: a button on the vendor window, in the row of
+-- the game's repair buttons, made at the first vendor. It sizes its edge and coin each time; the
+-- edge's picture is only set once.
+local function SellButton(button, Kit)
+	if not ns.Controls(KEY) then return end
+	for _, key in ipairs({ "ground", "edge" }) do
+		if IsTexture(rawget(button, key)) then Kit.Erase(button[key]) end
+	end
+	Kit.Item(button)
+	local wash, down = button:GetHighlightTexture(), button:GetPushedTexture()
+	if IsTexture(wash) then
+		wash:SetColorTexture(1, 1, 1, 0.12)
+		wash:SetBlendMode("BLEND")
+	end
+	if IsTexture(down) then down:SetColorTexture(0, 0, 0, 0.35) end
+	local mark = rawget(button, "newMark")
+	if Usable(mark) then NewMark(mark) end
+end
+
+ns.KeepOrTossNative = { Retired = Retired, news = news }
 
 -- (Run by Packs/KeepOrToss.lua's pack: one pack may answer for an addon.)
 function ns.KeepOrTossNative.Start()
@@ -266,5 +310,7 @@ function ns.KeepOrTossNative.Start()
 		return Dressed() and Usable(panel) and Usable(rawget(panel, "nativeChrome")) and panel or nil
 	end, MakeRoom)
 	ns.Watch(KEY, "KeepOrTossLootRoomWindow", LootCard)
+	ns.Watch(KEY, "KeepOrTossDialog", Question)
+	ns.Watch(KEY, "KeepOrTossMerchantSell", SellButton)
 	ns.me.On("StyleChanged", function() ns.Guard(Repaint) end)
 end

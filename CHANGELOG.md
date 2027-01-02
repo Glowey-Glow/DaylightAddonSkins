@@ -1,5 +1,21 @@
 # Addon Skins (DaylightUI Plugin)
 
+## 1.27.0
+- Polestar: Glowey's Docker, a new skin in Polestar's settings (Theme > Skin > More looks). The guide window is laid out like Daylight UI's quest tracker, at its text size. Docked, it has the tracker's width at any UI scale and minimap size; long lines wrap, and nothing shrinks. Picking it puts Polestar's layout (Atlas) away; picking another skin brings it back.
+- RestedXP Guides: Glowey's Docker, a second look for the docked guide (Guide Docks page > Docked Window). The guide is redrawn like Daylight UI's quest tracker, at its text size and width: the guide's name, the step with back and next arrows, every goal with its box, and the next two steps. It scrolls when there's no room for all of it. RestedXP's own window comes back where it was once it's off. Needs RestedXP's classic window; with its new interface (beta) on, that window is docked as before.
+- Daylight UI 3.5 and later: Leatrix Plus, OneForAll and Polestar hand their vendor repairs to Daylight UI again. Its switch moved from Bags to the NPC window, so it read as off; the hint now names the NPC window page.
+- Retail: Leatrix Plus's flight timer can be handed to Daylight UI, which has its own there since 3.5.2.
+- Camping Kit: Find a Camp and the join request now match Daylight UI.
+- Keep or Toss: the new sell button at vendors, its questions and New marks now match Daylight UI.
+- Forever Leveling BiS: Best Buys on the Auction House and its compare tooltips now match Daylight UI.
+- Curator 1.16: the Den's parchment is readable and collection photos show again. The new level window and chat tab match Daylight UI.
+- LFG Forever 4.8: the invite details box and settings dropdowns match Daylight UI.
+- Shortest Path 1.62: the Clear journey button matches Daylight UI.
+- UnrealWorld 1.1.3c: its Questie menu matches Daylight UI.
+- Kerzo Classic Quest Log 8: the new settings, History page, side tabs, map window, minimized bar, timed quest banner, questions and menus match Daylight UI.
+- Kerzo Quest Expansion 3.1: its menus, questions and friends list match Daylight UI, and the speech bubble in What's New is readable again.
+- Tour: after it, the options open again on the page they were on (shared code: GloweyLib 1.7.3).
+
 ## 1.26.0
 - Retail (new): Addon Skins runs on retail WoW too, with Daylight UI 3.4 or later. It dresses the addons that have a retail version: ALL THE THINGS, Altoholic, Auctionator, BetterFriendlist, BugSack, Details!, Dialogue UI, Kerzo Classic Quest Log, Kerzo Quest Expansion, Leatrix Plus, LootTriage, OpenMap, Pawn, RareScanner, RestedXP Guides, Simple Addon Manager, Spoken and Total RP 3. All Windows lists only those.
 - Retail: the game's own windows are left to Daylight UI. The Blizzard switches are for WoW: Forever only.

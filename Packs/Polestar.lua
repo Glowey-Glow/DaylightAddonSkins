@@ -32,7 +32,7 @@ if not ns.ok then return end
 local L = ns.L
 
 ns.Target("Polestar", "Polestar", { window = true, text = true, colors = true, font = "daylight",
-	note = L["Daylight UI look on Polestar's \"Polestar\" skin only. Its other looks (Vellum, Beacon and more) stay as Polestar draws them."],
+	note = L["Daylight UI look on Polestar's \"Polestar\" and \"Glowey's Docker\" skins only. Its other looks (Vellum, Beacon and more) stay as Polestar draws them."],
 	extraTab = "DaylightUI", extra = function() return { ns.HandoverGroup("Polestar") } end,
 	-- (Its guide window's dock: Packs/PolestarDock.lua.)
 	defaults = { dock = "off" } })
@@ -48,10 +48,12 @@ end
 local KEY = "Polestar"
 
 -- Its house look itself, not a skin built on it (since 0.4.0 its added skins, Vellum, Beacon and
--- the rest, all extend the house look, so SkinKey says "polestar" for them too).
+-- the rest, all extend the house look, so SkinKey says "polestar" for them too), or our own skin
+-- on it, Glowey's Docker (Packs/PolestarDocker.lua).
+local OURS = { polestar = true, ["gloweys-docker"] = true }
 local function House()
 	local ok, id = pcall(T.SkinId)
-	return ok and id == "polestar"
+	return ok and OURS[id] == true
 end
 
 local function On()
@@ -150,9 +152,21 @@ T.Palette = function()
 	local p = origPalette()
 	if p ~= lastPalette then
 		lastPalette = p
-		if type(p) == "table" and p.skinId == "polestar" and ns.Enabled(KEY) then pcall(Overlay, p) end
+		if type(p) == "table" and OURS[p.skinId] and ns.Enabled(KEY) then pcall(Overlay, p) end
 	end
 	return p
+end
+
+-- The card of Glowey's Docker on Polestar's Theme page, in the colors it has once picked
+-- (Polestar_Options, loaded later, takes Theme's resolver from ThemeInternal: Theme/SkinPicker.lua:13).
+local Internal = P.ThemeInternal
+if type(Internal) == "table" and type(Internal.resolve) == "function" then
+	local origResolve = Internal.resolve
+	Internal.resolve = function(id, ...)
+		local p = origResolve(id, ...)
+		if id == "gloweys-docker" and type(p) == "table" and ns.Enabled(KEY) then pcall(Overlay, p) end
+		return p
+	end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -670,6 +684,8 @@ ns.me.On("Login", Refresh)
 -- A setting of this plugin's that Polestar is painted from: its switch, its own page, or the
 -- switch for all windows. The others (another addon's page) are none of its business.
 ns.me.On("SettingChanged", function(scope, path)
+	-- (The tracker's text sizes, which Glowey's Docker has too.)
+	if scope == "Quests" and type(path) == "string" and path:find("^sizes") and ns.PolestarDocker and ns.PolestarDocker() then Refresh() end
 	if scope ~= "DaylightAddonSkins" or type(path) ~= "string" then return end
 	if path == KEY or path == "followDaylight" or string.sub(path, 1, 14) == "look.Polestar." then Refresh() end
 end)
@@ -733,8 +749,8 @@ if type(P.Get) == "function" and type(P.Set) == "function" then
 		list = {
 			{ key = "sellJunk", label = L["Sell Junk at Vendors"], daylight = ns.In(L["sell junk"], "Bags.bags"),
 			  ours = function() return has("Bags", "sellJunk") end },
-			{ key = "autoRepair", label = L["Repair at Vendors"], daylight = ns.In(L["auto repair"], "Bags.bags"),
-			  ours = function() return has("Bags", "autoRepair") end },
+			{ key = "autoRepair", label = L["Repair at Vendors"], daylight = ns.In(L["auto repair"], ns.RepairPage()),
+			  ours = ns.DaylightRepairs },
 			{ key = "fastLoot", label = L["Faster Looting"], daylight = ns.In(L["fast loot"], "QoL.qol"),
 			  ours = function() return has("QoL", "fastLoot") end },
 			{ key = "skipGossip", label = L["Pick an NPC's Only Gossip Option"],

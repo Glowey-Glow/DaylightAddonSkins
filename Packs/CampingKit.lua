@@ -2,6 +2,10 @@
 -- The "This campfire" panel (CampingKitCampPanel): its menu ground off, the DaylightUI shell, close
 -- and Announce buttons; its gold title, fire name and "Looking for" label in DaylightUI's inks; a
 -- wanted object's gold ring in your accent.
+-- Find a camp (CampingKitSearchPanel, CampSearch.lua): the same, the objects picked in the grid with
+-- their gold ring in your accent, its result rows' buttons dressed as the rows are made. (1.14)
+-- The question when a player asks to join your camp (CampingKitJoinPopup, CampJoin.lua): ground off,
+-- shell, its two buttons; the player's gold name in it is part of its text and stays.
 -- The shared Kits menu (KitDockMenu): shell, checkboxes, gear buttons, its gold "Kits" title inked.
 -- The settings window (CampingKitOptions, its only settings UI; the game's options page only has
 -- an Open button): shell and close; the picked section in your accent (fill, bar and name), hover as
@@ -166,6 +170,28 @@ local function FollowPick(fs)
 		end
 	end
 	if ns.HookOnce(fs, "SetTextColor", follow, KEY) then follow(fs, fs:GetTextColor()) end
+end
+
+-- An object's ring (This campfire, Find a camp) is tinted gold when picked, gray when not: the
+-- accent instead of the gold. (Told apart by the kit's two tints: the accent painted here, and
+-- again on a style change, comes through this hook too and is left as it is.)
+local function PickRing(b)
+	local ring = ns.Usable(b) and b.ring
+	if not ns.Usable(ring) or not ns.Once(ring) then return end
+	local busy = false
+	local function follow(self, r, g)
+		if busy or not ns.Enabled(KEY) or type(r) ~= "number" or type(g) ~= "number" then return end
+		if r == 1 and math.abs(g - 0.82) < 0.01 then
+			accented[self] = "vertex"
+			busy = true
+			PaintAccent(self)
+			busy = false
+		elseif math.abs(r - 0.55) < 0.01 and math.abs(g - 0.55) < 0.01 then
+			accented[self] = nil
+		end
+	end
+	-- (Painted once already, when the window opened in the same call that made it.)
+	if ns.HookOnce(ring, "SetVertexColor", follow, KEY) then follow(ring, ring:GetVertexColor()) end
 end
 
 -- Kit Core's pieces, wherever a row holds them (Kit Core 23 on; see the top), `depth` levels down.
@@ -518,26 +544,33 @@ ns.Pack(KEY, "Camping Kit", function()
 		ClearGround(panel)
 		ns.PlainWindow(panel)
 		InkOnShow(panel, Kit)
-		-- A wanted object's ring is tinted gold when picked (gray when not): the accent instead.
-		for _, b in ipairs(type(panel.wants) == "table" and panel.wants or {}) do
-			local ring = ns.Usable(b) and b.ring
-			if ns.Usable(ring) and ns.Once(ring) then
-				local busy = false
-				-- (Told apart by the kit's two tints: the accent painted here, and again on a style
-				-- change, comes through this hook too and is left as it is.)
-				ns.HookOnce(ring, "SetVertexColor", function(self, r, g)
-					if busy or not ns.Enabled(KEY) or type(r) ~= "number" or type(g) ~= "number" then return end
-					if r == 1 and math.abs(g - 0.82) < 0.01 then
-						accented[self] = "vertex"
-						busy = true
-						PaintAccent(self)
-						busy = false
-					elseif math.abs(r - 0.55) < 0.01 and math.abs(g - 0.55) < 0.01 then
-						accented[self] = nil
-					end
-				end, KEY)
+		for _, b in ipairs(type(panel.wants) == "table" and panel.wants or {}) do PickRing(b) end
+	end)
+	-- Find a camp. Every fill ends by setting its height (CampSearch.lua Fill), the rows it needed
+	-- made by then: the new ones are dressed right there, before they're drawn.
+	ns.Watch(KEY, "CampingKitSearchPanel", function(panel, Kit)
+		ClearGround(panel)
+		ns.PlainWindow(panel)
+		InkOnShow(panel, Kit)
+		for _, b in ipairs(type(panel.buttons) == "table" and panel.buttons or {}) do PickRing(b) end
+		local function Rows()
+			local fresh = false
+			for _, row in ipairs(type(panel.rows) == "table" and panel.rows or {}) do
+				if ns.Usable(row) and ns.Once(row) then
+					fresh = true
+					ns.Guard(Kit.InkGameText, row)
+				end
 			end
+			if fresh then ns.Dress(panel, nil, 0, KEY) end
 		end
+		ns.HookOnce(panel, "SetHeight", Rows, KEY)
+		Rows()
+	end)
+	-- (1.14) A player asking to join your camp: made the first time one asks, out of a fight.
+	ns.Watch(KEY, "CampingKitJoinPopup", function(popup, Kit)
+		ClearGround(popup)
+		ns.PlainWindow(popup)
+		InkOnShow(popup, Kit)
 	end)
 	ns.Watch(KEY, "KitDockMenu", function(menu, Kit)
 		ns.PlainWindow(menu)

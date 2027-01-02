@@ -3344,6 +3344,20 @@ function ns.DaylightHas(scope, path, test)
 	return value == true
 end
 
+-- Whether DaylightUI repairs at vendors, and its options page for it. Daylight UI 3.5 moved the switch
+-- from Bags (autoRepair) to its NPC window (DaylightUI/DB.lua MoveRepair), with an off of its own for a
+-- character that played without Bags (Npc/Repair.lua Repair.On, which reads both).
+function ns.DaylightRepairs()
+	local npc = type(DUI) == "table" and DUI.Npc
+	local on = type(npc) == "table" and type(npc.Repair) == "table" and npc.Repair.On
+	if type(on) == "function" then
+		local ok, yes = pcall(on)
+		return ok and yes == true
+	end
+	return ns.DaylightHas("NPC", "autoRepair") or ns.DaylightHas("Bags", "autoRepair")
+end
+function ns.RepairPage() return ns.DaylightAtLeast(3, 5, 0) and "NPC.window" or "Bags.bags" end
+
 -- A picture in DaylightUI's media folder (API.Media, API 1.7), or nil without it.
 function ns.Media(file)
 	if type(API.Media) ~= "function" then return nil end

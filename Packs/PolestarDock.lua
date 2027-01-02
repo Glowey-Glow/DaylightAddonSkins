@@ -14,6 +14,8 @@
 -- drawn smaller to fit rather than wrapped and cut short at a narrower width (to 40% of its own
 -- Scale at the least). Its height stays Polestar's: Automatic fills the room under the tracker,
 -- Fixed is capped by it.
+-- With Glowey's Docker as Polestar's skin nothing is scaled to fit: the window has the tracker's
+-- scale and width, and its lines wrap.
 -- What stands above or below the window goes with it: a layout's cards stacked over its top edge
 -- (Polestar_Skins' Atlas: banner notices, While you're here, Along the way, Optional, Training due
 -- and the party line on PolestarGuideFrameCards; the Journey card joined under its foot), the edge
@@ -226,16 +228,21 @@ local function Dock(f, t, mode)
 		end
 	end
 	local minW, minH = Limits()
-	local fitW = FitWidth(minW)
 	local parent = fEffective / fScale
 	local home = HomeScale()
+	-- Glowey's Docker (Packs/PolestarDocker.lua) is laid out like the tracker: at the tracker's own scale
+	-- and real width, however narrow. (state.fitW tells a change of either: below 0, the tracker's scale.)
+	local own = ns.PolestarDocker and ns.PolestarDocker()
+	local fitW = own and -aScale or FitWidth(minW)
 	local scale
-	if state.docked and state.across and math.abs(state.across - across) < 0.5 and state.fitW == fitW then
+	if own then
+		scale = aScale / parent
+	elseif state.docked and state.across and math.abs(state.across - across) < 0.5 and state.fitW == fitW then
 		scale = state.scale
 	else
 		scale = math.min(home, across / (parent * fitW))
 	end
-	if scale < home * MIN_SCALE or scale < LOWEST then return false end
+	if not own and scale < home * MIN_SCALE or scale < LOWEST then return false end
 	local px = parent * scale
 	local gap = D.SnapPx(px, GAP)
 	-- What stands above the window takes the top of the room: the window goes down by its height.

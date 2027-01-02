@@ -35,7 +35,8 @@
 -- buttons and the ruby pills, the contract deed and every parchment (the reconversion contract, the
 -- passport, the letters, the certificates) with their ink, the loyalty card and slate, the talent
 -- trees, the profile showcase, the detail's scenes (appraisal, rite, certification, restoration),
--- the Discovery and Winter Veil panels (their colors say ready / earned), the copy chips' finish
+-- the Den of the Rogue (1.16.0, UI/Den.lua: a parchment book with its ink, posters and the Cartel's
+-- counter; only its buttons are dressed), the Discovery and Winter Veil panels (their colors say ready / earned), the copy chips' finish
 -- edges, the locked pills, the gift's step path (its current number dark on a gold disc) and the
 -- letter written on its stationery, the tour button (i).
 -- The window's title stands right of Curator's tour button (i), which sits on its top-left corner.
@@ -175,6 +176,7 @@ C.Area(function(Kit)
 	-- (An album chosen among the tiles of "Choose the album": its name in this warm gold.)
 	local CHOSEN = { 1, 0.86, 0.4 }
 	local SOLID = { bgAlpha = 0.92 }
+	local THIN = { borderPx = 2 }
 
 	local function Picked(f)
 		local k = how[f]
@@ -213,6 +215,13 @@ C.Area(function(Kit)
 			end
 		end
 		if not found then return false end
+		-- (1.16.0, UI/Collections.lua NewBase: a collection's tile keeps its card on a frame of its
+		-- own, over the photo, with no center: the outline only, a ground there would hide the photo.)
+		local p = Kind(f) == "Frame" and f:GetParent()
+		if p and Own(p, "top") == f and IsTexture(Own(p, "photo")) then
+			Kit.Shell(f, "outline", THIN)
+			return true
+		end
 		-- (A button or a tile: a list row's light ground. A box or a panel, some laid over the page
 		-- as Curator's opaque card was (the contract drawer, the odds, the trade picker): solid.)
 		shells[f] = Kit.Shell(f, "row", Kind(f) ~= "Button" and SOLID or nil)
@@ -550,6 +559,28 @@ C.Area(function(Kit)
 		local parts = Own(gift, "body")
 		local send = type(parts) == "table" and not Widget(parts) and rawget(parts, "send")
 		if Widget(send) then Content(Own(send, "scroll")) end
+	end
+	-- (1.16.0) The Den of the Rogue: a scene with parchments in their own ink; its buttons only.
+	PREP.den = function(p)
+		Content(p)
+		if done[p] then return end
+		done[p] = true
+		local rows, side = Own(p, "rows"), Own(p, "side")
+		if type(rows) == "table" and not Widget(rows) then
+			for i = 1, 12 do
+				local r = rawget(rows, i)
+				if Widget(r) then Button(Own(r, "claim")) end
+			end
+		end
+		if not Widget(side) then return end
+		for _, k in ipairs({ "open", "unbox", "album" }) do Button(Own(side, k)) end
+		local tiles = Own(side, "tiles")
+		if type(tiles) == "table" and not Widget(tiles) then
+			for i = 1, 4 do
+				local t = rawget(tiles, i)
+				if Widget(t) then Button(Own(t, "buy")) end
+			end
+		end
 	end
 	PREP.inv = function(p) Content(Own(p, "lensHold")) end
 	PREP.svd = function(p)

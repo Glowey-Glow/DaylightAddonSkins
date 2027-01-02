@@ -16,6 +16,11 @@
 -- they're told apart by the marks the addon gives them and skipped).
 -- (1.6.2) The stat-weights editor's "Save your changes?" question (new in 1.6.1, on UIParent with
 -- no question-box mark, so no scan reached it) wears a window's shell from its first showing.
+-- (1.24) Best Buys on the Auction House: its tab and its page (ForeverLevelingBiS_Auction, loaded by
+-- the first click on the tab) are flat brown and gold boxes on any Auction House but the game's own
+-- art, whatever its theme: they take DaylightUI's ground, edges and inks here, the picks your accent.
+-- On the game's own art it draws the game's own pieces, left alone. Its boxes with what an alt wears
+-- (ForeverLevelingBiSCompareTooltip1 and 2) take DaylightUI's tooltip look.
 -- Nothing is written to its saved settings.
 local _, ns = ...
 if not ns.ok then return end
@@ -434,6 +439,356 @@ ns.Watch(KEY, "ForeverLevelingBiSMinimapButton", function(button)
 	ns.ScriptOnce(button, "OnClick", Opened, KEY)
 end)
 
+-- ---------------------------------------------------------------------------------------------
+-- Best Buys on the Auction House (1.24: AuctionButton.lua, and View, Parts, Menus and Ask in
+-- ForeverLevelingBiS_Auction). Its parts are unnamed, on the Auction House in sight, and told by
+-- their own fields: a flat box has Paint and BoxShown (AuctionButton.lua Look.Box), a menu Toggle
+-- and Fit, the page `game` and `money`. Only textures and text are recolored, and the red buttons
+-- and the X dressed: nothing is put on the game's frame, as the addon itself takes care not to.
+-- ---------------------------------------------------------------------------------------------
+
+local Buys = {}   -- (one table: what follows stays in it)
+do
+	local GOLD, OPEN = { 1, 0.82, 0 }, { 0.788, 0.635, 0.153 }   -- its gold; an open menu button's edge
+	local DIM = { 0.561, 0.533, 0.494 }                          -- a slot with nothing on sale
+	local boxes = setmetatable({}, { __mode = "k" })     -- flat box -> { ground, lines, kind, open }
+	local accents = setmetatable({}, { __mode = "k" })   -- texture -> its alpha in the accent
+	local marks = setmetatable({}, { __mode = "k" })     -- texture (white art) -> "accent" or an ink
+	local inks = setmetatable({}, { __mode = "k" })      -- font string -> the ink it has now
+	local bars = setmetatable({}, { __mode = "k" })      -- a - or + piece -> true while in the ink
+	local seen = setmetatable({}, { __mode = "k" })
+	local counts = setmetatable({}, { __mode = "k" })    -- a list -> its children when last dressed
+	local inking = false
+
+	local function Is(r, g, b, c) return Near(r, g, b, c[1], c[2], c[3]) end
+	local function Has(f, key) return type(rawget(f, key)) == "function" end
+
+	local function PaintBox(s)
+		local c = ns.BackColor()
+		local t = s.ground
+		if s.kind == "well" then
+			t:SetColorTexture(0, 0, 0, 0.35)
+		else
+			local up = s.kind == "button" and 0.04 or 0
+			t:SetColorTexture(c[1] + up, c[2] + up, c[3] + up, 1)
+		end
+		t:SetVertexColor(1, 1, 1, 1)   -- (and its gradient off)
+		local r, g, b
+		if s.open then
+			r, g, b = ns.AccentOf(KEY)
+		else
+			local e = ns.Kit.CONTROL_BORDER
+			r, g, b = e[1], e[2], e[3]
+		end
+		for _, line in ipairs(s.lines) do line:SetVertexColor(r, g, b, 1) end
+	end
+
+	-- A flat box: its ground (BACKGROUND) and four edges (BORDER). It paints them again when its menu
+	-- opens or closes, or the page is shown: the edge it gives says which.
+	local function Box(f)
+		local s = { lines = {} }
+		for _, r in ipairs({ f:GetRegions() }) do
+			if ns.IsTexture(r) then
+				local layer = r:GetDrawLayer()
+				if layer == "BACKGROUND" and not s.ground then
+					s.ground = r
+				elseif layer == "BORDER" and #s.lines < 4 then
+					s.lines[#s.lines + 1] = r
+				end
+			end
+		end
+		if not s.ground or #s.lines < 4 then return end
+		local parent = f:GetParent()
+		s.kind = f:GetObjectType() == "Button" and "button"
+			or (Has(f, "Toggle") or (ns.Usable(parent) and parent:GetObjectType() == "Button" and ns.Usable(rawget(f, "buy"))))
+			and "panel" or "well"
+		boxes[f] = s
+		local function Painted()
+			local r, g, b = s.lines[1]:GetVertexColor()
+			s.open = Is(r, g, b, GOLD) or Is(r, g, b, OPEN)
+			PaintBox(s)
+		end
+		-- (A slot's button has a Paint of its own in its place, which leaves the box alone.)
+		if not rawget(f, "lit") then ns.HookOnce(f, "Paint", Painted, KEY) end
+		Painted()
+	end
+
+	local function PaintInk(fs)
+		local c = ns.Colors()[inks[fs]]
+		if not c then return end
+		inking = true
+		fs:SetTextColor(c[1], c[2], c[3])
+		inking = false
+	end
+	-- Its gold: a menu's headings in the label ink, all else in the text one. What means something
+	-- (green, blue, red, orange, qualities) and its white stay.
+	local function Words(fs, gold)
+		if seen[fs] then return end
+		seen[fs] = true
+		local function Follow()
+			if inking or not ns.Enabled(KEY) then return end
+			local r, g, b = fs:GetTextColor()
+			inks[fs] = Is(r, g, b, GOLD) and gold or Is(r, g, b, DIM) and "OFF" or nil
+			if inks[fs] then PaintInk(fs) end
+		end
+		ns.HookOnce(fs, "SetTextColor", Follow, KEY)
+		Follow()
+	end
+
+	local function PaintMark(t)
+		local c = marks[t]
+		if c == "accent" then
+			t:SetVertexColor(ns.AccentOf(KEY))
+		else
+			c = ns.Colors()[c]
+			if c then t:SetVertexColor(c[1], c[2], c[3]) end
+		end
+	end
+
+	local function Accent(t, alpha)
+		if not ns.IsTexture(t) or accents[t] then return end
+		accents[t] = alpha
+		ns.FillAccent(t, alpha, nil, KEY)
+	end
+
+	-- A number's - and +: drawn bars, gold again as the mouse leaves.
+	local function Bar(t)
+		if seen[t] then return end
+		seen[t] = true
+		local painting = false
+		local function Follow(_, r, g, b)
+			if painting or not ns.Enabled(KEY) then return end
+			bars[t] = Is(r, g, b, GOLD) or nil
+			local c = bars[t] and ns.Colors().TEXT
+			if not c then return end
+			painting = true
+			t:SetColorTexture(c[1], c[2], c[3], 1)
+			painting = false
+		end
+		ns.HookOnce(t, "SetColorTexture", Follow, KEY)
+		Follow(t, 1, 0.82, 0)
+	end
+
+	local function Stepper(f)
+		if f:GetObjectType() ~= "Button" or Has(f, "BoxShown") or f:GetNumChildren() > 0 then return false end
+		local n = f:GetNumRegions()
+		if n < 1 or n > 2 then return false end
+		for _, r in ipairs({ f:GetRegions() }) do
+			if not ns.IsTexture(r) or r:GetDrawLayer() ~= "ARTWORK" or (r:GetWidth() or 99) > 9 then return false end
+		end
+		return true
+	end
+
+	local function Wash(t)
+		t:SetColorTexture(1, 1, 1, ns.Kit.HOVER_WASH or 0.08)
+		t:SetVertexColor(1, 1, 1, 1)
+	end
+
+	local function Regions(f)
+		local menu, row = Has(f, "Toggle"), type(rawget(f, "coins")) == "table"
+		local heading = Has(f, "Sorted")
+		for _, r in ipairs({ f:GetRegions() }) do
+			if ns.IsTexture(r) then
+				if not seen[r] and not accents[r] and not bars[r] then
+					seen[r] = true
+					local layer = r:GetDrawLayer()
+					if layer == "HIGHLIGHT" then
+						Wash(r)
+					elseif heading and layer == "BACKGROUND" then
+						r:SetColorTexture(1, 1, 1, 0.05)
+						r:SetVertexColor(1, 1, 1, 1)
+					elseif menu and layer == "ARTWORK" and (r:GetHeight() or 0) <= 1.5 then
+						r:SetColorTexture(1, 1, 1, 0.08)   -- (the rule after a heading)
+						r:SetVertexColor(1, 1, 1, 1)
+					-- (Not on an auction: its quality edge, star and tick say something.)
+					elseif not row and (layer == "ARTWORK" or layer == "OVERLAY") then
+						local cr, cg, cb = r:GetVertexColor()
+						if Is(cr, cg, cb, GOLD) then
+							local p = f:GetParent()
+							marks[r] = ns.Usable(p) and rawget(p, "check") == r and "accent" or "TEXT"
+							PaintMark(r)
+						end
+					end
+				end
+			elseif not row and ns.Usable(r) and r:GetObjectType() == "FontString" then
+				Words(r, menu and "LABEL" or "TEXT")
+			end
+		end
+	end
+
+	local Deep
+	local function Children(f, depth)
+		for _, c in ipairs({ f:GetChildren() }) do
+			if ns.Usable(c) then Deep(c, depth) end
+		end
+	end
+
+	local function Piece(f)
+		local Kit, kind = ns.Kit, f:GetObjectType()
+		if kind == "Slider" then
+			if ns.Slider then ns.Slider(f) end
+			return
+		end
+		if kind == "Button" and not Has(f, "BoxShown") then
+			if ns.TextButton(f) then
+				Kit.Button(f)
+				return
+			end
+			local face = f.GetNormalTexture and f:GetNormalTexture()
+			if ns.IsTexture(face) and (face:GetAtlas() or face:GetTexture()) then
+				Kit.Close(f)   -- (UIPanelCloseButton, which puts the filter back)
+				return
+			end
+		end
+		if Has(f, "BoxShown") then Box(f) end
+		Accent(rawget(f, "lit"), 0.18)
+		Accent(rawget(f, "progress"), 1)   -- (on the list: the line along its heading row)
+		if Stepper(f) then
+			for _, r in ipairs({ f:GetRegions() }) do Bar(r) end
+		else
+			Regions(f)
+		end
+		if Has(f, "Toggle") and Has(f, "Fit") then
+			-- (Its lines may be made as it opens: each opening ends with Fit.)
+			ns.HookOnce(f, "Fit", function() Deep(f, 4) end, KEY)
+		end
+	end
+
+	-- Every frame once; what is in it every time.
+	function Deep(f, depth)
+		if not seen[f] then
+			seen[f] = true
+			Piece(f)
+		end
+		if depth > 0 then Children(f, depth - 1) end
+	end
+
+	-- What the page makes as it is drawn: the slots' buttons, then the auctions' rows, before the
+	-- list's height is set (View.lua PaintSlots, PaintList).
+	local function Fresh(f)
+		local n = f:GetNumChildren()
+		if counts[f] == n then return end
+		counts[f] = n
+		Children(f, 1)
+	end
+
+	local function View(view)
+		if not seen[view] then
+			seen[view] = true
+			local floor
+			for _, r in ipairs({ view:GetRegions() }) do
+				if ns.IsTexture(r) and r:GetDrawLayer() == "BACKGROUND" then floor = floor or r end
+			end
+			if floor then
+				ns.PaintBack(floor, 1)   -- (solid: the Auction House's own page is under it)
+				floor:SetVertexColor(1, 1, 1, 1)
+			end
+			Regions(view)
+			local lists, child = {}, nil
+			for _, f in ipairs({ view:GetChildren() }) do
+				if ns.Usable(f) and type(rawget(f, "rows")) == "table" then
+					local c = rawget(f, "child")
+					if ns.Usable(c) then
+						child = c
+						lists[#lists + 1] = c
+					else
+						lists[#lists + 1] = f
+					end
+				end
+			end
+			if child then
+				ns.HookOnce(child, "SetHeight", function()
+					for _, f in ipairs(lists) do Fresh(f) end
+				end, KEY)
+			end
+		end
+		Children(view, 6)
+	end
+
+	-- The Auction House in sight, as it picks it (AuctionButton.lua B.Host).
+	local function Host()
+		local window = _G.DaylightUIAuctionHouse
+		if ns.Usable(window) and ns.SafeBool(window:IsShown()) then return window end
+		return _G.AuctionHouseFrame
+	end
+
+	local Soon
+	local function Look()
+		local host = Host()
+		if not ns.Enabled(KEY) or not ns.Kit or not ns.Usable(host) then return end
+		for _, f in ipairs({ host:GetChildren() }) do
+			if ns.Usable(f) and not f:GetName() then
+				if rawget(f, "game") == false and ns.Usable(rawget(f, "money")) then
+					View(f)
+				elseif f:GetObjectType() == "Frame" and f:GetNumChildren() > 0 and f:GetNumChildren() <= 4 then
+					-- (The holder of its tab: one a look, made as each is first needed.)
+					for _, tab in ipairs({ f:GetChildren() }) do
+						if ns.Usable(tab) and tab:GetObjectType() == "Button" and rawget(tab, "side") ~= nil
+							and Has(tab, "BoxShown") and rawget(tab, "icon") and not rawget(tab, "game") then
+							Deep(tab, 0)
+							-- The click makes and shows the page; moved to the window's edge, another tab
+							-- takes this one's place.
+							ns.ScriptOnce(tab, "OnClick", Look, KEY)
+							ns.ScriptOnce(tab, "OnHide", function() Soon() end, KEY)
+						end
+					end
+				end
+			end
+		end
+	end
+	function Soon() ns.Queue("ForeverLevelingBiS.buys", Look, KEY) end
+
+	-- Its tab is put up a frame after the Auction House opens, and looked over half a second on.
+	local events = CreateFrame("Frame")
+	events:RegisterEvent("AUCTION_HOUSE_SHOW")
+	events:SetScript("OnEvent", function()
+		C_Timer.After(0, Soon)
+		C_Timer.After(0.55, Soon)
+	end)
+
+	-- The boxes with what an alt wears, beside an item's tooltip: made on the first comparison, long
+	-- after DaylightUI's tooltips looked for the game's.
+	local tips = {}
+	local function Art(tip)
+		if ns.Usable(tip.NineSlice) then tip.NineSlice:SetAlpha(0) end
+	end
+	local function Tip(tip)
+		if not ns.Enabled(KEY) or not ns.ModuleOn("Tooltip") or tips[tip] then return end
+		tips[tip] = true
+		ns.SkinTip(tip)
+		local head = tip.CompareHeader
+		if ns.Usable(head) then
+			for _, r in ipairs({ head:GetRegions() }) do
+				if ns.IsTexture(r) then r:SetAlpha(0) end
+			end
+			ns.API.Skin(head, ns.TipLook())
+			if ns.Usable(head.Label) then Words(head.Label, "LABEL") end
+		end
+		ns.ScriptOnce(tip, "OnShow", Art, KEY)
+		Art(tip)
+	end
+	for i = 1, 2 do ns.Watch(KEY, "ForeverLevelingBiSCompareTooltip" .. i, Tip) end
+
+	function Buys.Repaint()
+		if not ns.Kit then return end
+		for _, s in pairs(boxes) do PaintBox(s) end
+		for t, alpha in pairs(accents) do ns.FillAccent(t, alpha, nil, KEY) end
+		for t in pairs(marks) do PaintMark(t) end
+		for fs in pairs(inks) do PaintInk(fs) end
+		local c = ns.Colors().TEXT
+		for t in pairs(bars) do
+			if c then t:SetColorTexture(c[1], c[2], c[3], 1) end
+		end
+	end
+	ns.me.On("SettingChanged", function(scope, path)
+		if not ns.TipLookChanged(scope, path) then return end
+		for tip in pairs(tips) do
+			ns.SkinTip(tip)
+			if ns.Usable(tip.CompareHeader) then ns.API.Skin(tip.CompareHeader, ns.TipLook()) end
+		end
+	end)
+end
+
 local ok = false
 ns.Pack(KEY, nil, function()
 	if ok then return end
@@ -449,6 +804,7 @@ end)
 ns.me.On("Login", Guarded(RestyleAll))
 ns.me.On("StyleChanged", Guarded(RestyleAll))
 ns.me.On("StyleChanged", Guarded(InkTitles))
+ns.me.On("StyleChanged", Guarded(Buys.Repaint))
 ns.me.On("SettingChanged", function(scope, path)
 	if scope ~= "DaylightAddonSkins" or type(path) ~= "string" then return end
 	if path == KEY or path == "followDaylight" or string.sub(path, 1, 24) == "look.ForeverLevelingBiS." then

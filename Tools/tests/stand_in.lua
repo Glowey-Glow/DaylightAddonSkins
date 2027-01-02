@@ -111,12 +111,12 @@ S("AuraContainer* enums (names)")
 do
 	local meta = C_AddOns.GetAddOnMetadata
 	C_AddOns.GetAddOnMetadata = function(name, field)
-		if name == "DaylightUI" and field == "Version" then return "2.5.4" end
+		if name == "DaylightUI" and field == "Version" then return DUI_VERSION or "2.5.4" end
 		if name == "DaylightAddonSkins" and field == "Version" then return "dev" end
 		return meta(name, field)
 	end
 end
-S("GetAddOnMetadata(DaylightUI, Version) = 2.5.4")
+S("GetAddOnMetadata(DaylightUI, Version) = the installed toc's")
 -- A clock that plays frames: each step moves the time by dt, runs the timers due, then every
 -- OnUpdate script of a visible frame (as the client does each frame). Combat, the mouse and a
 -- target are switches the tests set.
@@ -238,3 +238,4 @@ SecureHandlerExecute = SecureHandlerExecute or function() end
 S("UnitIsConnected/RegisterUnitWatch/UnregisterUnitWatch/SecureHandlerExecute no-ops")
 UnitIsVisible = UnitIsVisible or function() return true end
 AbbreviateNumbers = AbbreviateNumbers or function(n) return tostring(n) end S("UnitIsVisible/AbbreviateNumbers simple")
+securecallfunction = securecallfunction or function(f, ...) return f(...) end S("securecallfunction calls it")

@@ -989,8 +989,8 @@ ns.Handover(KEY, {
 			function() return has("QoL", "questAccept") or has("QoL", "questTurnIn") end),
 		C("AutoSellJunk", L["Sell Junk at Vendors"], ns.In(L["sell junk"], "Bags.bags"),
 			function() return has("Bags", "sellJunk") end),
-		C("AutoRepairGear", L["Repair at Vendors"], ns.In(L["auto repair"], "Bags.bags"),
-			function() return has("Bags", "autoRepair") end),
+		C("AutoRepairGear", L["Repair at Vendors"], ns.In(L["auto repair"], ns.RepairPage()),
+			ns.DaylightRepairs),
 		-- System and frames
 		C("FasterLooting", L["Faster Looting"], ns.In(L["fast loot"], "QoL.qol"),
 			function() return has("QoL", "fastLoot") end),
@@ -1004,8 +1004,8 @@ ns.Handover(KEY, {
 			ns.In(L["DELETE filled in for you"], "QoL.qol"),
 			function() return has("QoL", "autoDelete") end),
 		C("ShowFlightTimes", L["Flight Timer"], ns.In(L["the flight timer"], "QoL.flight"),
-			-- (Forever only: DaylightUI_QoL\Flight.lua:68. On retail its setting is on and nothing runs.)
-			function() return not ns.RETAIL and has("QoL", "flightTimer") end),
+			-- (On retail only from Daylight UI 3.5.2: before, its setting was on there and nothing ran.)
+			function() return (not ns.RETAIL or ns.DaylightAtLeast(3, 5, 2)) and has("QoL", "flightTimer") end),
 		-- Interface: DaylightUI's own minimap, tooltip and unit frames.
 		C("MinimapModder", L["Enhanced Minimap"], ns.In(L["its own square minimap"], "InfoPanel.map"),
 			function() return has("InfoPanel", "map.enabled") end),

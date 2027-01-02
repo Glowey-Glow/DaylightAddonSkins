@@ -8,7 +8,7 @@
 --    once Blizzard addons load (their windows are not even listened to).
 -- 3. The lists: the addons with a retail release, none of the Forever-only ones, no Blizzard grid.
 -- 4. A pack for another addon still runs, and gets Daylight UI's Kit.
--- 5. Leatrix Plus's flight timer isn't given to Daylight UI, whose own never runs on retail.
+-- 5. Leatrix Plus's flight timer is given to Daylight UI only from 3.5.2, whose own runs on retail.
 local out, fails, checks = {}, {}, 0
 local function check(tag, ok, detail)
 	checks = checks + 1
@@ -85,7 +85,8 @@ DaylightUI:Set("QoL", "fastLoot", true)
 local seen = {}
 for _, c in ipairs(ns.Conflicts(true)) do if c.addon == "Leatrix_Plus" then seen[c.item.key] = true end end
 check("5. fast loot is Daylight UI's to take", seen.FasterLooting == true)
-check("5. the flight timer stays with Leatrix Plus", seen.ShowFlightTimes == nil)
+local own = ns.DaylightAtLeast(3, 5, 2)
+check("5. the flight timer is Daylight UI's only where its own runs", (seen.ShowFlightTimes == true) == own, own)
 
 local errs = {}
 for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 500) end
